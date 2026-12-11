@@ -6,3 +6,4 @@ export * from './collaboration.js';
 export * from './session.js';
 export * from './baby-agent.js';
 export * from './intelligence.js';
+export * from './creator-intelligence.js';

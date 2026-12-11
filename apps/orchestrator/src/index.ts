@@ -2,6 +2,8 @@ import http from 'http';
 import { randomBytes } from 'node:crypto';
 import { CreatorAuthService } from './security/creator-auth-service.js';
 import { createCreatorAuthHandler } from './security/http-handler.js';
+import { CreatorIntelligenceService } from './services/creator-intelligence-service.js';
+import { createCreatorIntelligenceHandler } from './services/creator-intelligence-handler.js';
 import { loadConfig } from './config.js';
 import { getDb, disconnectDb } from './services/db-service.js';
 import { getRedisPublisher, getRedisSubscriber, disconnectRedis } from './services/redis-service.js';
@@ -36,6 +38,8 @@ async function main() {
   const adapter = await createAdapter(config.AICOMP_ADAPTER);
   const sessionGateway = new SessionGateway(adapter, eventBus, db);
   const authHandler = createCreatorAuthHandler(db, authService, (creatorId) => sessionGateway.stopCreatorSessions(creatorId), redisPub);
+  const creatorIntelligence = new CreatorIntelligenceService(db);
+  const creatorIntelligenceHandler = createCreatorIntelligenceHandler(db, authService, creatorIntelligence);
   const hookReceiver = new HookReceiver(eventBus, hookSecret);
   hookReceiver.setDb(db);
   const fileWatcher = new FileWatcher(eventBus);
@@ -43,8 +47,9 @@ async function main() {
   // HTTP server handles both hooks (POST /hooks/event) and WebSocket upgrades
   const hookHandler = hookReceiver.handler();
   const httpServer = http.createServer((req, res) => {
-    void authHandler(req, res).then((handled) => {
+    void authHandler(req, res).then(async (handled) => {
       if (handled) return;
+      if (await creatorIntelligenceHandler(req, res)) return;
       if (req.method === 'GET' && req.url === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ status: 'ok', adapter: config.AICOMP_ADAPTER }));

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { CommandCenter } from '@/components/layout/command-center';
+import { CreatorIntelligencePanel } from '@/components/creator-intelligence-panel';
 import { API_URL, fetchCreatorAccount, getAccessToken, refreshCreatorSession, setAccessToken } from '@/lib/auth-client';
 
 type AccountState = {

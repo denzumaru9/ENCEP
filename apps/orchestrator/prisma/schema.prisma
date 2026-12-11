@@ -27,6 +27,11 @@ model Creator {
   permissions    CreatorPermission[]
   auditLogs      SecurityAuditLog[]
   safetyState    CreatorSafetyState?
+  profile        CreatorProfile?
+  goals          CreatorGoal[]
+  constraints    CreatorConstraint[]
+  preferences    CreatorPreference[]
+  memories       CreatorMemory[]
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
 }
@@ -293,4 +298,90 @@ enum ProjectStatus {
   PAUSED
   COMPLETED
   ARCHIVED
+}
+
+
+model CreatorProfile {
+  id                  String   @id @default(cuid())
+  creatorId           String   @unique
+  creator             Creator  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  vision              String?  @db.Text
+  mission             String?  @db.Text
+  operatingPrinciples Json?
+  preferredLanguage  String   @default("id")
+  timezone            String   @default("Asia/Jakarta")
+  costPosture         String   @default("FREE_FIRST")
+  autonomyPreference  String   @default("CREATOR_APPROVAL")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model CreatorGoal {
+  id              String   @id @default(cuid())
+  creatorId       String
+  creator         Creator  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  title           String
+  description     String?  @db.Text
+  desiredOutcome  String?  @db.Text
+  category        String   @default("GENERAL")
+  priority        String   @default("MEDIUM")
+  status          String   @default("ACTIVE")
+  targetDate      DateTime?
+  successCriteria Json?
+  progressNote    String?  @db.Text
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([creatorId, status, priority, sortOrder])
+  @@index([creatorId, targetDate])
+}
+
+model CreatorConstraint {
+  id          String   @id @default(cuid())
+  creatorId   String
+  creator     Creator  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  category    String
+  value       Json
+  provenance  String   @default("EXPLICIT")
+  confidence  Float    @default(1)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([creatorId, active, category])
+}
+
+model CreatorPreference {
+  id          String   @id @default(cuid())
+  creatorId   String
+  creator     Creator  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  key         String
+  value       Json
+  provenance  String   @default("EXPLICIT")
+  confidence  Float    @default(1)
+  pinned      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([creatorId, key])
+  @@index([creatorId, pinned])
+}
+
+model CreatorMemory {
+  id          String    @id @default(cuid())
+  creatorId   String
+  creator     Creator   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  category    String
+  content     String    @db.Text
+  provenance  String    @default("EXPLICIT")
+  confidence  Float     @default(1)
+  pinned      Boolean   @default(false)
+  expiresAt   DateTime?
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([creatorId, archivedAt, pinned])
+  @@index([creatorId, expiresAt])
 }
