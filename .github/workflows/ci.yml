@@ -2,7 +2,7 @@ name: AIComp CI
 
 on:
   push:
-    branches: [main, "audit/**"]
+    branches: [main, "audit/**", "phase-4/**"]
   pull_request:
     branches: [main, "phase-3/**"]
 

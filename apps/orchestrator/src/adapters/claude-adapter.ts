@@ -1,5 +1,7 @@
 import { spawn } from 'child_process';
 import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { resolveWorkspaceCwd, MAX_PROVIDER_OUTPUT_LINE_BYTES, waitForProviderSessionInitialization } from './runtime-policy.js';
 import type { ChildProcess } from 'child_process';
 import { listSessions as sdkListSessions } from '@anthropic-ai/claude-agent-sdk';
 import type { AgentEvent, EventStream } from '@aicomp/shared';
@@ -18,6 +20,7 @@ interface ActiveCLI {
   activeTeammates: Set<string>;
   /** Whether we're polling for teammate completion */
   pollingForCompletion?: boolean;
+  messageQueue: Promise<void>;
 }
 
 export class ClaudeAdapter implements GatewayAdapter {
@@ -76,7 +79,8 @@ export class ClaudeAdapter implements GatewayAdapter {
     // cwd MUST be the project root (where .claude/settings.json lives) so hooks are loaded
     // Resolve from orchestrator dir (apps/orchestrator/) up to project root
     const path = await import('path');
-    const projectDir = options?.cwd ?? path.resolve(process.cwd(), '..', '..');
+    const projectDir = path.resolve(process.env.AICOMP_WORKSPACE_ROOT ?? path.resolve(process.cwd(), '..', '..'));
+    const workingDirectory = resolveWorkspaceCwd(projectDir, options?.cwd);
     const proc = spawn('claude', [
       '--verbose',
       '--output-format', 'stream-json',
@@ -87,13 +91,13 @@ export class ClaudeAdapter implements GatewayAdapter {
         ...process.env,
         CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: '1',
       },
-      cwd: options?.cwd ?? projectDir,
+      cwd: workingDirectory,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
 
     console.log(`[Claude] CLI spawned for ${configId} (PID: ${proc.pid})`);
 
-    const cli: ActiveCLI = { proc, configId, sessionId: '', processKey, toolUseToAgent: new Map(), onEvent, emit, activeTeammates: new Set() };
+    const cli: ActiveCLI = { proc, configId, sessionId: '', processKey, toolUseToAgent: new Map(), onEvent, emit, activeTeammates: new Set(), messageQueue: Promise.resolve() };
     activeCli = cli;
     this.cliProcesses.set(processKey, cli);
 
@@ -106,14 +110,29 @@ export class ClaudeAdapter implements GatewayAdapter {
 
       for (const line of lines) {
         if (!line.trim()) continue;
-        try {
-          const msg = JSON.parse(line);
-          this.processMessage(msg, configId, emit, cli).catch((err) => {
-            console.error(`[Claude] Error processing message for ${configId}:`, err);
-          });
-        } catch {
-          // Not valid JSON — ignore
+        if (Buffer.byteLength(line, 'utf8') > MAX_PROVIDER_OUTPUT_LINE_BYTES) {
+          console.error(`[Claude] Oversized output line for ${configId}; terminating provider process`);
+          void emit('error', { error: 'Provider output exceeded the configured limit' });
+          proc.kill('SIGTERM');
+          continue;
         }
+        try {
+          const msg = JSON.parse(line) as Record<string, unknown>;
+          cli.messageQueue = cli.messageQueue
+            .then(() => this.processMessage(msg, configId, emit, cli))
+            .catch(async (err) => {
+              console.error(`[Claude] Error processing message for ${configId}:`, err instanceof Error ? err.message : 'unknown error');
+              await emit('error', { error: 'Provider output processing failed' });
+            });
+        } catch {
+          // Ignore non-JSON diagnostic lines emitted by the CLI.
+        }
+      }
+      if (Buffer.byteLength(buffer, 'utf8') > MAX_PROVIDER_OUTPUT_LINE_BYTES) {
+        buffer = '';
+        console.error(`[Claude] Incomplete output line exceeded the configured limit for ${configId}`);
+        void emit('error', { error: 'Provider output exceeded the configured limit' });
+        proc.kill('SIGTERM');
       }
     });
 
@@ -138,33 +157,17 @@ export class ClaudeAdapter implements GatewayAdapter {
       emit('lifecycle', { phase: 'end' }).catch(() => {});
     });
 
-    // Send the initial prompt
-    proc.stdin!.write(fullPrompt + '\n');
-
-    // Wait for a valid session ID; do not persist an empty ID on startup failure.
-    await new Promise<void>((resolve, reject) => {
-      let check: ReturnType<typeof setInterval>;
-      const timeout = setTimeout(() => {
-        clearInterval(check);
-        reject(new Error(`Claude CLI did not initialize a session within 10 seconds (${configId})`));
-      }, 10_000);
-      check = setInterval(() => {
-        if (cli.sessionId) {
-          clearInterval(check);
-          clearTimeout(timeout);
-          resolve();
-        }
-      }, 100);
-      proc.once('error', (error) => {
-        clearInterval(check);
-        clearTimeout(timeout);
-        reject(error);
-      });
-    }).catch((error) => {
+    // Register startup failure handlers before writing, so a fast CLI exit cannot
+    // race past the initialization wait and leave a stale process entry.
+    const startup = waitForProviderSessionInitialization(proc, () => cli.sessionId);
+    try {
+      proc.stdin!.write(fullPrompt + '\\n');
+      await startup;
+    } catch (error) {
       this.cliProcesses.delete(processKey);
-      proc.kill();
+      proc.kill('SIGTERM');
       throw error;
-    });
+    }
 
     sessionId = cli.sessionId;
 
@@ -188,7 +191,9 @@ export class ClaudeAdapter implements GatewayAdapter {
             content: [{ type: 'text', text: routedMessage }],
           },
         });
-        entry.proc.stdin.write(msg + '\n');
+        const writable = entry.proc.stdin;
+        if (!writable) throw new Error(`CLI process for ${configId} has no writable input stream`);
+        if (!writable.write(msg + '\n')) await once(writable, 'drain');
       },
       close: async () => {
         const entry = this.cliProcesses.get(processKey);
