@@ -15,8 +15,8 @@ describe('creator intelligence HTTP boundary', () => {
     server = undefined;
   });
 
-  async function start(auth: CreatorAuthService, service: CreatorIntelligenceService, knowledge?: any, providerConnections?: any, opportunities?: any) {
-    const handler = createCreatorIntelligenceHandler({} as PrismaClient, auth, service, knowledge, providerConnections, opportunities);
+  async function start(auth: CreatorAuthService, service: CreatorIntelligenceService, knowledge?: any, providerConnections?: any, opportunities?: any, productBlueprints?: any) {
+    const handler = createCreatorIntelligenceHandler({} as PrismaClient, auth, service, knowledge, providerConnections, opportunities, productBlueprints);
     server = createServer((req, res) => {
       void handler(req, res).then((handled) => {
         if (!handled) { res.writeHead(404); res.end(); }
@@ -356,6 +356,24 @@ describe('creator intelligence HTTP boundary', () => {
 
 
 
+
+  it('enforces dedicated blueprint permissions before invoking blueprint services', async () => {
+    const auth = {
+      authenticate: vi.fn().mockResolvedValue({ creatorId: 'creator-a', sessionId: 'session-1' }),
+      requirePermission: vi.fn(async (_creatorId: string, resource: string) => {
+        if (resource === 'product_service_blueprint') throw new AuthError('Blueprint access denied', 403);
+      }),
+    } as unknown as CreatorAuthService;
+    const productBlueprints = { list: vi.fn().mockResolvedValue([]) };
+    const base = await start(auth, {} as CreatorIntelligenceService, undefined, undefined, undefined, productBlueprints);
+    const response = await fetch(`${base}/creator/product-service-blueprints`, {
+      headers: { Authorization: 'Bearer test-token' },
+    });
+    expect(response.status).toBe(403);
+    expect(productBlueprints.list).not.toHaveBeenCalled();
+    expect(auth.requirePermission).toHaveBeenNthCalledWith(1, 'creator-a', 'product_service_blueprint', 'read');
+  });
+
   it('exposes Creator-scoped human opportunity review annotations', async () => {
     const auth = {
       authenticate: vi.fn().mockResolvedValue({ creatorId: 'creator-authenticated', sessionId: 'session-1' }),
@@ -393,6 +411,40 @@ describe('creator intelligence HTTP boundary', () => {
     expect(await response.json()).toEqual({ opportunities: [{ id: 'opp-a', score: 90 }, { id: 'opp-b', score: 70 }] });
     expect(opportunities.compare).toHaveBeenCalledWith('creator-authenticated', ['opp-a', 'opp-b']);
     expect(auth.requirePermission).toHaveBeenCalledWith('creator-authenticated', 'opportunity', 'read');
+  });
+
+
+  it('requires the dedicated blueprint read permission before listing', async () => {
+    const auth = {
+      authenticate: vi.fn().mockResolvedValue({ creatorId: 'creator-a', sessionId: 'session-1' }),
+      requirePermission: vi.fn().mockResolvedValue(undefined),
+    } as unknown as CreatorAuthService;
+    const productBlueprints = { list: vi.fn().mockResolvedValue([{ id: 'blueprint-a' }]) };
+    const base = await start(auth, {} as CreatorIntelligenceService, undefined, undefined, undefined, productBlueprints);
+    const response = await fetch(`${base}/creator/product-service-blueprints`, {
+      headers: { Authorization: 'Bearer test-token' },
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ blueprints: [{ id: 'blueprint-a' }] });
+    expect(auth.requirePermission).toHaveBeenNthCalledWith(1, 'creator-a', 'product_service_blueprint', 'read');
+    expect(productBlueprints.list).toHaveBeenCalledWith('creator-a', 20);
+  });
+
+  it('blocks blueprint creation when the Creator emergency stop is active', async () => {
+    const auth = {
+      authenticate: vi.fn().mockResolvedValue({ creatorId: 'creator-a', sessionId: 'session-1' }),
+      requirePermission: vi.fn().mockResolvedValue(undefined),
+      assertNotEmergencyStopped: vi.fn().mockRejectedValue(new AuthError('Stopped', 423)),
+    } as unknown as CreatorAuthService;
+    const productBlueprints = { create: vi.fn() };
+    const base = await start(auth, {} as CreatorIntelligenceService, undefined, undefined, undefined, productBlueprints);
+    const response = await fetch(`${base}/creator/opportunities/opp-a/product-service-blueprints`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: 'SERVICE' }),
+    });
+    expect(response.status).toBe(423);
+    expect(productBlueprints.create).not.toHaveBeenCalled();
   });
 
 

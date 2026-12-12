@@ -2,9 +2,9 @@ name: AIComp CI
 
 on:
   push:
-    branches: [main, "audit/**", "phase-5/**", "phase-6/**", "phase-7/**", "phase-8/**"]
+    branches: [main, "audit/**", "phase-5/**", "phase-6/**", "phase-7/**", "phase-8/**", "phase-9/**"]
   pull_request:
-    branches: [main, "phase-3/**", "phase-4/**", "phase-5/**", "phase-6/**", "phase-7/**", "phase-8/**"]
+    branches: [main, "phase-3/**", "phase-4/**", "phase-5/**", "phase-6/**", "phase-7/**", "phase-8/**", "phase-9/**"]
 
 permissions:
   contents: read

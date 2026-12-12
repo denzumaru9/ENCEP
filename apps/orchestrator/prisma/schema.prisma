@@ -38,6 +38,7 @@ model Creator {
   knowledgeRecords KnowledgeRecord[]
   knowledgeChunks KnowledgeChunk[]
   opportunities OpportunityRecord[]
+  productServiceBlueprints ProductServiceBlueprint[]
   opportunityEvidenceReferences OpportunityEvidenceReference[]
   evidenceReferences EvidenceReference[]
   ingestionJobs KnowledgeIngestionJob[]
@@ -597,6 +598,20 @@ enum OpportunityEvidenceQuality {
   STRONG
 }
 
+enum ProductServiceBlueprintKind {
+  PRODUCT
+  SERVICE
+}
+
+enum ProductServiceBlueprintStatus {
+  INCOMPLETE
+  DRAFT
+  NEEDS_REVIEW
+  APPROVED_FOR_PLANNING
+  REJECTED
+  ARCHIVED
+}
+
 model OpportunityRecord {
   id                 String   @id @default(cuid())
   creatorId          String
@@ -617,6 +632,7 @@ model OpportunityRecord {
   reviewNote         String?  @db.Text
   reviewedAt         DateTime?
   evidenceReferences OpportunityEvidenceReference[]
+  productServiceBlueprints ProductServiceBlueprint[]
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
@@ -640,4 +656,31 @@ model OpportunityEvidenceReference {
 
   @@unique([opportunityId, evidenceReferenceId])
   @@index([creatorId, evidenceReferenceId])
+}
+
+
+model ProductServiceBlueprint {
+  id                  String   @id @default(cuid())
+  creatorId           String
+  creator             Creator  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  opportunityId       String
+  opportunity         OpportunityRecord @relation(fields: [opportunityId, creatorId], references: [id, creatorId], onDelete: Cascade)
+  kind                ProductServiceBlueprintKind
+  title               String   @db.VarChar(120)
+  customerSegment     String   @db.VarChar(300)
+  problemStatement    String   @db.Text
+  desiredOutcome      String   @db.Text
+  evidenceSnapshot    Json
+  creatorAssumptions  String[]
+  missingInformation String[]
+  assemblerVersion    String   @default("1")
+  status              ProductServiceBlueprintStatus @default(DRAFT)
+  reviewNote          String?  @db.Text
+  reviewedAt          DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([id, creatorId])
+  @@index([creatorId, status, updatedAt])
+  @@index([opportunityId, creatorId, createdAt])
 }
