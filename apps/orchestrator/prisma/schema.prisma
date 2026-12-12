@@ -32,6 +32,11 @@ model Creator {
   constraints    CreatorConstraint[]
   preferences    CreatorPreference[]
   memories       CreatorMemory[]
+  knowledgeSources KnowledgeSource[]
+  knowledgeRecords KnowledgeRecord[]
+  knowledgeChunks KnowledgeChunk[]
+  evidenceReferences EvidenceReference[]
+  ingestionJobs KnowledgeIngestionJob[]
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
 }
@@ -384,4 +389,141 @@ model CreatorMemory {
 
   @@index([creatorId, archivedAt, pinned])
   @@index([creatorId, expiresAt])
+}
+
+
+enum KnowledgeSourceKind {
+  USER_TEXT
+  PROJECT_FILE
+  APPROVED_PUBLIC_SOURCE
+  CONNECTED_SOURCE
+}
+
+enum KnowledgeTrustClass {
+  USER_SUPPLIED
+  INTERNAL
+  EXTERNAL_UNVERIFIED
+}
+
+enum KnowledgeSourcePolicyState {
+  PENDING
+  APPROVED
+  PAUSED
+  REVOKED
+}
+
+enum KnowledgeFreshnessState {
+  CURRENT
+  STALE
+  UNKNOWN
+  SUPERSEDED
+}
+
+enum KnowledgeIngestionStatus {
+  ACCEPTED
+  PROCESSING
+  INDEXED
+  FAILED
+  CANCELLED
+}
+
+model KnowledgeSource {
+  id               String                    @id @default(cuid())
+  creatorId        String
+  creator          Creator                   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  kind             KnowledgeSourceKind
+  displayName      String
+  canonicalLocator String?
+  trustClass       KnowledgeTrustClass       @default(USER_SUPPLIED)
+  policyState      KnowledgeSourcePolicyState @default(PENDING)
+  lastCheckedAt    DateTime?
+  records          KnowledgeRecord[]
+  ingestionJobs    KnowledgeIngestionJob[]
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
+
+  @@unique([id, creatorId])
+  @@unique([creatorId, canonicalLocator])
+  @@index([creatorId, policyState, kind])
+}
+
+model KnowledgeRecord {
+  id                String                   @id @default(cuid())
+  creatorId         String
+  creator           Creator                  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  sourceId          String
+  source            KnowledgeSource          @relation(fields: [sourceId, creatorId], references: [id, creatorId], onDelete: Cascade)
+  title             String
+  contentType       String
+  language          String?
+  contentHash       String
+  version           Int                      @default(1)
+  publishedAt       DateTime?
+  retrievedAt       DateTime                 @default(now())
+  indexedAt         DateTime?
+  freshnessState    KnowledgeFreshnessState  @default(UNKNOWN)
+  chunks            KnowledgeChunk[]
+  evidenceReferences EvidenceReference[]
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+
+  @@unique([id, creatorId])
+  @@unique([sourceId, contentHash, version])
+  @@index([creatorId, freshnessState, retrievedAt])
+  @@index([sourceId, contentHash])
+}
+
+model KnowledgeChunk {
+  id         String          @id @default(cuid())
+  creatorId  String
+  creator    Creator         @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  recordId   String
+  record     KnowledgeRecord @relation(fields: [recordId, creatorId], references: [id, creatorId], onDelete: Cascade)
+  chunkIndex Int
+  locator    String
+  content    String          @db.Text
+  contentHash String
+  createdAt  DateTime        @default(now())
+
+  @@unique([id, creatorId])
+  @@unique([recordId, chunkIndex])
+  @@index([creatorId, recordId])
+}
+
+model EvidenceReference {
+  id          String          @id @default(cuid())
+  creatorId   String
+  creator     Creator         @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  recordId    String
+  record      KnowledgeRecord @relation(fields: [recordId, creatorId], references: [id, creatorId], onDelete: Cascade)
+  contentHash String
+  locator     String
+  excerpt     String?         @db.Text
+  trustClass  KnowledgeTrustClass
+  retrievedAt DateTime        @default(now())
+  createdAt   DateTime        @default(now())
+
+  @@unique([id, creatorId])
+  @@index([creatorId, recordId, retrievedAt])
+}
+
+model KnowledgeIngestionJob {
+  id             String                    @id @default(cuid())
+  creatorId      String
+  creator        Creator                   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  sourceId       String
+  source         KnowledgeSource           @relation(fields: [sourceId, creatorId], references: [id, creatorId], onDelete: Cascade)
+  idempotencyKey String
+  requestHash    String
+  status         KnowledgeIngestionStatus  @default(ACCEPTED)
+  attempts       Int                       @default(0)
+  errorCode      String?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+
+  @@unique([id, creatorId])
+  @@unique([creatorId, idempotencyKey])
+  @@index([creatorId, status, createdAt])
 }

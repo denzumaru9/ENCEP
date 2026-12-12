@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { CreatorAuthService } from './security/creator-auth-service.js';
 import { createCreatorAuthHandler } from './security/http-handler.js';
 import { CreatorIntelligenceService } from './services/creator-intelligence-service.js';
+import { KnowledgeService } from './services/knowledge-service.js';
 import { createCreatorIntelligenceHandler } from './services/creator-intelligence-handler.js';
 import { loadConfig } from './config.js';
 import { getDb, disconnectDb } from './services/db-service.js';
@@ -39,7 +40,8 @@ async function main() {
   const sessionGateway = new SessionGateway(adapter, eventBus, db);
   const authHandler = createCreatorAuthHandler(db, authService, (creatorId) => sessionGateway.stopCreatorSessions(creatorId), redisPub);
   const creatorIntelligence = new CreatorIntelligenceService(db);
-  const creatorIntelligenceHandler = createCreatorIntelligenceHandler(db, authService, creatorIntelligence);
+  const knowledgeService = new KnowledgeService(db);
+  const creatorIntelligenceHandler = createCreatorIntelligenceHandler(db, authService, creatorIntelligence, knowledgeService);
   const hookReceiver = new HookReceiver(eventBus, hookSecret);
   hookReceiver.setDb(db);
   const fileWatcher = new FileWatcher(eventBus);

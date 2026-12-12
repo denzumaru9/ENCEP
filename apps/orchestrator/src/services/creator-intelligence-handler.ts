@@ -1,7 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { MultidisciplinaryReasoner } from '../engine/multidisciplinary-reasoner.js';
 import type { PrismaClient } from '@prisma/client';
 import { AuthError, CreatorAuthService } from '../security/creator-auth-service.js';
 import { CreatorIntelligenceService } from './creator-intelligence-service.js';
+import { KnowledgeService } from './knowledge-service.js';
+import { KnowledgeResearchAssembler } from './knowledge-research-assembler.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
 function send(res: ServerResponse, status: number, body: unknown) {
@@ -35,7 +38,10 @@ export function createCreatorIntelligenceHandler(
   _db: PrismaClient,
   auth: CreatorAuthService,
   intelligence: CreatorIntelligenceService,
+  knowledge?: KnowledgeService,
 ) {
+  const multidisciplinaryReasoner = new MultidisciplinaryReasoner();
+  const researchAssembler = new KnowledgeResearchAssembler();
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (!url.pathname.startsWith('/creator/')) return false;
@@ -50,7 +56,7 @@ export function createCreatorIntelligenceHandler(
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Vary', 'Origin');
     }
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Idempotency-Key');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return true; }
     if (production && req.method !== 'GET' && !origin) {
@@ -143,6 +149,67 @@ export function createCreatorIntelligenceHandler(
       }
       if (path === '/creator/context' && method === 'GET') {
         send(res, 200, { context: await intelligence.buildContext(identity.creatorId) });
+        return true;
+      }
+
+      if (path === '/creator/knowledge' && method === 'POST') {
+        if (!knowledge) throw new AuthError('Knowledge service unavailable', 503);
+        const key = req.headers['idempotency-key'];
+        if (typeof key !== 'string') throw new AuthError('Idempotency-Key header is required', 400);
+        const input = await readBody(req);
+        if (Object.prototype.hasOwnProperty.call(input, 'creatorId')) {
+          throw new AuthError('Creator identity is derived from the authenticated session', 400);
+        }
+        const result = await knowledge.createTextRecord(identity.creatorId, input, key);
+        send(res, result.replayed ? 200 : 201, result);
+        return true;
+      }
+      if (path === '/creator/knowledge' && method === 'GET') {
+        if (!knowledge) throw new AuthError('Knowledge service unavailable', 503);
+        send(res, 200, { records: await knowledge.listRecords(identity.creatorId, Number(url.searchParams.get('limit') ?? 20)) });
+        return true;
+      }
+      if (path === '/creator/knowledge/search' && method === 'GET') {
+        if (!knowledge) throw new AuthError('Knowledge service unavailable', 503);
+        send(res, 200, await knowledge.search(identity.creatorId, url.searchParams.get('q'), url.searchParams.get('limit') ?? undefined));
+        return true;
+      }
+      if (path === '/creator/knowledge/research' && method === 'GET') {
+        if (!knowledge) throw new AuthError('Knowledge service unavailable', 503);
+        const search = await knowledge.search(
+          identity.creatorId,
+          url.searchParams.get('q'),
+          url.searchParams.get('limit') ?? undefined,
+        );
+        const assessment = multidisciplinaryReasoner.analyze(search.query);
+        const assembly = researchAssembler.assemble(assessment, search.results);
+        send(res, 200, { query: search.query, ...assembly });
+        return true;
+      }
+      if (path === '/creator/knowledge/sources' && method === 'GET') {
+        if (!knowledge) throw new AuthError('Knowledge service unavailable', 503);
+        send(res, 200, { sources: await knowledge.listSources(identity.creatorId, Number(url.searchParams.get('limit') ?? 20)) });
+        return true;
+      }
+      const knowledgeSourcePolicy = path.match(/^\/creator\/knowledge\/sources\/([^/]+)\/policy$/);
+      if (knowledgeSourcePolicy && method === 'PATCH') {
+        if (!knowledge) throw new AuthError('Knowledge service unavailable', 503);
+        const body = await readBody(req);
+        send(res, 200, { source: await knowledge.updateSourcePolicy(identity.creatorId, decodeURIComponent(knowledgeSourcePolicy[1]!), body.policyState) });
+        return true;
+      }
+      const knowledgeSource = path.match(/^\/creator\/knowledge\/sources\/([^/]+)$/);
+      if (knowledgeSource && method === 'DELETE') {
+        if (!knowledge) throw new AuthError('Knowledge service unavailable', 503);
+        await knowledge.deleteSource(identity.creatorId, decodeURIComponent(knowledgeSource[1]!));
+        send(res, 200, { ok: true });
+        return true;
+      }
+      const knowledgeRecord = path.match(/^\/creator\/knowledge\/records\/([^/]+)$/);
+      if (knowledgeRecord && method === 'DELETE') {
+        if (!knowledge) throw new AuthError('Knowledge service unavailable', 503);
+        await knowledge.deleteRecord(identity.creatorId, decodeURIComponent(knowledgeRecord[1]!));
+        send(res, 200, { ok: true });
         return true;
       }
       send(res, 404, { error: 'Creator intelligence route not found' });
