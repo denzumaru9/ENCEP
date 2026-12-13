@@ -7,6 +7,7 @@ on:
       - mobile/offline-first-android-core
     paths:
       - "apps/android/**"
+      - "apps/android/README.md"
       - ".github/workflows/android-offline-core.yml"
   pull_request:
     paths:
