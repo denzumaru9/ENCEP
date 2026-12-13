@@ -75,23 +75,41 @@ public class MainActivity extends Activity {
             menu.setContentDescription(open ? "Tutup menu" : "Buka menu");
         });
 
-        LinearLayout status = card();
-        status.setOrientation(LinearLayout.HORIZONTAL);
-        status.setGravity(Gravity.CENTER_VERTICAL);
-        status.addView(text("●", 10, 0xFF39FF88, true));
-        status.addView(text("  SYSTEM ONLINE LOCALLY  ·  DATA ON DEVICE", 10, 0xFF39FF88, true));
-        sidebar.addView(status, new LinearLayout.LayoutParams(-1, dp(42)));
-        sidebar.addView(buildLegend());
+        Button newChat = button("＋  Percakapan Baru");
+        sidebar.addView(newChat, buttonParams());
+        newChat.setOnClickListener(v -> {
+            messageList.removeAllViews();
+            messageList.addView(emptyCard("Percakapan baru belum tersedia pada penyimpanan multi-sesi."));
+            sidebar.setVisibility(View.GONE);
+            menu.setText("☰");
+        });
 
-        LinearLayout stats = new LinearLayout(this);
-        stats.setOrientation(LinearLayout.HORIZONTAL);
-        stats.addView(statCard("TUGAS", "Lokal", "Disimpan di HP", 0xFF2F8056), new LinearLayout.LayoutParams(0, dp(82), 1));
-        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, dp(82), 1);
-        second.leftMargin = dp(8);
-        stats.addView(statCard("KONEKSI", "Offline", "Tidak perlu server", 0xFF2F8056), second);
-        LinearLayout.LayoutParams statsP = new LinearLayout.LayoutParams(-1, -2);
-        statsP.topMargin = dp(8);
-        sidebar.addView(stats, statsP);
+        sidebar.addView(sectionTitle("MENU UTAMA", ""));
+        sidebar.addView(sidebarItem("▣  Percakapan", () -> {
+            sidebar.setVisibility(View.GONE);
+            menu.setText("☰");
+        }));
+        sidebar.addView(sidebarItem("▤  Workspace", () -> {
+            sidebar.setVisibility(View.GONE);
+            menu.setText("☰");
+            scroll.post(() -> scroll.smoothScrollTo(0, taskInput.getTop()));
+        }));
+        sidebar.addView(sidebarItem("✓  Tugas", () -> {
+            sidebar.setVisibility(View.GONE);
+            menu.setText("☰");
+            scroll.post(() -> scroll.smoothScrollTo(0, taskInput.getTop()));
+        }));
+        sidebar.addView(sidebarItem("▧  Memori Lokal", () ->
+                android.widget.Toast.makeText(this, "Data lokal tersimpan di perangkat. Pengelola memori belum tersedia.", android.widget.Toast.LENGTH_SHORT).show()));
+
+        sidebar.addView(sectionTitle("RIWAYAT PERCAKAPAN", ""));
+        sidebar.addView(text("Percakapan saat ini", 13, 0xFFE6F2EA, true));
+        sidebar.addView(text("Riwayat multi-percakapan akan diaktifkan setelah penyimpanan sesi tersedia.", 11, 0xFF91A69A, false));
+
+        sidebar.addView(sidebarItem("⚙  Pengaturan", () ->
+                android.widget.Toast.makeText(this, "Pengaturan lanjutan belum tersedia.", android.widget.Toast.LENGTH_SHORT).show()));
+        sidebar.addView(sidebarItem("ⓘ  Tentang ENCEP", () ->
+                android.widget.Toast.makeText(this, "ENCEP · Offline-first Android", android.widget.Toast.LENGTH_SHORT).show()));
 
         sidebar.addView(sectionTitle("WORKSPACE", "Daftar tugas"));
         sidebar.addView(text("Simpan pekerjaan untuk dikerjakan nanti. Penyimpanan lokal tidak menjalankan AI atau pekerjaan jarak jauh.", 11, 0xFF91A69A, false));
@@ -132,6 +150,17 @@ public class MainActivity extends Activity {
         footer.setPadding(0, dp(20), 0, 0);
         root.addView(footer);
         return scroll;
+    }
+
+    private View sidebarItem(String label, Runnable action) {
+        TextView item = text(label, 14, 0xFFD5E4DA, false);
+        item.setPadding(dp(12), dp(12), dp(12), dp(12));
+        item.setBackground(roundBg(0xFF101812, 0xFF263B2E));
+        item.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.topMargin = dp(5);
+        sidebar.addView(item, p);
+        return item;
     }
 
     private LinearLayout statCard(String label, String value, String detail, int accent) {
@@ -340,45 +369,36 @@ public class MainActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(assistant ? Gravity.START : Gravity.END);
 
-            // WhatsApp-inspired conversation bubbles: assistant left/dark,
-            // user right/green. The message body contains only the value.
-            LinearLayout bubble = new LinearLayout(this);
-            bubble.setOrientation(LinearLayout.VERTICAL);
-            bubble.setPadding(dp(13), dp(9), dp(11), dp(6));
-            bubble.setBackground(bubbleBg(
-                    assistant ? 0xFF202C33 : 0xFF075E46,
-                    assistant
-            ));
+            LinearLayout content = new LinearLayout(this);
+            content.setOrientation(LinearLayout.VERTICAL);
+            content.setPadding(assistant ? 0 : dp(12), dp(8), assistant ? 0 : dp(12), dp(7));
+            if (!assistant) content.setBackground(roundBg(0xFF075E46, 0xFF075E46));
 
             TextView body = text(message.content, 14, 0xFFEAF2EE, false);
             body.setGravity(Gravity.START);
-            body.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.76f));
-            bubble.addView(body);
+            body.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.78f));
+            content.addView(body);
 
             LinearLayout meta = new LinearLayout(this);
             meta.setOrientation(LinearLayout.HORIZONTAL);
-            meta.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+            meta.setGravity(Gravity.CENTER_VERTICAL | (assistant ? Gravity.START : Gravity.END));
             TextView time = text(
                     new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
                             .format(new java.util.Date(message.createdAt)),
                     10,
-                    assistant ? 0xFF9AA8AE : 0xFFB6D6CA,
+                    assistant ? 0xFF718477 : 0xFFB6D6CA,
                     false
             );
             meta.addView(time);
-            if (!assistant) {
-                TextView checks = text("  ✓✓", 10, 0xFF53BDEB, true);
-                meta.addView(checks);
-            }
+            if (!assistant) meta.addView(text("  ✓✓", 10, 0xFF53BDEB, true));
             LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(-2, -2);
             metaParams.topMargin = dp(2);
-            bubble.addView(meta, metaParams);
+            content.addView(meta, metaParams);
 
-            LinearLayout.LayoutParams bubbleParams = new LinearLayout.LayoutParams(-2, -2);
-            bubbleParams.width = -2;
-            bubbleParams.leftMargin = assistant ? 0 : dp(42);
-            bubbleParams.rightMargin = assistant ? dp(42) : 0;
-            row.addView(bubble, bubbleParams);
+            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(-2, -2);
+            contentParams.leftMargin = assistant ? 0 : dp(42);
+            contentParams.rightMargin = assistant ? dp(42) : 0;
+            row.addView(content, contentParams);
 
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
             rowParams.bottomMargin = dp(7);
