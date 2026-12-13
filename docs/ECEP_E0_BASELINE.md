@@ -1,117 +1,104 @@
 # ECEP E0 — Engineering Baseline ENCEP
 
-Tanggal pemeriksaan: 2026-12-14  
+Tanggal pembaruan: 2026-12-14  
 Repository: `denzumaru9/encep`  
-Branch pemeriksaan: `mobile/offline-first-android-core`  
-Commit dasar pemeriksaan: `36e937811fd2e495544d84b5542772beca6cef4b`  
-Status: **baseline awal / validasi Fase 0 masih berlangsung**. Dokumen ini bukan bukti bahwa Fase 0 atau ECEP telah diterima.
+Branch: `mobile/offline-first-android-core`  
+Exact HEAD yang diverifikasi: `1583edd295ada7a8416e5924361c702db6c99bb6`  
+Status: **E0 baseline awal terdokumentasi; Fase 0 dan ECEP E0 belum diterima.**
 
 ## 1. Tujuan dan batas
 
-E0 adalah inventarisasi yang dapat ditelusuri sebelum membangun kapabilitas engineering otomatis ECEP. Pada Fase 0, ECEP hanya menyediakan fondasi audit, bukti, dan verifikasi. E0 tidak menambahkan autonomous code execution, agent swarm, atau fitur produk baru.
+E0 menginventarisasi repository, toolchain, build/test system, CI, Android
+offline-first, dan signing sebagai dasar engineering yang dapat ditelusuri.
+Pada Fase 0, ECEP berfokus pada audit, bukti, dan verifikasi. E0 tidak
+mengaktifkan autonomous code execution, agent swarm, merge, atau deploy.
 
-Semua temuan di bawah berasal dari file dan status GitHub yang diperiksa pada commit dasar di atas. Hasil CI yang belum selesai tidak dianggap lulus.
+## 2. Struktur dan toolchain yang diperiksa
 
-## 2. Struktur repository yang terverifikasi
-
-- Root workspace: pnpm 9.15.0; Node.js minimum 22.
-- Workspace packages: `apps/*` dan `packages/*`.
-- Aplikasi:
-  - `apps/android`: native Android client.
-  - `apps/orchestrator`: TypeScript backend/orchestrator, Prisma, Vitest.
-  - `apps/web`: Next.js web client.
+- pnpm workspace 9.15.0; Node.js minimum 22; workspace `apps/*` dan
+  `packages/*`.
+- Aplikasi: `apps/android` (native Android), `apps/orchestrator`
+  (TypeScript backend/orchestrator, Prisma, Vitest), dan `apps/web` (Next.js).
 - Shared package: `packages/shared`.
-- Dokumentasi: `docs/architecture`, PRD, dan catatan implementasi.
-- Root scripts menyediakan Turbo untuk dev, build, lint, clean, database, dan typecheck.
-- TypeScript app/package config mewarisi `tsconfig.base.json`; root `tsconfig.json` tidak ditemukan pada pemeriksaan ini.
+- Workspace CI menjalankan frozen-lockfile install, Prisma client generation,
+  TypeScript validation, backend unit tests, dan build seluruh workspace.
+- Android CI menggunakan JDK 17, Android SDK platform 35/build-tools 35.0.0,
+  Gradle 8.9, unit tests, debug build, dan release signing verification.
 
-## 3. Toolchain dan validasi yang dikonfigurasi
+## 3. Android offline-first baseline
 
-### Workspace
+File implementasi yang diperiksa mencakup `EncepDatabase.java`,
+`LocalTask.java`, `LocalTaskDao.java`, `LocalMessage.java`,
+`LocalMessageDao.java`, `LocalConversationEngine.java`,
+`SmartIntelligenceCore.java`, dan `SmartMockEngine.java`, beserta unit tests.
 
-Workflow `.github/workflows/workspace-validation.yml` mengonfigurasi:
-1. pnpm 9.15.0 dan Node.js 22.
-2. `pnpm install --frozen-lockfile`.
-3. Prisma client generation.
-4. `pnpm typecheck`.
-5. Tes unit backend melalui Vitest.
-6. `pnpm build` untuk workspace.
-
-Orchestrator menyediakan script `build`, `typecheck`, `test`, database generation/migration. Web menyediakan Next build dan TypeScript check. Shared package menyediakan TypeScript build dan declarations.
-
-### Android
-
-Workflow `.github/workflows/android-offline-core.yml` mengonfigurasi:
-- JDK 17, Android SDK platform 35/build-tools 35.0.0, Gradle 8.9.
-- `testDebugUnitTest assembleDebug`.
-- Release build bersyarat jika seluruh empat secret signing tersedia.
-- Pemeriksaan package ID, versionCode, dan certificate SHA-256 sebelum mengunggah signed release artifact.
-
-Konfigurasi Android saat pemeriksaan:
+Konfigurasi Android pada HEAD yang diuji:
 - applicationId/namespace: `com.encep.app`.
 - versionName: `0.5.0`; versionCode: `5`.
-- Android Gradle Plugin: `8.7.3`.
 - Room runtime: `2.6.1`; JUnit: `4.13.2`.
+- README Android menyatakan responder lokal bersifat rule-based, bukan model
+  generatif; task lokal tidak berarti agent mengeksekusi tugas.
 
-## 4. Android offline-first baseline
+Keberadaan implementasi dan unit tests bukan pengganti pengujian perangkat
+nyata, persistensi setelah restart, atau uji migrasi Room.
 
-File yang ditemukan:
-- `EncepDatabase.java`, `LocalTask.java`, `LocalTaskDao.java`.
-- `LocalMessage.java`, `LocalMessageDao.java`.
-- `LocalConversationEngine.java`.
-- `SmartIntelligenceCore.java`, `SmartMockEngine.java`.
-- Unit tests untuk LocalConversationEngine, SmartIntelligenceCore, dan SmartMockEngine.
+## 4. Bukti CI pada exact HEAD
 
-Manifest yang diperiksa tidak mendeklarasikan permission INTERNET. README Android menyatakan aplikasi dapat dibuka tanpa orchestrator, PostgreSQL, Redis, provider cloud, atau koneksi jaringan. README juga menyatakan responder lokal bersifat rule-based, bukan model generatif; task lokal tidak berarti agent telah mengeksekusi tugas.
+Commit: `1583edd295ada7a8416e5924361c702db6c99bb6`.
 
-Ini adalah dokumentasi kemampuan yang dinyatakan repository. Uji perangkat nyata, ketahanan data, migrasi database, dan perilaku offline masih harus dibuktikan melalui tes.
+| Workflow | Run | Hasil | Cakupan terkonfirmasi |
+|---|---:|---|---|
+| ENCEP Workspace Validation (pull_request) | 49150119353 | success | frozen install, Prisma generation, TypeScript, backend unit tests, workspace build; Android unit tests dan debug APK |
+| Android Offline Core (pull_request) | 49150119295 | success | Android unit tests, debug APK, signing setup, release APK, package/version/fingerprint verification, artifact upload |
 
-## 5. Bukti CI pada commit dasar
+Job workspace mencatat seluruh langkah utama selesai/success. Job Android
+mencatat langkah `testDebugUnitTest assembleDebug`, konfigurasi signing,
+`assembleRelease`, verifikasi sertifikat, dan upload release selesai/success.
 
-Commit dasar: `36e937811fd2e495544d84b5542772beca6cef4b`.
+## 5. Bukti signing dan artifact release
 
-| Workflow | Event | Run | Status saat diperiksa |
-|---|---|---:|---|
-| ENCEP Workspace Validation | push | 49149732290 | success |
-| ENCEP Workspace Validation | pull_request | 49149737858 | success |
-| Android Offline Core | pull_request | 49149737857 | in_progress |
+Workflow run: `49150119295`; exact HEAD sama dengan commit di atas.
 
-Pada run Android 49149737857, checkout, setup Java, Android SDK, instalasi SDK packages, dan setup Gradle selesai. Langkah `testDebugUnitTest assembleDebug` masih berjalan. Tidak ada klaim hasil tes/build sampai run selesai.
+- Artifact: `encep-android-signed-release` (artifact ID `16691582123`).
+- ZIP artifact digest: `sha256:c69c0d8393097fc0496ecd100eebe1788b5c7e182fa461c768ef31fa57dbe351`.
+- Package: `com.encep.app`; versionName `0.5.0`; versionCode `5`.
+- apksigner verification berhasil; certificate SHA-256 cocok dengan fingerprint
+  acuan permanen:
+  `607a743e20c527a09f99750067816ba440b8caf694a13af0735478c7e5e55aa8`.
+- Keempat signing secrets terpakai oleh workflow; nilainya tidak dicatat,
+  tidak ditampilkan, dan tidak boleh dimasukkan ke repository/chat.
 
-CI pada commit dasar tidak otomatis membuktikan kondisi commit berikutnya. Setiap penerimaan harus menggunakan exact HEAD SHA yang diuji.
+**Batas klaim:** artifact release telah dibangun, diverifikasi, dan diunggah.
+Ini belum membuktikan update in-place pada HP pengguna. PR menjelaskan bahwa
+rebrand mengubah package lama `com.aicomp.app` menjadi `com.encep.app`;
+Android menganggap keduanya aplikasi berbeda. Sebelum menghapus aplikasi lama,
+identifikasi package yang benar-benar terpasang dan lakukan uji instalasi yang
+sesuai. Jika aplikasi ENCEP yang sudah terpasang memakai package
+`com.encep.app`, kecocokan signing dan versionCode tetap harus diverifikasi
+pada perangkat.
 
-## 6. Signing dan kompatibilitas update
+## 6. Acceptance gate Fase 0 yang tersisa
 
-Workflow Android memiliki pemeriksaan terhadap:
-- package ID `com.encep.app`;
-- versionCode `5`;
-- fingerprint acuan SHA-256 `607a743e20c527a09f99750067816ba440b8caf694a13af0735478c7e5e55aa8`.
+1. Uji install/update pada HP sasaran; verifikasi package ID, sertifikat
+   signing, versionCode, dan kemampuan mempertahankan data yang diperlukan.
+2. Uji percakapan offline dan persistensi Room setelah aplikasi ditutup/
+   dibuka kembali; catat hasil perangkat dan versi Android.
+3. Review diff PR #1, termasuk dampak package rebrand, environment variables,
+   Redis prefix, dan workspace package scope.
+4. Tinjau warning deprecation dari CI dan tetapkan tindak lanjut tanpa
+   pembaruan dependency/action yang tidak teruji.
+5. Dokumentasikan hasil dan keputusan penerimaan Fase 0. Jangan merge/deploy
+   tanpa persetujuan eksplisit.
 
-Namun pada saat baseline dicatat, langkah konfigurasi signing, signed release build, verifikasi sertifikat, dan upload release masih pending pada run Android. Karena itu:
-- secret signing tidak dianggap tervalidasi hanya karena nama secret ada di workflow;
-- tidak ada APK yang dinyatakan siap update;
-- fingerprint tidak boleh diganti;
-- jangan membagikan nilai secret atau keystore.
+## 7. Status ECEP E0
 
-## 7. Risiko dan gap yang perlu ditutup pada Fase 0
+- Inventaris repository/toolchain: **terdokumentasi**.
+- CI workspace dan Android pada exact HEAD: **success**.
+- Release artifact dan fingerprint acuan: **terverifikasi oleh workflow**.
+- Pengujian install/update perangkat nyata: **belum dilakukan/terverifikasi**.
+- Persistensi offline pada perangkat nyata: **belum dilakukan/terverifikasi**.
+- Review penerimaan PR dan Fase 0: **belum selesai**.
+- ECEP E0: **baseline awal; belum diterima**.
 
-1. Tunggu hasil Android Offline Core pada exact commit; investigasi kegagalan bila ada.
-2. Verifikasi release signing benar-benar berjalan dengan fingerprint yang dipatok; jangan menerima debug APK sebagai update artifact.
-3. Periksa hasil install/update pada perangkat Android yang relevan, termasuk penyimpanan lokal dan migrasi Room.
-4. Jalankan/konfirmasi audit dependency, TypeScript, backend tests, dan build dari CI yang sukses pada exact HEAD.
-5. Review diff PR #1 dan kompatibilitas rebrand/package identity. Perubahan `com.aicomp.app` ke `com.encep.app` adalah identitas Android berbeda dan bukan update in-place untuk package lama.
-6. Lengkapi bukti reproduktif dan catat blocker, bukan menyimpulkan keberhasilan dari dokumentasi atau konfigurasi workflow.
-
-## 8. Batas ECEP setelah E0
-
-Tahap berikutnya hanya boleh dimulai setelah inventaris E0 direproduksi dan disetujui sebagai baseline. Tahap E1 Codebase Intelligence nantinya dapat memetakan simbol, referensi, dependency graph, dan dampak perubahan; belum dibangun dalam pekerjaan ini.
-
-Tidak ada autonomous merge, release, deploy, akses secret, atau eksekusi kode tanpa otorisasi yang sesuai. Setiap kemampuan ECEP harus memiliki bukti sumber, commit, tes, dan hasil review.
-
-## 9. Status
-
-- Inventaris struktur dan toolchain: **tercatat dari repository**.
-- Bukti CI workspace pada commit dasar: **success**.
-- Bukti Android tests/build pada commit dasar: **menunggu hasil saat pencatatan**.
-- Release signing dan update compatibility: **belum diverifikasi**.
-- ECEP E0: **in progress; belum diterima**.
+Tahap E1 Codebase Intelligence belum dimulai. ECEP tetap program lintas 31
+fase dan tidak menjadi fase tambahan.
