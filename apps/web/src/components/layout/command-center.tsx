@@ -55,7 +55,7 @@ export function CommandCenter() {
 
   return (
     <div className="flex flex-col h-screen overflow-hidden">
-      {/* Top bar with AIComp heading */}
+      {/* Top bar with ENCEP heading */}
       <TopBar />
 
       {/* Main area: office floor + sidebar */}
