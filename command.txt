@@ -274,8 +274,14 @@ ATURAN WAJIB SIGNING ANDROID — IDENTITAS SERTIFIKAT TIDAK BOLEH BERUBAH
       release ENCEP yang menjadi acuan;
   (4) versionCode lebih tinggi daripada release terpasang untuk jalur update;
   (5) build dan seluruh langkah verifikasi pada commit/head SHA terbaru sukses.
-- Catat fingerprint sertifikat acuan secara aman pada dokumentasi teknis
-  non-rahasia atau metadata CI yang tidak mengandung private key/password.
+- Fingerprint SHA-256 sertifikat release ENCEP yang sudah diverifikasi pada
+  build acuan adalah:
+  607a743e20c527a09f99750067816ba440b8caf694a13af0735478c7e5e55aa8
+  Fingerprint ini adalah identitas acuan tetap. Workflow wajib membandingkan
+  fingerprint APK release dengan nilai ini dan gagal jika berbeda.
+- Release acuan yang telah dibuat: applicationId com.encep.app,
+  versionCode 3, versionName 0.3.0. Update berikutnya wajib memakai
+  applicationId dan fingerprint yang sama serta versionCode lebih tinggi.
   Setiap build berikutnya wajib dibandingkan dengan fingerprint acuan itu.
   Jangan menetapkan fingerprint baru hanya karena build menghasilkan sertifikat
   berbeda.
