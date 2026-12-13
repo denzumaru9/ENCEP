@@ -16,8 +16,8 @@ export function TopBar() {
       {/* Logo */}
       <div className="flex items-center gap-2.5">
         <span className="text-xl">⬡</span>
-        <span className="text-base font-bold text-aicomp-blue tracking-tight">AIComp</span>
-        <span className="hidden sm:inline text-xs text-aicomp-muted ml-1">AI Company Operating System</span>
+        <span className="text-base font-bold text-aicomp-blue tracking-tight">ENCEP</span>
+        <span className="hidden sm:inline text-xs text-aicomp-muted ml-1">Offline-first AI Assistant</span>
       </div>
 
       {/* Status indicators */}
