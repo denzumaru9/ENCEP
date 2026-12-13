@@ -199,3 +199,25 @@ CATATAN OPERASIONAL
 - Hasil lama hanya boleh digunakan jika masih valid untuk commit/kondisi
   yang sama; verifikasi ulang bila head atau kondisi berubah.
 - Jangan mengubah status resmi fase tanpa bukti acceptance gate yang lengkap.
+
+
+KEBIJAKAN KEAMANAN ANDROID YANG PROPORSIONAL
+-------------------------------------------
+- Prioritaskan penggunaan sederhana dan offline-first; jangan menambahkan
+  login, PIN, biometrik, atau autentikasi berulang untuk fitur lokal dasar.
+- Minta permission Android hanya saat fitur benar-benar membutuhkannya.
+  Jangan meminta akses kamera, mikrofon, kontak, lokasi, file, atau jaringan
+  tanpa alasan fungsional yang jelas.
+- Percakapan offline dan pengelolaan tugas lokal harus tetap berjalan tanpa
+  server atau autentikasi cloud.
+- Sinkronisasi, pairing perangkat, dan layanan cloud bersifat opsional.
+- Hindari konfirmasi berulang untuk tindakan lokal biasa yang mudah dibatalkan.
+- Tetap gunakan konfirmasi/otorisasi yang sesuai untuk penghapusan permanen,
+  eksekusi perintah sistem, kontrol perangkat, akses jarak jauh, dan tindakan
+  lain yang berdampak besar atau sulit dibatalkan.
+- Jangan menghapus validasi input, perlindungan secret, isolasi, atau kontrol
+  inti hanya demi mempercepat pengembangan. Jangan memberi akses root atau
+  permission luas sebagai jalan pintas.
+- Setiap pengurangan kontrol harus proporsional, memiliki alasan dan analisis
+  risiko, serta diuji. Detail kebijakan dan kriteria penerimaan ada di
+  Bagian K ROADMAP.txt.
