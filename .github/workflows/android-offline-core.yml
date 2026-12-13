@@ -22,6 +22,11 @@ concurrency:
 jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
+    env:
+      ENCEP_ANDROID_KEYSTORE_BASE64: ${{ secrets.ENCEP_ANDROID_KEYSTORE_BASE64 }}
+      ENCEP_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ENCEP_ANDROID_KEYSTORE_PASSWORD }}
+      ENCEP_ANDROID_KEY_ALIAS: ${{ secrets.ENCEP_ANDROID_KEY_ALIAS }}
+      ENCEP_ANDROID_KEY_PASSWORD: ${{ secrets.ENCEP_ANDROID_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -58,25 +63,19 @@ jobs:
           retention-days: 14
 
       - name: Configure persistent release signing
-        if: ${{ secrets.ENCEP_ANDROID_KEYSTORE_BASE64 != '' && secrets.ENCEP_ANDROID_KEYSTORE_PASSWORD != '' && secrets.ENCEP_ANDROID_KEY_ALIAS != '' && secrets.ENCEP_ANDROID_KEY_PASSWORD != '' }}
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ENCEP_ANDROID_KEYSTORE_BASE64 }}
+        if: ${{ env.ENCEP_ANDROID_KEYSTORE_BASE64 != '' && env.ENCEP_ANDROID_KEYSTORE_PASSWORD != '' && env.ENCEP_ANDROID_KEY_ALIAS != '' && env.ENCEP_ANDROID_KEY_PASSWORD != '' }}
         run: |
           mkdir -p "$RUNNER_TEMP/encep-signing"
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/encep-signing/encep-release.jks"
+          echo "$ENCEP_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/encep-signing/encep-release.jks"
           echo "ENCEP_ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/encep-signing/encep-release.jks" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
-        if: ${{ secrets.ENCEP_ANDROID_KEYSTORE_BASE64 != '' && secrets.ENCEP_ANDROID_KEYSTORE_PASSWORD != '' && secrets.ENCEP_ANDROID_KEY_ALIAS != '' && secrets.ENCEP_ANDROID_KEY_PASSWORD != '' }}
+        if: ${{ env.ENCEP_ANDROID_KEYSTORE_BASE64 != '' && env.ENCEP_ANDROID_KEYSTORE_PASSWORD != '' && env.ENCEP_ANDROID_KEY_ALIAS != '' && env.ENCEP_ANDROID_KEY_PASSWORD != '' }}
         working-directory: apps/android
-        env:
-          ENCEP_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ENCEP_ANDROID_KEYSTORE_PASSWORD }}
-          ENCEP_ANDROID_KEY_ALIAS: ${{ secrets.ENCEP_ANDROID_KEY_ALIAS }}
-          ENCEP_ANDROID_KEY_PASSWORD: ${{ secrets.ENCEP_ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
 
       - name: Upload signed release APK
-        if: ${{ secrets.ENCEP_ANDROID_KEYSTORE_BASE64 != '' && secrets.ENCEP_ANDROID_KEYSTORE_PASSWORD != '' && secrets.ENCEP_ANDROID_KEY_ALIAS != '' && secrets.ENCEP_ANDROID_KEY_PASSWORD != '' }}
+        if: ${{ env.ENCEP_ANDROID_KEYSTORE_BASE64 != '' && env.ENCEP_ANDROID_KEYSTORE_PASSWORD != '' && env.ENCEP_ANDROID_KEY_ALIAS != '' && env.ENCEP_ANDROID_KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: encep-android-signed-release
