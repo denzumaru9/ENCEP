@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), dp(16), dp(18), dp(24));
-        root.setBackgroundColor(0xFFF0F2F5);
+        root.setBackgroundColor(0xFFF4F5F3);
         scroll.addView(root);
 
         LinearLayout header = new LinearLayout(this);
@@ -45,9 +45,9 @@ public class MainActivity extends Activity {
         TextView mark = new TextView(this);
         mark.setText("⬡");
         mark.setTextSize(27);
-        mark.setTextColor(0xFF2563EB);
+        mark.setTextColor(0xFF151A17);
         header.addView(mark);
-        TextView brand = text("ENCEP", 21, 0xFF2563EB, true);
+        TextView brand = text("ENCEP", 21, 0xFF151A17, true);
         LinearLayout.LayoutParams brandP = new LinearLayout.LayoutParams(-2, -2);
         brandP.leftMargin = dp(9);
         header.addView(brand, brandP);
@@ -66,6 +66,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams statusP = new LinearLayout.LayoutParams(-1, dp(42));
         statusP.topMargin = dp(14);
         root.addView(status, statusP);
+        root.addView(buildLegend());
 
         TextView welcome = text("Command Center", 22, 0xFF1F2328, true);
         welcome.setPadding(0, dp(20), 0, dp(3));
@@ -74,10 +75,10 @@ public class MainActivity extends Activity {
 
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.HORIZONTAL);
-        stats.addView(statCard("TUGAS", "Lokal", "Disimpan di HP"), new LinearLayout.LayoutParams(0, dp(86), 1));
+        stats.addView(statCard("TUGAS", "Lokal", "Disimpan di HP", 0xFF2F8056), new LinearLayout.LayoutParams(0, dp(86), 1));
         LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, dp(86), 1);
         second.leftMargin = dp(9);
-        stats.addView(statCard("KONEKSI", "Offline", "Tidak perlu server"), second);
+        stats.addView(statCard("KONEKSI", "Offline", "Tidak perlu server", 0xFF2F8056), second);
         LinearLayout.LayoutParams statsP = new LinearLayout.LayoutParams(-1, -2);
         statsP.topMargin = dp(14);
         root.addView(stats, statsP);
@@ -119,13 +120,43 @@ public class MainActivity extends Activity {
         return scroll;
     }
 
-    private LinearLayout statCard(String label, String value, String detail) {
+    private LinearLayout statCard(String label, String value, String detail, int accent) {
         LinearLayout c = card();
         c.setOrientation(LinearLayout.VERTICAL);
         c.addView(text(label, 9, 0xFF656D76, true));
-        c.addView(text(value, 19, 0xFF2563EB, true));
+        c.addView(text(value, 19, accent, true));
         c.addView(text(detail, 10, 0xFF656D76, false));
         return c;
+    }
+
+    private View buildLegend() {
+        LinearLayout wrap = card();
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        TextView heading = text("KETERANGAN WARNA", 9, 0xFF707873, true);
+        wrap.addView(heading);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(8), 0, 0);
+        row.addView(legendItem("Lokal", 0xFF2F8056), new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(legendItem("Info", 0xFF3978B8), new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(legendItem("Tertunda", 0xFFD19A28), new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(legendItem("Error", 0xFFC94B45), new LinearLayout.LayoutParams(0, -2, 1));
+        wrap.addView(row);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.topMargin = dp(8);
+        return wrap;
+    }
+
+    private View legendItem(String label, int color) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.HORIZONTAL);
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        TextView dot = text("●", 9, color, true);
+        item.addView(dot);
+        TextView name = text(" " + label, 9, 0xFF454D48, false);
+        item.addView(name);
+        return item;
     }
 
     private TextView sectionTitle(String eyebrow, String title) {
@@ -140,8 +171,8 @@ public class MainActivity extends Activity {
         c.setPadding(dp(13), dp(11), dp(13), dp(11));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFFFFFFFF);
-        bg.setCornerRadius(dp(12));
-        bg.setStroke(dp(1), 0xFFD8DCE3);
+        bg.setCornerRadius(dp(10));
+        bg.setStroke(dp(1), 0xFFE2E6E2);
         c.setBackground(bg);
         return c;
     }
@@ -152,7 +183,7 @@ public class MainActivity extends Activity {
         e.setTextSize(14);
         e.setHint(hint);
         e.setPadding(dp(12), dp(9), dp(12), dp(9));
-        e.setBackground(roundBg(0xFFFFFFFF, 0xFFD8DCE3));
+        e.setBackground(roundBg(0xFFFFFFFF, 0xFFE0E4E0));
         return e;
     }
 
@@ -162,14 +193,14 @@ public class MainActivity extends Activity {
         b.setTextSize(13);
         b.setAllCaps(false);
         b.setTextColor(0xFFFFFFFF);
-        b.setBackground(roundBg(0xFF2563EB, 0xFF2563EB));
+        b.setBackground(roundBg(0xFF171C19, 0xFF171C19));
         return b;
     }
 
     private GradientDrawable roundBg(int fill, int stroke) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(fill);
-        d.setCornerRadius(dp(10));
+        d.setCornerRadius(dp(8));
         d.setStroke(dp(1), stroke);
         return d;
     }
@@ -240,8 +271,8 @@ public class MainActivity extends Activity {
         if (tasks.isEmpty()) taskList.addView(emptyCard("Belum ada tugas lokal."));
         for (LocalTask task : tasks) {
             LinearLayout item = card();
-            item.addView(text(task.title, 14, 0xFF1F2328, true));
-            item.addView(text("TERSIMPAN LOKAL  ·  BELUM DIEKSEKUSI", 9, 0xFF16A34A, true));
+            item.addView(text(task.title, 14, 0xFF171C19, true));
+            item.addView(text("TERTUNDA  ·  BELUM DIEKSEKUSI", 9, 0xFFD19A28, true));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
             p.bottomMargin = dp(7);
             taskList.addView(item, p);
@@ -250,7 +281,7 @@ public class MainActivity extends Activity {
         if (messages.isEmpty()) messageList.addView(emptyCard("Belum ada catatan percakapan."));
         for (LocalMessage message : messages) {
             LinearLayout item = card();
-            item.addView(text("CATATAN PENGGUNA", 9, 0xFF2563EB, true));
+            item.addView(text("CATATAN PENGGUNA", 9, 0xFF3978B8, true));
             item.addView(text(message.content, 13, 0xFF1F2328, false));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
             p.bottomMargin = dp(7);
