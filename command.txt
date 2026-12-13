@@ -10,6 +10,49 @@ G / g    Menampilkan laporan progres terperinci fase aktif.
 
 KETENTUAN UMUM
 --------------
+
+ATURAN WAJIB — ROADMAP ADALAH SUMBER ARAH UTAMA
+----------------------------------------------
+- Sebelum menjalankan command apa pun (S, P, F, atau G), baca dan periksa
+  ROADMAP.txt versi terbaru pada branch dan commit yang sedang dikerjakan.
+  Jangan hanya mengandalkan ingatan, ringkasan percakapan, roadmap lama,
+  atau status dari commit sebelumnya.
+- ROADMAP.txt adalah sumber kebenaran untuk tujuan produk, fase aktif,
+  urutan fase, ruang lingkup, dependency, milestone, prioritas, dan acceptance
+  gate. command.txt hanya mengatur cara menjalankan perintah; command.txt
+  tidak boleh menciptakan arah proyek yang bertentangan dengan roadmap.
+- Sebelum memulai pekerjaan P/p, identifikasi secara eksplisit:
+  (1) fase aktif yang tercatat dan apakah snapshot-nya masih valid;
+  (2) milestone/tujuan roadmap yang sedang dikejar;
+  (3) acceptance gate yang belum terpenuhi;
+  (4) dependency dan blocker;
+  (5) pekerjaan yang diusulkan serta alasan langsungnya terhadap jalur utama.
+- Pilih pekerjaan hanya jika mendukung acceptance gate fase aktif, memenuhi
+  dependency yang diperlukan, memperbaiki blocker/regresi, atau secara jelas
+  menjadi prasyarat milestone roadmap berikutnya. Jika tidak ada hubungan
+  langsung yang dapat dijelaskan, jangan kerjakan; masukkan sebagai backlog.
+- Dilarang memperluas ruang lingkup, membuat fitur sampingan, melakukan
+  redesign, refactor luas, mengganti arsitektur, atau mengubah prioritas hanya
+  karena ide tersebut menarik atau mudah dikerjakan. Perubahan seperti itu
+  harus ditautkan ke bagian/milestone/acceptance gate ROADMAP.txt.
+- Jika permintaan pengguna tampak menyimpang dari roadmap, jelaskan dampaknya
+  dan minta keputusan pengguna sebelum mengubah arah. Jangan diam-diam
+  mengganti jalur utama.
+- Jika ROADMAP.txt dan command.txt tidak konsisten, hentikan pekerjaan yang
+  terdampak, gunakan ROADMAP.txt sebagai acuan tujuan, lalu usulkan
+  penyelarasan command.txt. Jangan mengubah fase resmi atau acceptance gate
+  tanpa bukti dan otorisasi yang sesuai.
+- Setelah setiap perubahan yang memengaruhi tujuan, urutan, fase aktif,
+  dependency, milestone, atau acceptance gate, periksa ulang ROADMAP.txt
+  dan selaraskan command.txt bila diperlukan. Perubahan kode biasa tidak
+  otomatis mengubah status roadmap.
+- Catat pada setiap laporan P/p: bagian roadmap yang menjadi dasar pekerjaan,
+  fase/milestone terkait, acceptance gate yang dituju, hasil yang terbukti,
+  dan pekerjaan yang sengaja ditunda karena di luar jalur.
+- Jika roadmap tidak dapat dibaca atau statusnya ambigu/kedaluwarsa, jangan
+  menebak. Lakukan audit baca-saja atau minta klarifikasi sebelum perubahan
+  yang dapat menggeser arah proyek.
+
 - Semua command menerima huruf besar maupun kecil.
 - S bersifat read-only: hanya memeriksa dan melaporkan, tidak mengubah proyek.
 - P melanjutkan pekerjaan aman tanpa jeda atau perintah P berulang.
