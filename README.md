@@ -46,7 +46,7 @@ Open the web app at `http://localhost:3000`. The orchestrator listens on port `4
 
 ## Rebranding note
 
-This project uses the ENCEP identity and the `ENCEP_*` environment-variable namespace. Legacy `AICOMP_*` variables remain accepted during migration. If you are upgrading an existing Codespace, update the root `.env`, `apps/orchestrator/.env`, and `apps/web/.env.local` to use the variable names shown in `.env.example` and `apps/web/.env.example`. Keep the access-token value identical between the orchestrator and web app. The local PostgreSQL example credentials remain unchanged for compatibility with an existing Docker volume.
+This project uses the ENCEP identity and the `ENCEP_*` environment-variable namespace. Legacy `ENCEP_*` variables remain accepted during migration. If you are upgrading an existing Codespace, update the root `.env`, `apps/orchestrator/.env`, and `apps/web/.env.local` to use the variable names shown in `.env.example` and `apps/web/.env.example`. Keep the access-token value identical between the orchestrator and web app. The local PostgreSQL example credentials remain unchanged for compatibility with an existing Docker volume.
 
 ## Adapter mode
 
@@ -84,7 +84,7 @@ Replace the example `ENCEP_HOOK_SECRET` and `ENCEP_ACCESS_TOKEN` with unique ran
 | `pnpm build` | Build workspace packages and applications |
 | `pnpm typecheck` | Run TypeScript checks |
 | `pnpm lint` | Run the configured TypeScript validation pass |
-| `pnpm --filter @aicomp/orchestrator test` | Run orchestrator tests |
+| `pnpm --filter @encep/orchestrator test` | Run orchestrator tests |
 | `pnpm db:generate` | Generate Prisma client |
 | `pnpm db:migrate` | Apply Prisma development migrations |
 
