@@ -47,18 +47,75 @@ Fase 28 — Voice Intelligence — listening and natural speaking
 Fase 29 — Advanced Creator Interface
 Fase 30 — Proactive Intelligence & Production Readiness
 
-STATUS ROADMAP
---------------
-Fase aktif operasional terakhir yang tercatat: Fase 11 — Business Automation
-Engine. PR #14 merupakan implementasi MVP background task runtime yang
-masih Draft/open. CI pada head SHA
-5a74199fc183803b59faf0bf0baa39efe3c3f72d pernah terverifikasi success untuk
-workflow push #1096 dan pull_request #1097. Hal tersebut bukan penerimaan
-resmi fase. Acceptance gate yang masih terbuka meliputi penerimaan dashboard
-dan API Creator terautentikasi, tinjauan keamanan independen, penerimaan
-dependensi/review PR bertumpuk, serta tinjauan Security Gateway dan deployment.
-Status ini adalah snapshot historis dokumen dan harus diperiksa ulang sebelum
-dipakai sebagai status terkini.
+STATUS ROADMAP — STATUS OPERASIONAL TERKINI (PEMERIKSAAN 2026-12-14)
+-----------------------------------------------------------------------
+
+FASE AKTIF: FASE 0 — REPOSITORY STABILIZATION & AUDIT
+-----------------------------------------------------
+Fase 0 ditetapkan sebagai fase aktif operasional berdasarkan bukti repository
+yang saat ini tersedia. Branch kerja: mobile/offline-first-android-core.
+PR aktif yang ditemukan: PR #1, "refactor(rebrand): standardize repository
+identity as ENCEP", Draft/open, belum di-merge. Head SHA saat pemeriksaan:
+2d0f33e65746ec28ac0c100cad05af21395039c0. Main tidak diubah.
+
+Alasan penetapan Fase 0:
+- Pekerjaan aktif PR #1 mencakup stabilisasi identitas repository/rebranding
+  ENCEP serta fondasi Android offline-first.
+- Pekerjaan yang sedang berlangsung masih berfokus pada audit, integrasi,
+  kompatibilitas, dan verifikasi fondasi repository/client; belum ada bukti
+  bahwa acceptance gate fase-fase lanjutan telah resmi diterima.
+- Catatan lama yang menyatakan Fase 11 aktif, merujuk PR #14 dan SHA
+  5a74199fc183803b59faf0bf0baa39efe3c3f72d, tidak cocok dengan keadaan
+  repository saat ini. PR #14 tidak ditemukan sebagai PR terbuka pada
+  pemeriksaan ini. Karena itu catatan PR #14 dan CI SHA lama tidak lagi
+  digunakan sebagai penentu fase aktif.
+
+BUKTI CI PADA HEAD SAAT PEMERIKSAAN
+-----------------------------------
+- ENCEP Workspace Validation, push, SHA 2d0f33e65746ec28ac0c100cad05af21395039c0:
+  success (run 49149344138).
+- ENCEP Workspace Validation, pull_request, SHA yang sama:
+  success (run 49149349930).
+- Android Offline Core, pull_request, SHA yang sama:
+  masih in_progress saat pemeriksaan (run 49149350060).
+- Status di atas adalah snapshot pemeriksaan; perintah S wajib memeriksa
+  ulang status CI terkini dan exact head SHA sebelum membuat klaim baru.
+
+ACCEPTANCE GATE FASE 0 YANG MASIH TERBUKA
+-----------------------------------------
+1. Selesaikan dan verifikasi seluruh workflow CI pada exact head SHA terbaru,
+   termasuk Android Offline Core; investigasi dan perbaiki kegagalan jika ada.
+2. Selesaikan audit dependensi workspace, TypeScript, backend, dan build
+   Android sesuai konfigurasi repository yang berlaku.
+3. Verifikasi pengujian unit/regresi Android, penyimpanan lokal, dan alur
+   percakapan offline pada exact commit yang diuji.
+4. Verifikasi identitas aplikasi Android dan kompatibilitas signing/update
+   menggunakan fingerprint acuan permanen; jangan pernah mengganti keystore
+   atau fingerprint. Jangan menyatakan APK update-ready tanpa artifact release
+   yang lolos seluruh pemeriksaan signing.
+5. Selesaikan review diff PR #1, dokumentasi dampak kompatibilitas rebranding,
+   serta pemeriksaan bahwa tidak ada perubahan tak disengaja pada main.
+6. Dokumentasikan hasil audit, daftar blocker, bukti tes/CI, dan keputusan
+   penerimaan Fase 0. PR tetap Draft/open sampai pengguna memberi persetujuan
+   yang diperlukan; tidak ada merge atau deploy otomatis.
+
+POSISI FASE 1 DAN FASE 2
+------------------------
+Komponen SmartMock Engine dan Smart Intelligence Core telah ditemukan dalam
+repository (termasuk adaptasi Android dan pengujian terkait). Keberadaan kode
+tersebut dicatat sebagai implementasi/pekerjaan awal Fase 1 dan Fase 2, bukan
+bukti bahwa fase-fase tersebut telah resmi diterima. Keduanya tidak menjadi
+fase aktif sebelum Fase 0 memenuhi acceptance gate dan transisi fase
+dikonfirmasi berdasarkan bukti serta urutan roadmap.
+
+ATURAN PEMUTAKHIRAN STATUS
+--------------------------
+Status ini menggantikan snapshot historis Fase 11 sebagai status operasional
+saat ini. Fase aktif berikutnya hanya boleh ditetapkan setelah acceptance gate
+fase sebelumnya diverifikasi. Jangan menganggap nomor PR, nama branch,
+keberadaan kode, atau CI dari SHA lama sebagai bukti penerimaan fase.
+Status fase lain harus ditampilkan sebagai belum dimulai, implementasi parsial,
+validasi, atau diterima sesuai bukti yang dapat diperiksa.
 
 Status implementasi fase lain tidak boleh disimpulkan dari keberadaan PR atau
 CI saja. Gunakan command S untuk CI, F untuk grafik status, dan G untuk laporan
