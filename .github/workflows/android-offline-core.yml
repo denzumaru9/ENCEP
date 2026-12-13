@@ -74,6 +74,15 @@ jobs:
         working-directory: apps/android
         run: gradle --no-daemon assembleRelease
 
+      - name: Verify release package and signing certificate
+        if: ${{ env.ENCEP_ANDROID_KEYSTORE_BASE64 != '' && env.ENCEP_ANDROID_KEYSTORE_PASSWORD != '' && env.ENCEP_ANDROID_KEY_ALIAS != '' && env.ENCEP_ANDROID_KEY_PASSWORD != '' }}
+        working-directory: apps/android
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.encep.app'"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          echo "Release APK package and signature verification passed."
       - name: Upload signed release APK
         if: ${{ env.ENCEP_ANDROID_KEYSTORE_BASE64 != '' && env.ENCEP_ANDROID_KEYSTORE_PASSWORD != '' && env.ENCEP_ANDROID_KEY_ALIAS != '' && env.ENCEP_ANDROID_KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
