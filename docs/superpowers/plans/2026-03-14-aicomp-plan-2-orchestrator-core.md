@@ -75,7 +75,7 @@ Run: `pnpm install`
 
 - [ ] **Step 4: Verify vitest runs (no tests yet)**
 
-Run: `pnpm --filter @aicomp/orchestrator test`
+Run: `pnpm --filter @encep/orchestrator test`
 Expected: "No test files found"
 
 - [ ] **Step 5: Commit**
@@ -96,7 +96,7 @@ git commit -m "chore: add vitest test infrastructure to orchestrator"
 
 ```typescript
 // apps/orchestrator/src/adapters/adapter.ts
-import type { AgentEvent } from '@aicomp/shared';
+import type { AgentEvent } from '@encep/shared';
 
 export interface AgentHandle {
   id: string;
@@ -122,7 +122,7 @@ export interface GatewayAdapter {
 
 - [ ] **Step 2: Typecheck**
 
-Run: `pnpm --filter @aicomp/orchestrator typecheck`
+Run: `pnpm --filter @encep/orchestrator typecheck`
 Expected: PASS
 
 ---
@@ -139,7 +139,7 @@ Expected: PASS
 // apps/orchestrator/src/__tests__/mock-adapter.test.ts
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { MockAdapter } from '../adapters/mock-adapter.js';
-import type { AgentEvent } from '@aicomp/shared';
+import type { AgentEvent } from '@encep/shared';
 
 describe('MockAdapter', () => {
   let adapter: MockAdapter;
@@ -190,15 +190,15 @@ describe('MockAdapter', () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @aicomp/orchestrator test`
+Run: `pnpm --filter @encep/orchestrator test`
 Expected: FAIL — MockAdapter doesn't exist
 
 - [ ] **Step 3: Implement mock adapter**
 
 ```typescript
 // apps/orchestrator/src/adapters/mock-adapter.ts
-import type { AgentEvent } from '@aicomp/shared';
-import { generateRunId, generateEventId } from '@aicomp/shared';
+import type { AgentEvent } from '@encep/shared';
+import { generateRunId, generateEventId } from '@encep/shared';
 import type { GatewayAdapter, AgentHandle, AgentEventCallback } from './adapter.js';
 
 interface MockAgent {
@@ -328,7 +328,7 @@ export class MockAdapter implements GatewayAdapter {
 
 - [ ] **Step 4: Run tests**
 
-Run: `pnpm --filter @aicomp/orchestrator test`
+Run: `pnpm --filter @encep/orchestrator test`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -351,8 +351,8 @@ git commit -m "feat: add adapter interface and mock adapter with tests"
 ```typescript
 // apps/orchestrator/src/adapters/claude-adapter.ts
 import { query } from '@anthropic-ai/claude-agent-sdk';
-import type { AgentEvent, EventStream } from '@aicomp/shared';
-import { generateRunId, generateEventId } from '@aicomp/shared';
+import type { AgentEvent, EventStream } from '@encep/shared';
+import { generateRunId, generateEventId } from '@encep/shared';
 import type { GatewayAdapter, AgentHandle, AgentEventCallback } from './adapter.js';
 
 export class ClaudeAdapter implements GatewayAdapter {
@@ -473,11 +473,11 @@ export function createAdapter(type: 'claude' | 'mock'): GatewayAdapter {
 
 - [ ] **Step 3: Install claude-agent-sdk**
 
-Run: `pnpm --filter @aicomp/orchestrator add @anthropic-ai/claude-agent-sdk`
+Run: `pnpm --filter @encep/orchestrator add @anthropic-ai/claude-agent-sdk`
 
 - [ ] **Step 4: Typecheck**
 
-Run: `pnpm --filter @aicomp/orchestrator typecheck`
+Run: `pnpm --filter @encep/orchestrator typecheck`
 
 - [ ] **Step 5: Commit**
 
@@ -498,8 +498,8 @@ git commit -m "feat: add Claude adapter and adapter factory"
 ```typescript
 // apps/orchestrator/src/services/event-bus.ts
 import type Redis from 'ioredis';
-import type { AgentEvent } from '@aicomp/shared';
-import { REDIS_CHANNELS, REDIS_STREAMS } from '@aicomp/shared';
+import type { AgentEvent } from '@encep/shared';
+import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 
 export class EventBus {
   constructor(
@@ -572,7 +572,7 @@ export class EventBus {
 
 - [ ] **Step 2: Typecheck**
 
-Run: `pnpm --filter @aicomp/orchestrator typecheck`
+Run: `pnpm --filter @encep/orchestrator typecheck`
 Expected: PASS
 
 - [ ] **Step 3: Commit**
@@ -596,7 +596,7 @@ git commit -m "feat: add EventBus with Redis Pub/Sub + Streams dual-write"
 ```typescript
 // apps/orchestrator/src/services/agent-manager.ts
 import type { PrismaClient } from '@prisma/client';
-import type { AgentEvent, AgentStatus } from '@aicomp/shared';
+import type { AgentEvent, AgentStatus } from '@encep/shared';
 import type { GatewayAdapter, AgentHandle } from '../adapters/adapter.js';
 import type { EventBus } from './event-bus.js';
 
@@ -824,7 +824,7 @@ export class AgentManager {
 
 - [ ] **Step 2: Typecheck**
 
-Run: `pnpm --filter @aicomp/orchestrator typecheck`
+Run: `pnpm --filter @encep/orchestrator typecheck`
 
 - [ ] **Step 3: Commit**
 
@@ -845,9 +845,9 @@ git commit -m "feat: add AgentManager with process pool and lifecycle"
 ```typescript
 // apps/orchestrator/src/services/task-manager.ts
 import type { PrismaClient } from '@prisma/client';
-import type { TaskStatus, TaskPriority } from '@aicomp/shared';
+import type { TaskStatus, TaskPriority } from '@encep/shared';
 import type { EventBus } from './event-bus.js';
-import { REDIS_CHANNELS } from '@aicomp/shared';
+import { REDIS_CHANNELS } from '@encep/shared';
 
 export interface CreateTaskInput {
   title: string;
@@ -952,7 +952,7 @@ export class TaskManager {
 
 - [ ] **Step 2: Typecheck**
 
-Run: `pnpm --filter @aicomp/orchestrator typecheck`
+Run: `pnpm --filter @encep/orchestrator typecheck`
 
 - [ ] **Step 3: Commit**
 
@@ -976,8 +976,8 @@ git commit -m "feat: add TaskManager with state machine and CRUD"
 // apps/orchestrator/src/services/websocket-server.ts
 import { Server as SocketServer } from 'socket.io';
 import type { Server as HttpServer } from 'http';
-import type { AgentEvent } from '@aicomp/shared';
-import { REDIS_CHANNELS, REDIS_STREAMS } from '@aicomp/shared';
+import type { AgentEvent } from '@encep/shared';
+import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 import type { EventBus } from './event-bus.js';
 
 export class WebSocketServer {
@@ -1043,7 +1043,7 @@ export class WebSocketServer {
 
 - [ ] **Step 2: Typecheck**
 
-Run: `pnpm --filter @aicomp/orchestrator typecheck`
+Run: `pnpm --filter @encep/orchestrator typecheck`
 
 - [ ] **Step 3: Commit**
 
@@ -1067,11 +1067,11 @@ import type { AgentManager } from './agent-manager.js';
 import type { TaskManager, CreateTaskInput } from './task-manager.js';
 import type { EventBus } from './event-bus.js';
 import type { AgentHandle } from '../adapters/adapter.js';
-import { AGENT_ROLES } from '@aicomp/shared';
+import { AGENT_ROLES } from '@encep/shared';
 
 const CEA_CONFIG_ID = 'cea';
 
-const CEA_SYSTEM_PROMPT = `You are the Chief Executive Agent (CEA) of AIComp, an AI-powered command center.
+const CEA_SYSTEM_PROMPT = `You are the Chief Executive Agent (CEA) of ENCEP, an AI-powered command center.
 You orchestrate a team of 21 specialist agents. When a user gives you a task:
 1. Analyze the request and break it into subtasks
 2. Delegate to the appropriate specialist agent(s) using the Agent tool
@@ -1156,7 +1156,7 @@ export class CEAManager {
 
 - [ ] **Step 2: Typecheck**
 
-Run: `pnpm --filter @aicomp/orchestrator typecheck`
+Run: `pnpm --filter @encep/orchestrator typecheck`
 
 - [ ] **Step 3: Commit**
 
@@ -1191,9 +1191,9 @@ import { createAdapter } from './adapters/index.js';
 
 async function main() {
   const config = loadConfig();
-  console.log('[AIComp Orchestrator] Starting...');
-  console.log(`[AIComp Orchestrator] Adapter: ${config.AICOMP_ADAPTER}`);
-  console.log(`[AIComp Orchestrator] Max concurrent agents: ${config.AICOMP_MAX_CONCURRENT_AGENTS}`);
+  console.log('[ENCEP Orchestrator] Starting...');
+  console.log(`[ENCEP Orchestrator] Adapter: ${config.ENCEP_ADAPTER}`);
+  console.log(`[ENCEP Orchestrator] Max concurrent agents: ${config.ENCEP_MAX_CONCURRENT_AGENTS}`);
 
   // Initialize core services
   const db = getDb();
@@ -1202,15 +1202,15 @@ async function main() {
 
   // Verify connections
   await db.$queryRaw`SELECT 1`;
-  console.log('[AIComp Orchestrator] PostgreSQL connected');
+  console.log('[ENCEP Orchestrator] PostgreSQL connected');
 
   await redisPub.ping();
-  console.log('[AIComp Orchestrator] Redis connected');
+  console.log('[ENCEP Orchestrator] Redis connected');
 
   // Build service graph
   const eventBus = new EventBus(redisPub, redisSub);
-  const adapter = createAdapter(config.AICOMP_ADAPTER);
-  const agentManager = new AgentManager(adapter, eventBus, db, config.AICOMP_MAX_CONCURRENT_AGENTS);
+  const adapter = createAdapter(config.ENCEP_ADAPTER);
+  const agentManager = new AgentManager(adapter, eventBus, db, config.ENCEP_MAX_CONCURRENT_AGENTS);
   const taskManager = new TaskManager(db, eventBus);
   const ceaManager = new CEAManager(agentManager, taskManager, eventBus);
 
@@ -1218,25 +1218,25 @@ async function main() {
   const httpServer = http.createServer();
   const wsServer = new WebSocketServer(httpServer, eventBus);
 
-  httpServer.listen(config.AICOMP_ORCHESTRATOR_PORT, () => {
-    console.log(`[AIComp Orchestrator] WebSocket server on port ${config.AICOMP_ORCHESTRATOR_PORT}`);
+  httpServer.listen(config.ENCEP_ORCHESTRATOR_PORT, () => {
+    console.log(`[ENCEP Orchestrator] WebSocket server on port ${config.ENCEP_ORCHESTRATOR_PORT}`);
   });
 
   // Start CEA
   await ceaManager.start();
 
-  console.log('[AIComp Orchestrator] Ready');
+  console.log('[ENCEP Orchestrator] Ready');
 
   // Graceful shutdown
   const shutdown = async () => {
-    console.log('[AIComp Orchestrator] Shutting down...');
+    console.log('[ENCEP Orchestrator] Shutting down...');
 
     // 1. Stop accepting connections
     wsServer.close();
 
     // 2. Stop all agents (30s grace period)
     const shutdownTimeout = setTimeout(() => {
-      console.log('[AIComp Orchestrator] Force shutdown after timeout');
+      console.log('[ENCEP Orchestrator] Force shutdown after timeout');
       process.exit(1);
     }, 30_000);
 
@@ -1256,18 +1256,18 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('[AIComp Orchestrator] Fatal error:', err);
+  console.error('[ENCEP Orchestrator] Fatal error:', err);
   process.exit(1);
 });
 ```
 
 - [ ] **Step 2: Typecheck**
 
-Run: `pnpm --filter @aicomp/orchestrator typecheck`
+Run: `pnpm --filter @encep/orchestrator typecheck`
 
 - [ ] **Step 3: Run tests**
 
-Run: `pnpm --filter @aicomp/orchestrator test`
+Run: `pnpm --filter @encep/orchestrator test`
 
 - [ ] **Step 4: Commit**
 
