@@ -26,7 +26,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   // Initialize from localStorage or system preference
   useEffect(() => {
-    const stored = localStorage.getItem('aicomp-theme') as Theme | null;
+    const stored = localStorage.getItem('encep-theme') as Theme | null;
     if (stored === 'light' || stored === 'dark') {
       setThemeState(stored);
     } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
@@ -41,7 +41,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
-    localStorage.setItem('aicomp-theme', theme);
+    localStorage.setItem('encep-theme', theme);
   }, [theme, mounted]);
 
   const setTheme = useCallback((t: Theme) => setThemeState(t), []);
