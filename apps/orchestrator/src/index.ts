@@ -14,10 +14,10 @@ import type { PrismaClient } from '@prisma/client';
 
 async function main() {
   const config = loadConfig();
-  const hookSecret = process.env.ENCEP_HOOK_SECRET || process.env.AICOMP_HOOK_SECRET || randomBytes(32).toString('hex');
+  const hookSecret = process.env.ENCEP_HOOK_SECRET || randomBytes(32).toString('hex');
   process.env.ENCEP_HOOK_SECRET = hookSecret;
-  if (!(process.env.ENCEP_ACCESS_TOKEN || process.env.AICOMP_ACCESS_TOKEN)) {
-    console.warn('[ENCEP] WARNING: ENCEP_ACCESS_TOKEN (legacy AICOMP_ACCESS_TOKEN) is not set; WebSocket access is unauthenticated. Keep the forwarded port private.');
+  if (!(process.env.ENCEP_ACCESS_TOKEN)) {
+    console.warn('[ENCEP] WARNING: ENCEP_ACCESS_TOKEN is not set; WebSocket access is unauthenticated. Keep the forwarded port private.');
   }
   console.log('[ENCEP] Starting Session Gateway...');
 
