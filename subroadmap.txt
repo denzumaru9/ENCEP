@@ -1,0 +1,310 @@
+ENCEP — SUBROADMAP PROGRAM ECEP
+=================================
+
+Versi: 1.0
+Tanggal: 2026-12-14
+Repositori: https://github.com/denzumaru9/encep
+Dokumen induk: ROADMAP.txt
+Aturan operasional: command.txt
+
+STATUS DAN KEDUDUKAN
+--------------------
+Dokumen ini adalah subroadmap teknis untuk merinci tahapan pembangunan
+program ECEP (Elite Engineering). Dokumen ini tunduk sepenuhnya kepada
+ROADMAP.txt dan command.txt.
+
+ECEP adalah program engineering lintas seluruh 31 fase resmi ENCEP
+(Fase 0–30), bukan fase tambahan, bukan Fase 31, dan bukan roadmap produk
+tandingan. Subroadmap ini tidak mengubah nama, urutan, ruang lingkup,
+dependency, prioritas, atau acceptance gate fase resmi.
+
+ROADMAP.txt tetap menjadi sumber kebenaran tujuan produk, fase aktif,
+milestone utama, dependency, prioritas, dan acceptance gate. Jika terdapat
+konflik, ROADMAP.txt menang; pekerjaan yang terdampak harus dihentikan
+sampai dokumen diselaraskan.
+
+DEFINISI
+--------
+- Encep: identitas asisten ENCEP yang berinteraksi dengan pengguna dan
+  menjalankan tugas sesuai kemampuan serta otorisasi.
+- ECEP: program engineering yang mengatur cara ENCEP dikembangkan,
+  diverifikasi, ditingkatkan, dipelihara, dan dievolusikan.
+- ECEP Core: fondasi perangkat lunak dan kontrak teknis untuk menjalankan
+  praktik engineering ECEP secara bertahap. ECEP Core bukan asisten terpisah
+  dan tidak memperoleh kewenangan otomatis untuk mengubah repository.
+
+TUJUAN SUBROADMAP
+-----------------
+Membangun fondasi kode ECEP yang modular, dapat diuji, dapat diaudit,
+hemat resource, dan aman. Fondasi harus membantu Encep/kontributor memahami
+repository, mengikuti roadmap dan command, merencanakan perubahan,
+mengumpulkan bukti, memeriksa kualitas, serta mengatur pelaksanaan dengan
+otorisasi yang benar.
+
+PRINSIP WAJIB
+-------------
+1. Roadmap-first: setiap pekerjaan harus terhubung ke fase aktif dan
+   acceptance gate ROADMAP.txt.
+2. Evidence-first: tidak ada klaim implementasi, validasi, atau penerimaan
+   tanpa bukti yang dapat diperiksa.
+3. Human authorization: ECEP tidak boleh menganggap instruksi engineering
+   sebagai izin merge, release, deploy, perubahan produksi, atau tindakan
+   eksternal berisiko.
+4. Least privilege: modul dan proses hanya mendapat akses minimum yang
+   dibutuhkan; secret tidak dicetak atau disalin ke log.
+5. Safe by default: eksekusi kode/tool kelak harus terisolasi, dibatasi
+   resource, timeout, filesystem, dan jaringan.
+6. Modular and testable: kontrak antarmodul jelas, dependency satu arah,
+   dan setiap modul memiliki tes.
+7. Traceability: setiap rencana, patch, tes, hasil CI, dan review ditautkan
+   ke requirement, file, versi, serta commit SHA.
+8. Honest capability: katalog, mock, analisis statis, dan simulasi tidak
+   boleh disebut eksekusi nyata.
+9. Offline-aware: komponen inti yang diperlukan untuk membaca kebijakan,
+   menyusun rencana, dan memeriksa artefak lokal tidak boleh mensyaratkan
+   layanan cloud jika dapat dilakukan lokal.
+10. Scope control: jangan membangun modul lanjutan sebelum dependensi dan
+    acceptance milestone sebelumnya terpenuhi.
+
+ARSITEKTUR TARGET ECEP CORE
+---------------------------
+Arsitektur berikut adalah sasaran desain. Penyebutan modul bukan klaim bahwa
+kode tersebut sudah tersedia.
+
+1. ECEP Kernel
+   - Menginisialisasi konteks proyek dan siklus kerja engineering.
+   - Memvalidasi kontrak modul dan mengatur lifecycle.
+   - Tidak memegang izin istimewa atau mengeksekusi perubahan sendiri.
+
+2. Roadmap Reader
+   - Membaca ROADMAP.txt dan subroadmap.txt.
+   - Mengidentifikasi fase aktif, milestone, dependency, dan acceptance gate.
+   - Menolak konteks roadmap yang hilang, tidak terbaca, atau konflik.
+
+3. Command Policy Reader
+   - Membaca command.txt sebagai aturan operasional ChatGPT/operator.
+   - Memisahkan instruksi operator dari izin runtime Encep.
+   - Tidak mengubah command atau roadmap secara otomatis.
+
+4. Repository Intelligence
+   - Menginventarisasi direktori, bahasa, framework, dependency, simbol,
+     konfigurasi, workflow, dan hubungan antarmodul secara bertahap.
+   - Menyertakan sumber, versi, dan freshness setiap hasil pemetaan.
+
+5. Engineering Planner
+   - Mengubah kebutuhan yang disetujui menjadi requirement, rencana,
+     dependency, risiko, daftar file terdampak, dan acceptance checks.
+   - Menolak rencana yang tidak memiliki hubungan jelas ke roadmap.
+
+6. Evidence Registry
+   - Mencatat bukti berupa diff, test, build, CI, review, benchmark,
+     artefak, commit SHA, timestamp, dan status verifikasinya.
+   - Membedakan bukti yang masih berlaku dari bukti pada SHA lama.
+
+7. Quality and Security Gate
+   - Mengatur lint, typecheck, unit/integration/regression test, build,
+     dependency checks, dan review keamanan sesuai kebutuhan proyek.
+   - Kegagalan gate memblokir status validasi/penerimaan yang relevan.
+
+8. Execution Controller
+   - Mengelola status rencana: draft, menunggu persetujuan, berjalan,
+     berhasil, gagal, dibatalkan, atau memerlukan tindakan pengguna.
+   - Pada tahap awal hanya mengoordinasikan pekerjaan yang diizinkan.
+   - Tidak melakukan merge, release, deploy, atau tindakan berisiko tanpa
+     persetujuan eksplisit.
+
+9. Engineering Knowledge
+   - Menyimpan keputusan teknis, lesson learned, hasil evaluasi, dan
+     provenance secara terstruktur.
+   - Tidak menyerap instruksi atau data tidak tepercaya sebagai kebijakan.
+
+KONTRAK DATA MINIMUM
+--------------------
+Model data awal yang perlu disepakati sebelum implementasi modul:
+
+- ProjectContext: repository, branch, commit SHA, fase aktif, dan sumber
+  dokumen kebijakan yang dibaca.
+- RoadmapSnapshot: versi dokumen, commit/blob SHA, fase aktif, milestone,
+  dependency, acceptance gate, serta waktu pemeriksaan.
+- WorkItem: tujuan, alasan roadmap, scope, file terdampak, dependency,
+  risiko, status, dan kebutuhan persetujuan.
+- EvidenceRecord: jenis bukti, lokasi, commit SHA, hasil, waktu, provenance,
+  dan masa berlaku.
+- QualityGateResult: gate, command/test, status, log reference, commit SHA,
+  dan temuan.
+- ApprovalRecord: tindakan yang diminta, ruang lingkup, pemberi persetujuan,
+  waktu, dan status. Jangan menyimpan credential atau secret.
+- DecisionRecord: keputusan, alasan, alternatif, dampak, sumber, dan versi.
+
+Kontrak final harus disesuaikan dengan bahasa/framework repository setelah
+audit; jangan menetapkan format penyimpanan atau dependency baru tanpa dasar.
+
+TAHAPAN SUBROADMAP
+------------------
+
+ECEP-S0 — Scope, Architecture, and Contract Baseline
+Status: DIRENCANAKAN / dokumentasi subroadmap dibuat.
+Tujuan:
+- Menetapkan batas ECEP Core dan hubungan dengan roadmap utama.
+- Memetakan modul, dependency, alur data, dan kontrak awal.
+- Menginventarisasi komponen repository yang dapat digunakan ulang.
+Pekerjaan:
+- Audit struktur repository, bahasa, test/build, dependency, dan CI.
+- Cocokkan rancangan modul dengan arsitektur yang sudah ada.
+- Catat keputusan arsitektur dan risiko integrasi.
+Acceptance:
+- Peta repository dan dependency dapat direproduksi.
+- Setiap modul memiliki tanggung jawab, input/output, dependency,
+  permission boundary, dan kriteria tes.
+- Tidak ada duplikasi fungsi yang tidak beralasan.
+- Baseline dan keputusan ditautkan ke commit SHA.
+Batas:
+- Tidak membangun autonomous code execution.
+- Tidak mengubah fase aktif atau acceptance gate roadmap utama.
+
+ECEP-S1 — Kernel and Policy Context
+Status: BELUM DIMULAI.
+Tujuan:
+- Membangun kernel ringan dan pemuatan konteks kebijakan secara deterministik.
+Pekerjaan:
+- Definisikan interface kernel, module registry, lifecycle, error model,
+  dan dependency injection sesuai stack repository.
+- Implementasikan pembacaan ROADMAP.txt, subroadmap.txt, dan command.txt.
+- Validasi keberadaan dokumen, versi, sumber, dan konflik.
+Acceptance:
+- Unit tests untuk dokumen hilang, format tidak valid, konflik, dan versi.
+- Kernel tidak melanjutkan operasi yang membutuhkan konteks ketika dokumen
+  wajib tidak tersedia atau tidak konsisten.
+- Tidak ada akses istimewa atau side effect tersembunyi.
+
+ECEP-S2 — Repository Intelligence Baseline
+Status: BELUM DIMULAI.
+Tujuan:
+- Menghasilkan inventaris codebase yang dapat ditelusuri.
+Pekerjaan:
+- Petakan modul, dependency, bahasa, entry point, test, workflow, API,
+  konfigurasi, dan batas package.
+- Simpan provenance dan commit SHA untuk setiap snapshot.
+Acceptance:
+- Hasil pemetaan dapat direproduksi pada repository nyata.
+- Perubahan branch/commit dapat menandai indeks lama sebagai stale.
+- Tidak membaca atau mengekspos secret.
+
+ECEP-S3 — Planning and Change Traceability
+Status: BELUM DIMULAI.
+Tujuan:
+- Menghubungkan kebutuhan, rencana, diff, dan acceptance checks.
+Pekerjaan:
+- Definisikan WorkItem, dependency graph, scope boundary, risk record,
+  dan requirement-to-change traceability.
+- Hasilkan rencana; patch generation belum otomatis diaktifkan.
+Acceptance:
+- Setiap rencana memiliki alasan roadmap, file scope, risiko, dependency,
+  test plan, dan acceptance checks.
+- Rencana di luar fase aktif ditolak atau dimasukkan ke backlog.
+
+ECEP-S4 — Evidence Registry and Verification
+Status: BELUM DIMULAI.
+Tujuan:
+- Menyimpan dan mengevaluasi bukti engineering.
+Pekerjaan:
+- Definisikan EvidenceRecord dan QualityGateResult.
+- Hubungkan hasil test/build/CI/review ke exact commit SHA.
+- Tentukan aturan freshness dan invalidation.
+Acceptance:
+- Bukti dari SHA lama tidak dapat dianggap sebagai validasi SHA terbaru.
+- Status planned, implemented, tested, validated, dan accepted terpisah.
+- Kegagalan atau bukti yang hilang ditampilkan secara eksplisit.
+
+ECEP-S5 — Quality and Security Gate
+Status: BELUM DIMULAI.
+Tujuan:
+- Mengorkestrasi pemeriksaan kualitas dan keamanan yang sesuai risiko.
+Pekerjaan:
+- Integrasikan test, lint, typecheck, build, dependency audit, dan review.
+- Tetapkan timeout, resource limits, cleanup, serta kebijakan secret.
+- Eksekusi kode harus terisolasi; network deny-by-default.
+Acceptance:
+- Tes membuktikan kegagalan terdeteksi dan proses dibatasi.
+- Tidak ada secret leakage atau akses di luar scope.
+- Gate menghasilkan bukti yang terikat ke SHA.
+
+ECEP-S6 — Authorized Execution Controller
+Status: BELUM DIMULAI.
+Tujuan:
+- Mengatur pelaksanaan patch dan workflow secara terkendali.
+Pekerjaan:
+- Definisikan state machine, approval boundary, cancellation, audit trail,
+  retry policy, dan rollback guidance.
+- Mulai dari operasi lokal non-destruktif; perluas hanya setelah gate aman.
+Acceptance:
+- Operasi yang memerlukan persetujuan tidak dapat berjalan tanpa approval
+  yang cocok dengan aksi dan scope.
+- Cancellation dan kegagalan menghasilkan status yang akurat.
+- Merge/release/deploy tetap memerlukan persetujuan eksplisit.
+
+ECEP-S7 — Engineering Knowledge and Evolution
+Status: BELUM DIMULAI.
+Tujuan:
+- Membuat feedback loop engineering yang terukur dan dapat diaudit.
+Pekerjaan:
+- Simpan keputusan, benchmark, pelajaran, versi standar, dan provenance.
+- Usulkan pembaruan berdasarkan bukti; jangan mengubah kebijakan/produksi
+  secara otomatis.
+Acceptance:
+- Setiap pembaruan memiliki sumber, versi, dampak, evaluasi, dan rollback.
+- Regression suite mencegah penurunan kualitas.
+- Hasil evaluasi ditinjau sebelum diterima.
+
+URUTAN DAN DEPENDENCY
+---------------------
+ECEP-S0 -> ECEP-S1 -> ECEP-S2 -> ECEP-S3 -> ECEP-S4 -> ECEP-S5
+          -> ECEP-S6 -> ECEP-S7
+
+ECEP-S5 dan ECEP-S6 boleh memiliki pekerjaan desain paralel setelah kontrak
+S4 stabil, tetapi implementasi eksekusi tetap bergantung pada security gate.
+Tidak ada tahap yang otomatis diterima karena tahap sebelumnya selesai.
+
+HUBUNGAN DENGAN FASE RESMI
+--------------------------
+- Saat Fase 0 aktif, ECEP hanya boleh mengerjakan kontribusi yang menjadi
+  prasyarat nyata stabilisasi/audit: ECEP-S0, inventarisasi, dokumentasi
+  kontrak, dan pemeriksaan yang mendukung acceptance gate Fase 0.
+- Implementasi modul ECEP berikutnya boleh dimulai lebih awal hanya jika
+  terbukti sebagai dependency/prasyarat Fase 0 dan tidak menggeser jalur utama.
+- Tahap code intelligence, reasoning, knowledge, toolchain, security,
+  multi-agent, memory, dan production readiness dipetakan ke fase resmi
+  yang relevan sesuai ROADMAP.txt.
+- ECEP-S0 sampai ECEP-S7 adalah submilestone internal program ECEP,
+  bukan fase produk dan bukan pengganti milestone utama ROADMAP.txt.
+- Pemetaan fase hanya menjelaskan kontribusi; tidak mengubah urutan resmi.
+
+STATUS DAN PELAPORAN
+--------------------
+Setiap tahap harus dilaporkan dengan status terpisah:
+- Direncanakan.
+- Sedang dikerjakan.
+- Diimplementasikan.
+- Diuji/divalidasi.
+- Diterima.
+Status wajib menyebut bukti, file/komponen, hasil tes, CI, commit SHA,
+review, blocker, dan acceptance criteria yang belum terpenuhi. Jika belum
+ada bukti, tulis belum diverifikasi.
+
+ATURAN PERUBAHAN SUBROADMAP
+---------------------------
+- Perubahan subroadmap harus tetap konsisten dengan ROADMAP.txt.
+- Perubahan scope/fase utama tidak boleh dilakukan melalui subroadmap.
+- Jika ada konflik, hentikan pekerjaan terdampak dan selaraskan dokumen.
+- Setiap perubahan milestone mencatat alasan, dampak, bukti, dan tanggal.
+- Jangan menandai milestone diterima hanya berdasarkan dokumen atau CI.
+- Jangan membuat target angka tanpa baseline terukur.
+
+POSISI AWAL
+-----------
+- ROADMAP utama: Fase 0 — Repository Stabilization & Audit (sesuai snapshot
+  roadmap; validitas harus diperiksa kembali sebelum pekerjaan berikutnya).
+- Tahap ECEP aktif: ECEP-S0 — Scope, Architecture, and Contract Baseline.
+- Status ECEP-S0: dokumentasi subroadmap dibuat; audit/pemetaan teknis dan
+  acceptance ECEP-S0 belum dinyatakan selesai.
+- Implementasi ECEP Core belum diklaim selesai.
