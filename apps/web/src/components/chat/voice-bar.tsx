@@ -14,7 +14,7 @@ function WaveformBars({ active }: { active: boolean }) {
         <div
           key={i}
           className={`w-[3px] rounded-full transition-all duration-150 ${
-            active ? 'bg-red-500/70 animate-pulse' : 'bg-aicomp-muted'
+            active ? 'bg-red-500/70 animate-pulse' : 'bg-encep-muted'
           }`}
           style={{
             height: active ? `${8 + Math.sin(i * 1.2) * 8}px` : '4px',
@@ -44,10 +44,10 @@ export function VoiceBar({
     ? 'text-purple-400/80'
     : isListening
       ? 'text-red-400/80'
-      : 'text-aicomp-muted';
+      : 'text-encep-muted';
 
   return (
-    <div className="flex items-center gap-3 flex-1 bg-aicomp-bg border border-aicomp-border rounded-lg px-3 py-2">
+    <div className="flex items-center gap-3 flex-1 bg-encep-bg border border-encep-border rounded-lg px-3 py-2">
       {/* Status indicator */}
       <div className="flex items-center gap-2 flex-shrink-0">
         <div
@@ -69,7 +69,7 @@ export function VoiceBar({
 
       {/* Transcript preview */}
       <div className="flex-1 min-w-0">
-        <p className={`text-sm truncate ${isIdle ? 'text-aicomp-muted' : 'text-aicomp-text'}`}>
+        <p className={`text-sm truncate ${isIdle ? 'text-encep-muted' : 'text-encep-text'}`}>
           {transcript || (isListening ? 'Say something...' : isIdle ? 'Ready for next command' : '')}
         </p>
       </div>
