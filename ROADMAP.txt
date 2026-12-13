@@ -2,7 +2,7 @@ ENCEP — ROADMAP RESMI DAN PROGRAM ECEP
 ========================================
 Versi: 1.2
 Tanggal pencatatan: 2026-12-13
-Repositori: https://github.com/denzumaru9/ENCEP
+Repositori: https://github.com/denzumaru9/encep
 Status dokumen: ROADMAP DAN SPESIFIKASI PROGRAM (bukan bukti implementasi)
 
 ATURAN STRUKTUR ROADMAP
