@@ -1,8 +1,8 @@
 {
-  "name": "aicomp",
+  "name": "encep",
   "version": "0.1.0",
   "private": true,
-  "description": "AI Company Operating System — mock-powered virtual AI office with 21 specialist agents",
+  "description": "ENCEP Offline-first AI Assistant — mock-powered virtual AI office with 21 specialist agents",
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
