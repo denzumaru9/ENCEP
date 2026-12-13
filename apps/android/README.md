@@ -4,16 +4,28 @@ This is the first native Android implementation slice for the offline-first mobi
 
 ## Current capability
 
-- Native Android screen adapted to the ENCEP command-center visual language, with a compact mobile-first dashboard, local status, task workspace, and conversation notes.
+- Native Android screen adapted to the ENCEP command-center visual language, with a compact mobile-first dashboard, local task workspace, and conversation interface.
 - Uses the supplied portrait image as the ENCEP launcher icon.
 - Opens without a network connection; the app manifest does not request internet access.
-- Stores task records and user-authored local messages in Room/SQLite.
-- Reloads saved records when the app is reopened.
+- Stores task records and conversation messages in Room/SQLite and reloads them when the app is reopened.
 - Includes a Room migration from database version 1 to version 2 so existing local task data is retained when the message table is added.
+- Runs a lightweight rule-based conversation handler entirely on-device. It supports greetings, basic help, app/offline status, task counts, and a clear fallback when a request is not understood.
+- Supports the chat command `buat tugas: judul tugas` to save a task locally, and `daftar tugas` to ask how many tasks are stored.
 - Does not require the Node orchestrator, PostgreSQL, Redis, a cloud provider, or network access.
-- Clearly labels tasks as locally saved and not executed. Local messages are stored notes; no AI reply is generated yet.
 
-This is an offline persistence foundation and UI refresh, not a complete AI assistant. It does not run an AI model, synchronize with a computer, or execute repository changes. The supplied icon is a 144px JPEG source; replace with higher-resolution adaptive icon assets before a production release.
+**Capability boundary:** The current responder is not a generative AI model. It does not understand arbitrary questions, execute saved tasks, synchronize with a computer, or run repository changes. Task entries remain local and pending until a separate, authorized execution engine is implemented. The supplied icon is a 144px JPEG source; replace with higher-resolution adaptive icon assets before a production release.
+
+## Verification
+
+Run local conversation unit tests and build the debug APK from this directory:
+
+```bash
+gradle --no-daemon testDebugUnitTest assembleDebug
+```
+
+Requirements: JDK 17, Android SDK platform 35/build-tools 35.0.0, and Gradle 8.9.
+
+The unit tests cover supported intents, task-count responses, empty input, unknown requests, and a word-boundary regression so words containing the letters `hai` do not accidentally trigger a greeting.
 
 ## APK signing and updates
 
@@ -32,21 +44,7 @@ Keep the keystore and passwords private and backed up securely. Never commit the
 
 ## Build a debug APK
 
-Requirements: JDK 17, Android SDK platform 35/build-tools 35.0.0, and Gradle 8.9.
-
-From this directory:
-
-```bash
-gradle --no-daemon assembleDebug
-```
-
 The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
-
-
-## CI retry note
-
-A cancelled workflow run does not produce a distributable APK. Push a subsequent commit touching this Android project to trigger a fresh validation run. Always inspect the run conclusion and artifact list before distributing an APK.
-
 
 ## Application identity and upgrade compatibility
 
