@@ -33,7 +33,7 @@ async function main() {
 
   // Build service graph
   const eventBus = new EventBus(redisPub, redisSub);
-  const adapter = await createAdapter(config.AICOMP_ADAPTER);
+  const adapter = await createAdapter(config.ENCEP_ADAPTER);
   const sessionGateway = new SessionGateway(adapter, eventBus, db);
   const hookReceiver = new HookReceiver(eventBus, hookSecret);
   hookReceiver.setDb(db);
@@ -44,7 +44,7 @@ async function main() {
   const httpServer = http.createServer((req, res) => {
     if (req.method === 'GET' && req.url === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify({ status: 'ok', adapter: config.AICOMP_ADAPTER }));
+      res.end(JSON.stringify({ status: 'ok', adapter: config.ENCEP_ADAPTER }));
       return;
     }
     if (req.url === '/hooks/event') {
@@ -79,11 +79,11 @@ async function main() {
     };
     httpServer.once('error', onError);
     httpServer.once('listening', onListening);
-    httpServer.listen(config.AICOMP_ORCHESTRATOR_PORT);
+    httpServer.listen(config.ENCEP_ORCHESTRATOR_PORT);
   });
-  console.log(`[ENCEP] Session Gateway on port ${config.AICOMP_ORCHESTRATOR_PORT}`);
+  console.log(`[ENCEP] Session Gateway on port ${config.ENCEP_ORCHESTRATOR_PORT}`);
 
-  if (config.AICOMP_ADAPTER === 'claude') {
+  if (config.ENCEP_ADAPTER === 'claude') {
     fileWatcher.start();
   }
   console.log('[ENCEP] Ready — awaiting user messages');
