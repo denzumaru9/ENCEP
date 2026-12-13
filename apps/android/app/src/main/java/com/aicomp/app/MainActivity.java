@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), dp(16), dp(18), dp(24));
-        root.setBackgroundColor(0xFFF4F5F3);
+        root.setBackgroundColor(0xFF080D0B);
         scroll.addView(root);
 
         LinearLayout header = new LinearLayout(this);
@@ -45,13 +45,13 @@ public class MainActivity extends Activity {
         TextView mark = new TextView(this);
         mark.setText("⬡");
         mark.setTextSize(27);
-        mark.setTextColor(0xFF151A17);
+        mark.setTextColor(0xFF39FF88);
         header.addView(mark);
-        TextView brand = text("ENCEP", 21, 0xFF151A17, true);
+        TextView brand = text("ENCEP", 21, 0xFF39FF88, true);
         LinearLayout.LayoutParams brandP = new LinearLayout.LayoutParams(-2, -2);
         brandP.leftMargin = dp(9);
         header.addView(brand, brandP);
-        TextView mode = text("AI COMPANY OPERATING SYSTEM", 9, 0xFF656D76, false);
+        TextView mode = text("OFFLINE SYSTEM  /  SECURE LOCAL NODE", 9, 0xFF7D9286, false);
         mode.setPadding(dp(10), 0, 0, 0);
         header.addView(mode);
         root.addView(header);
@@ -59,19 +59,19 @@ public class MainActivity extends Activity {
         LinearLayout status = card();
         status.setOrientation(LinearLayout.HORIZONTAL);
         status.setGravity(Gravity.CENTER_VERTICAL);
-        TextView dot = text("●", 10, 0xFF16A34A, true);
+        TextView dot = text("●", 10, 0xFF39FF88, true);
         status.addView(dot);
-        TextView statusLabel = text("  MODE LOKAL  ·  DATA TERSIMPAN DI PERANGKAT", 10, 0xFF16A34A, true);
+        TextView statusLabel = text("  SYSTEM ONLINE LOCALLY  ·  DATA ON DEVICE", 10, 0xFF39FF88, true);
         status.addView(statusLabel);
         LinearLayout.LayoutParams statusP = new LinearLayout.LayoutParams(-1, dp(42));
         statusP.topMargin = dp(14);
         root.addView(status, statusP);
         root.addView(buildLegend());
 
-        TextView welcome = text("Command Center", 22, 0xFF1F2328, true);
+        TextView welcome = text("COMMAND CENTER", 22, 0xFFE6F2EA, true);
         welcome.setPadding(0, dp(20), 0, dp(3));
         root.addView(welcome);
-        root.addView(text("Ruang kendali ENCEP · siap bekerja secara lokal", 12, 0xFF656D76, false));
+        root.addView(text("ENCEP CONTROL INTERFACE  /  LOCAL MODE", 11, 0xFF91A69A, false));
 
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.HORIZONTAL);
@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
         root.addView(saveMessage, buttonParams());
         saveMessage.setOnClickListener(v -> saveMessage());
 
-        TextView footer = text("ENCEP  ·  OFFLINE-FIRST MOBILE", 9, 0xFF8A929E, true);
+        TextView footer = text("ENCEP  /  OFFLINE-FIRST NODE", 9, 0xFF718477, true);
         footer.setGravity(Gravity.CENTER);
         footer.setPadding(0, dp(22), 0, 0);
         root.addView(footer);
@@ -123,16 +123,16 @@ public class MainActivity extends Activity {
     private LinearLayout statCard(String label, String value, String detail, int accent) {
         LinearLayout c = card();
         c.setOrientation(LinearLayout.VERTICAL);
-        c.addView(text(label, 9, 0xFF656D76, true));
+        c.addView(text(label, 9, 0xFF91A69A, true));
         c.addView(text(value, 19, accent, true));
-        c.addView(text(detail, 10, 0xFF656D76, false));
+        c.addView(text(detail, 10, 0xFF91A69A, false));
         return c;
     }
 
     private View buildLegend() {
         LinearLayout wrap = card();
         wrap.setOrientation(LinearLayout.VERTICAL);
-        TextView heading = text("KETERANGAN WARNA", 9, 0xFF707873, true);
+        TextView heading = text("STATUS LEGEND", 9, 0xFF91A69A, true);
         wrap.addView(heading);
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -154,13 +154,13 @@ public class MainActivity extends Activity {
         item.setGravity(Gravity.CENTER_VERTICAL);
         TextView dot = text("●", 9, color, true);
         item.addView(dot);
-        TextView name = text(" " + label, 9, 0xFF454D48, false);
+        TextView name = text(" " + label, 9, 0xFFD0DDD4, false);
         item.addView(name);
         return item;
     }
 
     private TextView sectionTitle(String eyebrow, String title) {
-        TextView t = text(eyebrow + "   /   " + title, 16, 0xFF1F2328, true);
+        TextView t = text(eyebrow + "   /   " + title, 15, 0xFFE6F2EA, true);
         t.setPadding(0, dp(22), 0, dp(8));
         return t;
     }
@@ -170,9 +170,9 @@ public class MainActivity extends Activity {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(13), dp(11), dp(13), dp(11));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFFFFFFFF);
+        bg.setColor(0xFF111A15);
         bg.setCornerRadius(dp(10));
-        bg.setStroke(dp(1), 0xFFE2E6E2);
+        bg.setStroke(dp(1), 0xFF263B2E);
         c.setBackground(bg);
         return c;
     }
@@ -183,7 +183,9 @@ public class MainActivity extends Activity {
         e.setTextSize(14);
         e.setHint(hint);
         e.setPadding(dp(12), dp(9), dp(12), dp(9));
-        e.setBackground(roundBg(0xFFFFFFFF, 0xFFE0E4E0));
+        e.setTextColor(0xFFE6F2EA);
+        e.setHintTextColor(0xFF718477);
+        e.setBackground(roundBg(0xFF0D1511, 0xFF294334));
         return e;
     }
 
@@ -192,8 +194,8 @@ public class MainActivity extends Activity {
         b.setText(label);
         b.setTextSize(13);
         b.setAllCaps(false);
-        b.setTextColor(0xFFFFFFFF);
-        b.setBackground(roundBg(0xFF171C19, 0xFF171C19));
+        b.setTextColor(0xFF07110B);
+        b.setBackground(roundBg(0xFF39FF88, 0xFF39FF88));
         return b;
     }
 
@@ -271,8 +273,8 @@ public class MainActivity extends Activity {
         if (tasks.isEmpty()) taskList.addView(emptyCard("Belum ada tugas lokal."));
         for (LocalTask task : tasks) {
             LinearLayout item = card();
-            item.addView(text(task.title, 14, 0xFF171C19, true));
-            item.addView(text("TERTUNDA  ·  BELUM DIEKSEKUSI", 9, 0xFFD19A28, true));
+            item.addView(text(task.title, 14, 0xFFE6F2EA, true));
+            item.addView(text("PENDING  ·  NOT EXECUTED", 9, 0xFFFFC857, true));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
             p.bottomMargin = dp(7);
             taskList.addView(item, p);
@@ -281,8 +283,8 @@ public class MainActivity extends Activity {
         if (messages.isEmpty()) messageList.addView(emptyCard("Belum ada catatan percakapan."));
         for (LocalMessage message : messages) {
             LinearLayout item = card();
-            item.addView(text("CATATAN PENGGUNA", 9, 0xFF3978B8, true));
-            item.addView(text(message.content, 13, 0xFF1F2328, false));
+            item.addView(text("USER LOG", 9, 0xFF56A8FF, true));
+            item.addView(text(message.content, 13, 0xFFD7E4DA, false));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
             p.bottomMargin = dp(7);
             messageList.addView(item, p);
@@ -291,7 +293,7 @@ public class MainActivity extends Activity {
 
     private View emptyCard(String message) {
         LinearLayout c = card();
-        c.addView(text(message, 12, 0xFF656D76, false));
+        c.addView(text(message, 12, 0xFF91A69A, false));
         return c;
     }
 
