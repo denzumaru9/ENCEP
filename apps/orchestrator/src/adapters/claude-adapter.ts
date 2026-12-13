@@ -2,8 +2,8 @@ import { spawn } from 'child_process';
 import { randomUUID } from 'node:crypto';
 import type { ChildProcess } from 'child_process';
 import { listSessions as sdkListSessions } from '@anthropic-ai/claude-agent-sdk';
-import type { AgentEvent, EventStream } from '@aicomp/shared';
-import { generateRunId, generateEventId } from '@aicomp/shared';
+import type { AgentEvent, EventStream } from '@encep/shared';
+import { generateRunId, generateEventId } from '@encep/shared';
 import type { GatewayAdapter, SessionHandle, AgentEventCallback, SessionOptions, SessionInfo } from './adapter.js';
 
 interface ActiveCLI {
