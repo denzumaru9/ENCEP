@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo } from 'react';
 import { useAgentStore } from '@/store/agent-store';
-import type { SessionStatus } from '@aicomp/shared';
+import type { SessionStatus } from '@encep/shared';
 const STATUS_DOT_COLORS: Record<SessionStatus, string> = {
   active: '#22c55e',  // green
   idle: '#eab308',    // yellow
@@ -68,7 +68,7 @@ export function SessionSwitcher({ onSwitch, onCreate }: SessionSwitcherProps) {
   }, [handleCreateSubmit, handleCreateCancel]);
 
   return (
-    <div className="flex items-center gap-1 px-2 py-1.5 bg-aicomp-bg border-b border-aicomp-border overflow-x-auto scrollbar-none">
+    <div className="flex items-center gap-1 px-2 py-1.5 bg-encep-bg border-b border-encep-border overflow-x-auto scrollbar-none">
       {/* Session tabs */}
       {sessions.map((session) => {
         const isActive = session.id === activeSessionId;
@@ -80,8 +80,8 @@ export function SessionSwitcher({ onSwitch, onCreate }: SessionSwitcherProps) {
               flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium
               whitespace-nowrap transition-colors duration-150
               ${isActive
-                ? 'bg-aicomp-surface text-aicomp-text border border-aicomp-border'
-                : 'text-aicomp-muted hover:text-aicomp-text hover:bg-aicomp-surface/50'
+                ? 'bg-encep-surface text-encep-text border border-encep-border'
+                : 'text-encep-muted hover:text-encep-text hover:bg-encep-surface/50'
               }
             `}
           >
@@ -108,9 +108,9 @@ export function SessionSwitcher({ onSwitch, onCreate }: SessionSwitcherProps) {
             autoFocus
             className="
               w-32 px-2 py-1 rounded-md text-xs
-              bg-aicomp-surface text-aicomp-text border border-aicomp-purple/50
-              placeholder:text-aicomp-muted
-              focus:outline-none focus:ring-1 focus:ring-aicomp-purple/50
+              bg-encep-surface text-encep-text border border-encep-purple/50
+              placeholder:text-encep-muted
+              focus:outline-none focus:ring-1 focus:ring-encep-purple/50
             "
           />
         </div>
@@ -119,7 +119,7 @@ export function SessionSwitcher({ onSwitch, onCreate }: SessionSwitcherProps) {
           onClick={handleCreateStart}
           className="
             flex items-center justify-center w-6 h-6 rounded-md
-            text-aicomp-muted hover:text-aicomp-text hover:bg-aicomp-surface/50
+            text-encep-muted hover:text-encep-text hover:bg-encep-surface/50
             transition-colors duration-150 flex-shrink-0
           "
           title="New session"
