@@ -9,13 +9,13 @@ import { HookReceiver } from './services/hook-receiver.js';
 import { FileWatcher } from './services/file-watcher.js';
 import { WebSocketServer } from './services/websocket-server.js';
 import { createAdapter } from './adapters/index.js';
-import { AGENT_ROLES } from '@aicomp/shared';
+import { AGENT_ROLES } from '@encep/shared';
 import type { PrismaClient } from '@prisma/client';
 
 async function main() {
   const config = loadConfig();
   const hookSecret = process.env.ENCEP_HOOK_SECRET || process.env.AICOMP_HOOK_SECRET || randomBytes(32).toString('hex');
-  process.env.AICOMP_HOOK_SECRET = hookSecret;
+  process.env.ENCEP_HOOK_SECRET = hookSecret;
   if (!(process.env.ENCEP_ACCESS_TOKEN || process.env.AICOMP_ACCESS_TOKEN)) {
     console.warn('[ENCEP] WARNING: ENCEP_ACCESS_TOKEN (legacy AICOMP_ACCESS_TOKEN) is not set; WebSocket access is unauthenticated. Keep the forwarded port private.');
   }
