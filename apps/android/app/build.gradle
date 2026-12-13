@@ -10,11 +10,11 @@ def hasReleaseSigning = [signingStorePath, signingStorePassword, signingKeyAlias
     .every { value -> value != null && !value.trim().isEmpty() }
 
 android {
-    namespace "com.aicomp.app"
+    namespace "com.encep.app"
     compileSdk 35
 
     defaultConfig {
-        applicationId "com.aicomp.app"
+        applicationId "com.encep.app"
         minSdk 23
         targetSdk 35
         versionCode 2
