@@ -41,7 +41,7 @@ Workstream 1: Shared Package
 | `office-floor.tsx` | `/apps/web/src/components/office/office-floor.tsx` |
 | `agent-avatar.tsx` | `/apps/web/src/components/office/agent-avatar.tsx` |
 
-All paths in this document are relative to the monorepo root: `/Users/charantej/charan_personal_projects/aicomp`
+All paths in this document are relative to the monorepo root: `/Users/charantej/charan_personal_projects/encep`
 
 ---
 
@@ -147,22 +147,22 @@ export type EventStream = 'lifecycle' | 'tool' | 'assistant' | 'error' | 'collab
 ```typescript
 export const REDIS_CHANNELS = {
   /** Global event stream (all agents) */
-  EVENTS: 'aicomp:events',
-  /** Per-agent event stream: aicomp:agent:{configId}:events */
-  agentEvents: (configId: string) => `aicomp:agent:${configId}:events`,
-  /** Per-agent status: aicomp:agent:{configId}:status */
-  agentStatus: (configId: string) => `aicomp:agent:${configId}:status`,
+  EVENTS: 'encep:events',
+  /** Per-agent event stream: encep:agent:{configId}:events */
+  agentEvents: (configId: string) => `encep:agent:${configId}:events`,
+  /** Per-agent status: encep:agent:{configId}:status */
+  agentStatus: (configId: string) => `encep:agent:${configId}:status`,
   /** Task status changes */
-  TASK_UPDATES: 'aicomp:tasks:updates',
+  TASK_UPDATES: 'encep:tasks:updates',
   /** User-agent chat messages */
-  CHAT_MESSAGES: 'aicomp:chat:messages',
+  CHAT_MESSAGES: 'encep:chat:messages',
 
   // --- NEW ---
   /** Collaboration lifecycle events */
-  COLLABORATIONS: 'aicomp:collaborations',
+  COLLABORATIONS: 'encep:collaborations',
   /** Per-collaboration message stream */
   collaborationMessages: (collabId: string) =>
-    `aicomp:collaboration:${collabId}:messages`,
+    `encep:collaboration:${collabId}:messages`,
 } as const;
 ```
 
@@ -171,13 +171,13 @@ export const REDIS_CHANNELS = {
 ```typescript
 export const REDIS_STREAMS = {
   /** Main event stream for history/replay */
-  EVENTS: 'aicomp:events:stream',
+  EVENTS: 'encep:events:stream',
   /** Per-agent event stream */
-  agentEvents: (configId: string) => `aicomp:agent:${configId}:stream`,
+  agentEvents: (configId: string) => `encep:agent:${configId}:stream`,
 
   // --- NEW ---
   /** Collaboration event history */
-  COLLABORATIONS: 'aicomp:collaborations:stream',
+  COLLABORATIONS: 'encep:collaborations:stream',
 } as const;
 ```
 
@@ -211,7 +211,7 @@ export * from './collaboration.js';  // NEW
 cd packages/shared && npm run build
 ```
 
-- [ ] Verify no errors. Both orchestrator and web apps import from `@aicomp/shared`, so they need the built output.
+- [ ] Verify no errors. Both orchestrator and web apps import from `@encep/shared`, so they need the built output.
 
 ---
 
@@ -233,9 +233,9 @@ This is the core new service. It tracks active collaborations, detects them from
 // apps/orchestrator/src/services/collaboration-manager.ts
 
 import { v4 as uuidv4 } from 'uuid';
-import type { AgentEvent } from '@aicomp/shared';
-import { AGENT_ROLE_MAP } from '@aicomp/shared';
-import type { Collaboration, CollaborationMessage } from '@aicomp/shared';
+import type { AgentEvent } from '@encep/shared';
+import { AGENT_ROLE_MAP } from '@encep/shared';
+import type { Collaboration, CollaborationMessage } from '@encep/shared';
 import type { EventBus } from './event-bus.js';
 
 /**
@@ -302,7 +302,7 @@ export class CollaborationManager {
    * Uses the same grid-layout algorithm as the frontend agent-store.ts initAgents().
    */
   private initAgentHomes(): void {
-    const { AGENT_ROLES } = require('@aicomp/shared');
+    const { AGENT_ROLES } = require('@encep/shared');
     const zoneCounters: Record<string, number> = {};
 
     for (const role of AGENT_ROLES) {
@@ -899,7 +899,7 @@ import type { CollaborationManager } from './collaboration-manager.js';
 ### Task 2.5: Verify End-to-End Backend Flow
 
 - [ ] Write a quick manual test or use the mock adapter:
-  1. Start the orchestrator with `AICOMP_ADAPTER=mock`
+  1. Start the orchestrator with `ENCEP_ADAPTER=mock`
   2. Send a chat message that triggers CEA to delegate to 2+ agents
   3. Verify in the console logs that:
      - `[CollabMgr] Consultation: ...` or collaboration start events appear
@@ -1066,7 +1066,7 @@ This is a significant modification. Add collaboration tracking, dynamic position
 - [ ] Add new imports at the top:
 
 ```typescript
-import type { Collaboration, AgentPosition } from '@aicomp/shared';
+import type { Collaboration, AgentPosition } from '@encep/shared';
 ```
 
 - [ ] Add `ActiveCollaboration` interface and color palette after the `ChatMessage` interface:
@@ -1273,7 +1273,7 @@ At the top of the `handleEvent` set callback, before `const agent = state.agents
 - [ ] Add the import for `Collaboration` type:
 
 ```typescript
-import type { AgentEvent, AgentStatus, Collaboration } from '@aicomp/shared';
+import type { AgentEvent, AgentStatus, Collaboration } from '@encep/shared';
 ```
 
 Note: No changes needed for `agent:event` handling. The existing `handleEvent(event)` call will now route collaboration and movement events through the extended store logic added in Task 3.2.
@@ -1530,7 +1530,7 @@ After all three workstreams are complete, verify the following end-to-end:
 - [ ] **Multiple simultaneous conversations:** Trigger 3+ parallel delegations. Verify each gets a distinct line color and agents do not overlap at meeting points
 - [ ] **CEA stays put:** Verify the CEA avatar never leaves its suite (movement events skip `agentId === 'cea'`)
 - [ ] **Return to desk:** Verify every agent returns to its exact home position after collaboration ends
-- [ ] **Mock adapter:** With `AICOMP_ADAPTER=mock`, verify the mock simulation triggers visible collaborations
+- [ ] **Mock adapter:** With `ENCEP_ADAPTER=mock`, verify the mock simulation triggers visible collaborations
 
 ---
 
