@@ -1,6 +1,7 @@
 package com.encep.app;
 
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Lightweight offline conversation handler.
@@ -46,7 +47,8 @@ public final class LocalConversationEngine {
 
     private static boolean containsAny(String text, String... terms) {
         for (String term : terms) {
-            if (text.contains(term)) return true;
+            String expression = "(?<![\\p{L}\\p{N}])" + Pattern.quote(term) + "(?![\\p{L}\\p{N}])";
+            if (Pattern.compile(expression).matcher(text).find()) return true;
         }
         return false;
     }
