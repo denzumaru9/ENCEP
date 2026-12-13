@@ -26,17 +26,17 @@ public final class SmartIntelligenceCore {
         if (lower.startsWith("rencanakan:") || lower.startsWith("buat rencana:")) {
             String prompt = message.substring(message.indexOf(':') + 1).trim();
             if (prompt.isEmpty()) return "Tulis tujuan setelah 'rencanakan:'.";
-            return buildAnalysis(prompt, true);
+            return buildAnalysis(prompt, true, taskCount);
         }
 
         String basic = LocalConversationEngine.respondBasic(message, taskCount);
         if (!basic.startsWith("Saya menerima pesanmu, tetapi kemampuan memahami bahasa saya masih terbatas.")) {
             return basic;
         }
-        return buildAnalysis(message, false);
+        return buildAnalysis(message, false, taskCount);
     }
 
-    static String buildAnalysis(String prompt, boolean explicitPlan) {
+    static String buildAnalysis(String prompt, boolean explicitPlan, int taskCount) {
         String lower = prompt.toLowerCase(Locale.ROOT);
         String domain;
         String priority = "NORMAL";
@@ -109,9 +109,7 @@ public final class SmartIntelligenceCore {
         out.append("Prioritas awal: ").append(priority).append("\n");
         out.append("Spesialis yang disarankan: ").append(join(specialists)).append("\n\n");
         out.append(explicitPlan ? "Rencana kerja yang disarankan:\n" : "Analisis awal dan langkah yang disarankan:\n");
-        for (int i = 0; i < steps.length; i++) {
-            out.append(i + 1).append(". ").append(steps[i]).append("\n");
-        }
+        for (int i = 0; i < steps.length; i++) out.append(i + 1).append(". ").append(steps[i]).append("\n");
         out.append("\nKonteks lokal: ").append(taskCount).append(" tugas tersimpan di perangkat.");
         out.append("\nBatasan: analisis ini memakai aturan dan pencocokan kata kunci; bukan AI generatif. ");
         out.append("Spesialis hanya rekomendasi, belum menerima atau menjalankan tugas.");
