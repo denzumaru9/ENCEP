@@ -440,3 +440,39 @@ ATURAN WAJIB — PEMERIKSAAN SUBROADMAP ECEP
 - Klaim tahap ECEP selesai wajib menyertakan bukti implementasi, pengujian,
   exact commit SHA, review, dan acceptance criteria tahap tersebut. Dokumen
   rencana saja bukan bukti implementasi.
+
+
+KETETAPAN WAJIB — OTORITAS REVIEW HANYA PEMILIK PROYEK
+------------------------------------------------------
+- Satu-satunya otoritas review penerimaan produk, keputusan desain/roadmap,
+  penerimaan fase, dan persetujuan merge/release/deploy adalah pemilik proyek
+  yang memberi instruksi langsung dalam percakapan ini.
+- Jangan meminta, menunggu, atau menggunakan review/persetujuan dari user
+  lain sebagai approval proyek. Review/komentar user lain tidak menggantikan
+  keputusan pemilik proyek.
+- CI, tes otomatis, lint/typecheck, build, pemeriksaan keamanan, dan audit
+  teknis berbasis bukti tetap wajib. Ketetapan ini bukan alasan melewati
+  verifikasi kualitas/keamanan.
+- Dokumentasi aturan ini tidak otomatis mengubah permission atau branch
+  protection GitHub. Jangan mengklaim akses kolaborator sudah dibatasi jika
+  pengaturan repository belum diverifikasi/dikonfigurasi oleh pemiliknya.
+- Jangan merge, release, atau deploy tanpa persetujuan eksplisit pemilik
+  proyek.
+
+ARAH UI ANDROID UNTUK MELANJUTKAN FASE 0
+---------------------------------------
+- Prioritaskan satu-satunya ruang komunikasi pengguna dengan ENCEP.
+- Hapus panel CEA dan katalog 20 spesialis dari tampilan utama Android.
+  CEA tetap merupakan koordinator internal pada arsitektur; spesialis
+  merupakan kemampuan internal yang dipanggil sesuai kebutuhan jika telah
+  benar-benar diimplementasikan.
+- Pertahankan Workspace/daftar tugas di menu samping; jangan menghapus
+  penyimpanan maupun fungsi daftar tugas lokal.
+- Komunikasi harus menampilkan satu identitas asisten, yaitu ENCEP.
+  Jangan tampilkan agen internal sebagai aktif tanpa bukti eksekusi nyata.
+- UI sederhana ini dikerjakan sebagai prasyarat usability terbatas untuk
+  memudahkan uji komunikasi, persistensi Room, dan perilaku offline Fase 0.
+  Tidak mengubah acceptance gate atau menggeser fase resmi.
+- Setelah UI diubah, wajib jalankan workspace/Android CI dan lanjutkan
+  pengujian perangkat nyata untuk instalasi/update, Room, percakapan, serta
+  tugas lokal. Jangan menyatakan Fase 0 diterima hanya karena UI/CI berhasil.

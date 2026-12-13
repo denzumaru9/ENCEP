@@ -97,11 +97,15 @@ ACCEPTANCE GATE FASE 0 YANG MASIH TERBUKA
    lama sebelum kecocokan ini dipastikan.
 2. Verifikasi perilaku offline dan persistensi Room pada perangkat nyata,
    termasuk restart aplikasi dan retensi percakapan/tugas lokal.
-3. Selesaikan review diff PR #1, dokumentasi dampak kompatibilitas rebranding,
-   serta pemeriksaan perubahan terhadap base/main. Perubahan package Android
-   dari com.aicomp.app menjadi com.encep.app berarti tidak dapat menggantikan
-   instalasi lama dengan package ID com.aicomp.app; uji harus mengidentifikasi
-   package aplikasi yang benar-benar terpasang pada HP pengguna.
+3. Review penerimaan diff PR #1 dan keputusan produk dilakukan hanya oleh
+   pemilik proyek/pengguna yang ditetapkan. Pemeriksaan teknis otomatis,
+   CI, dan audit kualitas tetap berjalan; review atau persetujuan pengguna
+   lain tidak menjadi syarat maupun otoritas penerimaan. Dokumentasikan
+   dampak kompatibilitas rebranding serta periksa perubahan terhadap base/main.
+   Perubahan package Android dari com.aicomp.app menjadi com.encep.app berarti
+   tidak dapat menggantikan instalasi lama dengan package ID com.aicomp.app;
+   uji harus mengidentifikasi package aplikasi yang benar-benar terpasang
+   pada HP pengguna.
 4. Tinjau warning toolchain/deprecation dari log CI dan tentukan apakah
    merupakan blocker atau backlog terukur; jangan mengubah dependency/action
    tanpa dasar dan validasi.
@@ -869,3 +873,37 @@ PENERAPAN OPERASIONAL
   redaksi terdahulu yang dapat menyamakan Encep dengan ECEP atau menempatkan
   ECEP sebagai fase tersendiri, gunakan ketetapan ini sebagai definisi yang
   berlaku. Tidak ada perubahan terhadap 31 fase resmi.
+
+
+KETETAPAN OTORITAS REVIEW DAN ARAH UI (2026-12-14)
+-------------------------------------------------
+
+OTORITAS REVIEW DAN PERSETUJUAN
+- Pemilik proyek/pengguna yang memberi instruksi langsung dalam percakapan
+  ini adalah satu-satunya pihak yang berwenang memberi review penerimaan
+  produk, menyetujui keputusan desain/roadmap, menerima fase, serta memberi
+  izin merge, release, dan deploy.
+- Review, komentar, atau persetujuan dari pengguna lain tidak diminta dan
+  tidak dipakai sebagai persetujuan proyek.
+- Pemeriksaan teknis otomatis tetap wajib: CI, unit/integration tests,
+  build, lint/typecheck, security checks, serta audit teknis berbasis bukti.
+  Ketetapan ini tidak menghapus verifikasi kualitas atau keamanan.
+- Kebijakan ini adalah aturan tata kelola proyek. Pengaturan akses/review
+  GitHub yang bersifat teknis harus dikonfigurasi terpisah oleh pemilik
+  repository jika fitur/izin repository mendukungnya.
+
+UI ANDROID SEBAGAI PEKERJAAN AWAL UNTUK MELANJUTKAN FASE 0
+- Sederhanakan UI Android agar komunikasi hanya berlangsung antara pengguna
+  dan satu identitas asisten: ENCEP.
+- Hapus panel CEA dan katalog 20 spesialis dari tampilan utama. CEA tetap
+  dipertahankan sebagai koordinator internal dalam arsitektur; spesialis
+  adalah kemampuan internal yang hanya dapat digunakan jika benar-benar
+  diimplementasikan dan tersedia.
+- Pertahankan Workspace/daftar tugas pada menu samping dan jadikan
+  COMMUNICATION sebagai area utama.
+- Jangan tampilkan CEA atau spesialis sebagai agen aktif jika belum ada
+  eksekusi nyata yang dapat dibuktikan.
+- UI ini adalah prasyarat usability yang dibatasi untuk membantu uji
+  komunikasi, persistensi lokal, dan alur perangkat Fase 0. Ketetapan ini
+  tidak mengubah nama, urutan, scope, dependency, atau acceptance gate
+  resmi Fase 0; seluruh gate perangkat nyata dan audit tetap wajib.
