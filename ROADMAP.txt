@@ -1,15 +1,15 @@
-AICOMP — ROADMAP RESMI DAN PROGRAM ECEP
+ENCEP — ROADMAP RESMI DAN PROGRAM ECEP
 ========================================
 Versi: 1.2
 Tanggal pencatatan: 2026-12-13
-Repositori: https://github.com/denzumaru9/AIComp
+Repositori: https://github.com/denzumaru9/ENCEP
 Status dokumen: ROADMAP DAN SPESIFIKASI PROGRAM (bukan bukti implementasi)
 
 ATURAN STRUKTUR ROADMAP
 ----------------------
-Roadmap resmi AIComp tetap terdiri dari tepat 31 fase (Fase 0–30).
+Roadmap resmi ENCEP tetap terdiri dari tepat 31 fase (Fase 0–30).
 Nama dan urutan fase tidak boleh diubah, digabung, dihapus, atau digeser.
-Program AIComp Elite Engineering & Continuous Evolution Program (ECEP)
+Program ENCEP Elite Engineering & Continuous Evolution Program (ECEP)
 ditetapkan sebagai PROGRAM LINTAS FASE yang berjalan berkelanjutan di atas
 roadmap 31 fase. ECEP bukan Fase 31 dan tidak menggantikan fase mana pun.
 
@@ -66,7 +66,7 @@ fase aktif. Bedakan secara eksplisit: diimplementasikan, sedang diuji/
 divalidasi, dan resmi diterima. Hijau hanya untuk fase yang acceptance gate-nya
 telah terpenuhi dan penerimaannya terverifikasi.
 
-B. PROGRAM LINTAS FASE: AICOMP ELITE ENGINEERING & CONTINUOUS EVOLUTION
+B. PROGRAM LINTAS FASE: ENCEP ELITE ENGINEERING & CONTINUOUS EVOLUTION
 -------------------------------------------------------------------------
 Nama singkat: ECEP
 Status saat pencatatan: DITETAPKAN PADA ROADMAP / SPESIFIKASI; IMPLEMENTASI
@@ -76,7 +76,7 @@ pengujian, dan penerimaan tersendiri.
 TUJUAN
 ------
 Membangun kemampuan rekayasa perangkat lunak tingkat lanjut yang terus
-berkembang, terukur, aman, dan dapat dipelihara. AIComp harus mampu memahami
+berkembang, terukur, aman, dan dapat dipelihara. ENCEP harus mampu memahami
 codebase, merancang solusi, mengimplementasikan perubahan, mendiagnosis bug,
 melakukan refactor, menguji hasil, meninjau keamanan/kualitas, dan belajar
 dari hasil engineering secara berulang dengan otorisasi yang tepat.
@@ -263,13 +263,13 @@ Perbarui dokumen ini ketika milestone berubah, dengan bukti dan tanggal.
 I. KETETAPAN IDENTITAS ENCEP DAN POSISI ECEP (2026-12-13)
 --------------------------------------------------------
 Keputusan arsitektur dan penamaan:
-1. Encep adalah nama/identitas asisten AI utama AIComp.
-2. ECEP adalah singkatan dari AIComp Elite Engineering & Continuous
+1. Encep adalah nama/identitas asisten AI utama ENCEP.
+2. ECEP adalah singkatan dari ENCEP Elite Engineering & Continuous
    Evolution Program. ECEP bukan nama identitas asisten dan tidak
    menggantikan nama Encep.
-3. ECEP merupakan program resmi dalam tata kelola roadmap AIComp,
+3. ECEP merupakan program resmi dalam tata kelola roadmap ENCEP,
    terintegrasi ke fase-fase yang relevan dan menjadi standar peningkatan
-   kemampuan engineering Encep sepanjang pengembangan AIComp.
+   kemampuan engineering Encep sepanjang pengembangan ENCEP.
 4. ECEP bukan program sampingan dan bukan Fase 31. ECEP tidak menambah,
    mengubah, menggabungkan, menghapus, atau menggeser 31 fase resmi.
 5. Roadmap resmi tetap terdiri dari Fase 0–30 dengan nama dan urutan
@@ -312,7 +312,7 @@ J. KEBIJAKAN RESMI SELF-MODIFICATION ENCEP (2026-12-13)
 PRINSIP UTAMA
 -------------
 Encep boleh memiliki kemampuan untuk memeriksa, menganalisis, memperbaiki,
-memodifikasi, mengembangkan, dan menguji kode sumber AIComp/Encep sendiri.
+memodifikasi, mengembangkan, dan menguji kode sumber ENCEP/Encep sendiri.
 Namun, Encep tidak memiliki wewenang untuk menerapkan perubahan pada kode
 dirinya sendiri tanpa izin eksplisit dan permintaan dari pengguna yang
 berwenang.
@@ -354,7 +354,7 @@ PEMISAHAN DARI COMMAND OPERASIONAL CHATGPT
 ------------------------------------------
 1. Command S/s, P/p, F/f, dan G/g yang dijelaskan pada Bagian H merupakan
    instruksi operasional untuk ChatGPT yang membantu pengguna mengelola
-   pekerjaan AIComp dalam percakapan ini. Command tersebut bukan command
+   pekerjaan ENCEP dalam percakapan ini. Command tersebut bukan command
    internal Encep dan tidak otomatis menjadi kewenangan atau instruksi
    runtime bagi Encep.
 2. Khususnya, P/p tidak memberikan izin kepada Encep untuk memodifikasi
