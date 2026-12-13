@@ -1,4 +1,4 @@
-package com.aicomp.app;
+package com.encep.app;
 
 import android.app.Activity;
 import android.graphics.Typeface;
