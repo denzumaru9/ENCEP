@@ -14,4 +14,7 @@ public interface LocalTaskDao {
 
     @Query("SELECT * FROM local_tasks ORDER BY createdAt DESC")
     List<LocalTask> getAll();
+
+    @Query("UPDATE local_tasks SET status = :status, updatedAt = :updatedAt WHERE id = :taskId")
+    void updateStatus(String taskId, String status, long updatedAt);
 }
