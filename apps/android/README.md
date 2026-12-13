@@ -41,3 +41,8 @@ gradle --no-daemon assembleDebug
 ```
 
 The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+
+## CI retry note
+
+A cancelled workflow run does not produce a distributable APK. Push a subsequent commit touching this Android project to trigger a fresh validation run. Always inspect the run conclusion and artifact list before distributing an APK.
