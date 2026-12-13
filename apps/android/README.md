@@ -33,7 +33,7 @@ The unit tests cover supported intents, task-count responses, empty input, unkno
 
 The CI debug APK is for testing/fresh installation only. GitHub-hosted runners may create a different debug signing key on different runs, so a debug APK downloaded from a later run is not guaranteed to update an APK installed from an earlier run.
 
-The Android version is now 0.3.0 (versionCode 3), so it can upgrade an earlier ENCEP 0.2.x install only when the application ID and signing certificate also match. For repeatable signed release APKs, configure these GitHub Actions repository secrets in GitHub → Settings → Secrets and variables → Actions → New repository secret:
+The Android version configured in the current Gradle build is 0.5.0 (versionCode 5). An APK can update an existing ENCEP installation only when the application ID and signing certificate also match and the new versionCode is higher. For repeatable signed release APKs, configure these GitHub Actions repository secrets in GitHub → Settings → Secrets and variables → Actions → New repository secret:
 
 - `ENCEP_ANDROID_KEYSTORE_BASE64`: base64-encoded contents of the persistent JKS/keystore file.
 - `ENCEP_ANDROID_KEYSTORE_PASSWORD`: keystore password.
