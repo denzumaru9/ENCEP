@@ -152,9 +152,15 @@ Informasi wajib pada Grafik:
 - Status fase yang sudah selesai.
 - Status fase aktif.
 - Status fase yang belum selesai.
-- Fase 11 harus ditampilkan sebagai fase aktif selama belum resmi diterima,
-  beserta hasil CI terbaru yang benar-benar sudah diverifikasi terhadap
-  commit/head SHA terkait.
+- Fase aktif wajib mengikuti bagian STATUS ROADMAP pada ROADMAP.txt
+  terbaru setelah validitas snapshot diperiksa terhadap branch, PR, commit,
+  CI, implementasi, dan acceptance gate yang benar-benar ada.
+- Jangan mengunci Fase 11 atau fase tertentu sebagai fase aktif hanya karena
+  instruksi lama. Jangan memajukan fase hanya karena kode atau CI tersedia.
+- Jika status fase dalam ROADMAP.txt terbukti usang/tidak cocok dengan kondisi
+  repository, lakukan audit baca-saja untuk mengumpulkan bukti, lalu selaraskan
+  bagian STATUS ROADMAP dan aturan F/f dalam command.txt. Pertahankan urutan
+  31 fase resmi dan jangan menandai fase diterima tanpa seluruh acceptance gate.
 - Untuk setiap fase, tampilkan status pekerjaan dengan membedakan:
   (a) sudah diimplementasikan,
   (b) masih diuji/divalidasi,
