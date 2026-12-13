@@ -4,13 +4,14 @@ This is the first native Android implementation slice for the offline-first mobi
 
 ## Current capability
 
-- Opens without a network connection.
-- Stores task records in a local Room/SQLite database.
-- Reloads saved tasks after the app is reopened.
-- Does not require the Node orchestrator, PostgreSQL, Redis, a cloud provider, or an internet permission.
-- Clearly labels saved tasks as pending and not executed.
+- Opens without a network connection; the app manifest does not request internet access.
+- Stores task records and user-authored local messages in Room/SQLite.
+- Reloads saved records when the app is reopened.
+- Includes a Room migration from database version 1 to version 2 so existing local task data is retained when the message table is added.
+- Does not require the Node orchestrator, PostgreSQL, Redis, a cloud provider, or network access.
+- Clearly labels tasks as locally saved and not executed. Local messages are stored notes; no AI reply is generated yet.
 
-This is an offline storage foundation, not an AI assistant yet. It does not run an AI model, synchronize with a computer, or execute repository changes.
+This is an offline persistence foundation, not a complete AI assistant. It does not run an AI model, synchronize with a computer, or execute repository changes.
 
 ## Build a debug APK
 
