@@ -143,7 +143,8 @@ TAHAPAN SUBROADMAP
 ------------------
 
 ECEP-S0 — Scope, Architecture, and Contract Baseline
-Status: DIRENCANAKAN / dokumentasi subroadmap dibuat.
+Status: SEDANG DIKERJAKAN — baseline repository dan arsitektur dicatat pada
+  docs/ECEP_S0_ARCHITECTURE_BASELINE.md (audit SHA 1837fb6deabac6458a1ff01acf59086aef54ca2f); reproduksi independen, review, dan CI pada commit dokumen akhir masih terbuka.
 Tujuan:
 - Menetapkan batas ECEP Core dan hubungan dengan roadmap utama.
 - Memetakan modul, dependency, alur data, dan kontrak awal.
@@ -305,6 +306,8 @@ POSISI AWAL
 - ROADMAP utama: Fase 0 — Repository Stabilization & Audit (sesuai snapshot
   roadmap; validitas harus diperiksa kembali sebelum pekerjaan berikutnya).
 - Tahap ECEP aktif: ECEP-S0 — Scope, Architecture, and Contract Baseline.
-- Status ECEP-S0: dokumentasi subroadmap dibuat; audit/pemetaan teknis dan
-  acceptance ECEP-S0 belum dinyatakan selesai.
+- Status ECEP-S0: baseline audit/arsitektur telah didokumentasikan pada
+  docs/ECEP_S0_ARCHITECTURE_BASELINE.md; validasi reproduksi independen,
+  review acceptance, dan CI pada exact commit dokumen akhir masih terbuka.
+- ECEP-S1 belum boleh dimulai sampai acceptance ECEP-S0 diverifikasi.
 - Implementasi ECEP Core belum diklaim selesai.
