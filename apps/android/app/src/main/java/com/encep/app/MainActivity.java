@@ -17,16 +17,20 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
-    private static final String LOCAL_CONVERSATION_ID = "local-default";
+    private static final String PREFS = "encep_chat";
+    private static final String ACTIVE_CONVERSATION = "active_conversation";
+    private String currentConversationId = "local-default";
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor();
     private EncepDatabase database;
     private LinearLayout taskList, messageList;
     private EditText taskInput, messageInput;
     private TextView taskCount;
+    private LinearLayout historyList;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         database = EncepDatabase.getInstance(this);
+        currentConversationId = getSharedPreferences(PREFS, MODE_PRIVATE).getString(ACTIVE_CONVERSATION, "local-default");
         setContentView(buildScreen());
         refreshContent();
     }
@@ -77,10 +81,13 @@ public class MainActivity extends Activity {
 
         Button newChat = button("＋  Percakapan Baru");
         sidebar.addView(newChat, buttonParams());
-        newChat.setOnClickListener(v ->
-                android.widget.Toast.makeText(this,
-                        "Percakapan baru memerlukan dukungan penyimpanan multi-sesi. Belum diaktifkan.",
-                        android.widget.Toast.LENGTH_LONG).show());
+        newChat.setOnClickListener(v -> {
+            currentConversationId = UUID.randomUUID().toString();
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(ACTIVE_CONVERSATION, currentConversationId).apply();
+            sidebar.setVisibility(View.GONE);
+            menu.setText("☰");
+            refreshContent();
+        });
 
         sidebar.addView(sectionTitle("MENU UTAMA", ""));
         sidebar.addView(sidebarItem("▣  Percakapan", () -> {
@@ -101,8 +108,9 @@ public class MainActivity extends Activity {
                 android.widget.Toast.makeText(this, "Data lokal tersimpan di perangkat. Pengelola memori belum tersedia.", android.widget.Toast.LENGTH_SHORT).show()));
 
         sidebar.addView(sectionTitle("RIWAYAT PERCAKAPAN", ""));
-        sidebar.addView(text("Percakapan saat ini", 13, 0xFFE6F2EA, true));
-        sidebar.addView(text("Riwayat multi-percakapan akan diaktifkan setelah penyimpanan sesi tersedia.", 11, 0xFF91A69A, false));
+        historyList = new LinearLayout(this);
+        historyList.setOrientation(LinearLayout.VERTICAL);
+        sidebar.addView(historyList);
 
         sidebar.addView(sidebarItem("⚙  Pengaturan", () ->
                 android.widget.Toast.makeText(this, "Pengaturan lanjutan belum tersedia.", android.widget.Toast.LENGTH_SHORT).show()));
@@ -285,7 +293,7 @@ public class MainActivity extends Activity {
     private void sendMessage() {
         String value = messageInput.getText().toString().trim();
         if (value.isEmpty()) { messageInput.setError("Tulis pesan terlebih dahulu"); return; }
-        LocalMessage message = new LocalMessage(UUID.randomUUID().toString(), LOCAL_CONVERSATION_ID, "USER", value, System.currentTimeMillis());
+        LocalMessage message = new LocalMessage(UUID.randomUUID().toString(), currentConversationId, "USER", value, System.currentTimeMillis());
         messageInput.setEnabled(false);
         databaseExecutor.execute(() -> {
             database.localMessageDao().insert(message);
@@ -303,7 +311,7 @@ public class MainActivity extends Activity {
             } else {
                 reply = LocalConversationEngine.respond(value, database.localTaskDao().getAll().size());
             }
-            LocalMessage response = new LocalMessage(UUID.randomUUID().toString(), LOCAL_CONVERSATION_ID, "ASSISTANT", reply, System.currentTimeMillis());
+            LocalMessage response = new LocalMessage(UUID.randomUUID().toString(), currentConversationId, "ASSISTANT", reply, System.currentTimeMillis());
             database.localMessageDao().insert(response);
             refreshOnUi(false, true);
         });
@@ -322,14 +330,41 @@ public class MainActivity extends Activity {
 
     private void refreshOnUi(boolean clearTaskInput, boolean clearMessageInput) {
         List<LocalTask> tasks = database.localTaskDao().getAll();
-        List<LocalMessage> messages = database.localMessageDao().getForConversation(LOCAL_CONVERSATION_ID);
+        String activeId = currentConversationId;
+        List<LocalMessage> messages = database.localMessageDao().getForConversation(activeId);
+        List<String> ids = database.localMessageDao().getConversationIds();
+        List<String> titles = new java.util.ArrayList<>();
+        for (String id : ids) { String title = database.localMessageDao().getConversationTitle(id); titles.add(title == null || title.trim().isEmpty() ? "Percakapan baru" : title); }
         runOnUiThread(() -> {
             taskInput.setEnabled(true);
             messageInput.setEnabled(true);
             if (clearTaskInput) taskInput.setText("");
             if (clearMessageInput) messageInput.setText("");
             render(tasks, messages);
+            renderHistory(ids, titles, activeId);
         });
+    }
+
+    private void renderHistory(List<String> ids, List<String> titles, String activeId) {
+        historyList.removeAllViews();
+        if (ids.isEmpty()) {
+            historyList.addView(text("Belum ada riwayat percakapan.", 11, 0xFF91A69A, false));
+            return;
+        }
+        for (int i = 0; i < ids.size(); i++) {
+            final String id = ids.get(i);
+            String title = titles.get(i);
+            if (title.length() > 34) title = title.substring(0, 34) + "…";
+            TextView item = text(title, 13, id.equals(activeId) ? 0xFF39FF88 : 0xFFD5E4DA, false);
+            item.setPadding(dp(10), dp(11), dp(8), dp(11));
+            item.setOnClickListener(v -> {
+                currentConversationId = id;
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(ACTIVE_CONVERSATION, id).apply();
+                sidebar.setVisibility(View.GONE);
+                refreshContent();
+            });
+            historyList.addView(item);
+        }
     }
 
     private void render(List<LocalTask> tasks, List<LocalMessage> messages) {
