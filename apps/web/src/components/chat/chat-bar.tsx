@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useAgentStore } from '@/store/agent-store';
-import { AGENT_ROLES } from '@aicomp/shared';
+import { AGENT_ROLES } from '@encep/shared';
 import { SidebarAvatar } from '../office/agent-avatar';
 import { voiceConfig } from '@/lib/voice-config';
 import { useVoice } from '@/hooks/use-voice';
@@ -188,15 +188,15 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
 
       {/* Messages panel — inline above input, scrolls within its own container */}
       {panelOpen && messages.length > 0 && (
-        <div className="flex-1 min-h-0 bg-aicomp-surface/95 backdrop-blur-sm border-t border-aicomp-border flex flex-col overflow-hidden">
+        <div className="flex-1 min-h-0 bg-encep-surface/95 backdrop-blur-sm border-t border-encep-border flex flex-col overflow-hidden">
           {/* Panel header */}
-          <div className="flex items-center justify-between px-3 py-1.5 border-b border-aicomp-border flex-shrink-0">
-            <span className="text-[10px] text-aicomp-muted uppercase tracking-wider font-semibold">
+          <div className="flex items-center justify-between px-3 py-1.5 border-b border-encep-border flex-shrink-0">
+            <span className="text-[10px] text-encep-muted uppercase tracking-wider font-semibold">
               Messages ({messages.length})
             </span>
             <button
               onClick={() => setPanelOpen(false)}
-              className="text-aicomp-muted hover:text-aicomp-text text-xs px-1"
+              className="text-encep-muted hover:text-encep-text text-xs px-1"
             >
               &times;
             </button>
@@ -221,15 +221,15 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
                   <div
                     className={`px-2.5 py-1.5 rounded-lg text-xs ${
                       msg.sender === 'user'
-                        ? 'bg-aicomp-blue text-white rounded-br-sm'
+                        ? 'bg-encep-blue text-white rounded-br-sm'
                         : msg.sender === 'system'
-                          ? 'bg-aicomp-border/50 text-aicomp-muted'
-                          : 'bg-aicomp-bg text-aicomp-text border border-aicomp-border rounded-bl-sm'
+                          ? 'bg-encep-border/50 text-encep-muted'
+                          : 'bg-encep-bg text-encep-text border border-encep-border rounded-bl-sm'
                     }`}
                   >
                     {msg.sender === 'user' ? msg.content : <MarkdownMessage content={msg.content} />}
                   </div>
-                  <span className="text-[9px] text-aicomp-muted mt-0.5 block">
+                  <span className="text-[9px] text-encep-muted mt-0.5 block">
                     {formatTime(msg.timestamp)}
                   </span>
                 </div>
@@ -240,13 +240,13 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
       )}
 
       {/* Bottom command bar */}
-      <div className="bg-aicomp-surface border-t border-aicomp-border px-4 py-2">
+      <div className="bg-encep-surface border-t border-encep-border px-4 py-2">
         <form onSubmit={handleSubmit} className="flex items-end gap-2">
           {/* Agent selector — always visible */}
           <select
             value={selectedAgent}
             onChange={(e) => setSelectedAgent(e.target.value)}
-            className="text-xs bg-aicomp-bg text-aicomp-text border border-aicomp-border rounded-lg px-2 py-2 outline-none focus:border-aicomp-blue cursor-pointer w-[180px] flex-shrink-0"
+            className="text-xs bg-encep-bg text-encep-text border border-encep-border rounded-lg px-2 py-2 outline-none focus:border-encep-blue cursor-pointer w-[180px] flex-shrink-0"
           >
             <option value="cea">CEA (Orchestrator)</option>
             {AGENT_ROLES
@@ -296,7 +296,7 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
                 onFocus={() => { if (messages.length > 0) setPanelOpen(true); }}
                 placeholder={placeholder}
                 rows={1}
-                className="flex-1 bg-aicomp-bg border border-aicomp-border rounded-lg px-3 py-2 text-sm text-aicomp-text placeholder-aicomp-muted focus:outline-none focus:border-aicomp-blue resize-none overflow-y-auto"
+                className="flex-1 bg-encep-bg border border-encep-border rounded-lg px-3 py-2 text-sm text-encep-text placeholder-encep-muted focus:outline-none focus:border-encep-blue resize-none overflow-y-auto"
                 style={{ maxHeight: 150 }}
               />
 
@@ -305,7 +305,7 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
                 <button
                   type="button"
                   onClick={() => setPanelOpen((prev) => !prev)}
-                  className="text-aicomp-muted hover:text-aicomp-text p-2 transition-colors"
+                  className="text-encep-muted hover:text-encep-text p-2 transition-colors"
                   title={panelOpen ? 'Hide messages' : 'Show messages'}
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -319,7 +319,7 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
                 <button
                   type="button"
                   onClick={enterVoiceMode}
-                  className="p-2 text-aicomp-muted hover:text-aicomp-text transition-colors"
+                  className="p-2 text-encep-muted hover:text-encep-text transition-colors"
                   title="Voice mode"
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -335,7 +335,7 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
               <button
                 type="submit"
                 disabled={!value.trim()}
-                className="px-4 py-2 bg-aicomp-blue text-white rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity flex-shrink-0"
+                className="px-4 py-2 bg-encep-blue text-white rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity flex-shrink-0"
               >
                 Send
               </button>
