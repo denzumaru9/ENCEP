@@ -35,12 +35,12 @@ const envSchema = z.object({
   DATABASE_URL: z.string().startsWith('postgresql://'),
   REDIS_URL: z.string().default('redis://localhost:6379'),
   // Note: Claude Agent SDK uses Claude Code auth (CLI login), not an API key
-  AICOMP_ADAPTER: z.enum(['claude', 'mock']).default('mock'),
-  AICOMP_MAX_CONCURRENT_AGENTS: z.coerce.number().default(10),
-  AICOMP_TOKEN_BUDGET_DAILY: z.coerce.number().default(1_000_000),
-  AICOMP_ORCHESTRATOR_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  AICOMP_HOOK_SECRET: z.string().min(32).optional(),
-  AICOMP_ACCESS_TOKEN: z.string().min(16).optional(),
+  ENCEP_ADAPTER: z.enum(['claude', 'mock']).default('mock'),
+  ENCEP_MAX_CONCURRENT_AGENTS: z.coerce.number().default(10),
+  ENCEP_TOKEN_BUDGET_DAILY: z.coerce.number().default(1_000_000),
+  ENCEP_ORCHESTRATOR_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  ENCEP_HOOK_SECRET: z.string().min(32).optional(),
+  ENCEP_ACCESS_TOKEN: z.string().min(16).optional(),
 });
 
 export type Config = z.infer<typeof envSchema>;
@@ -48,12 +48,12 @@ export type Config = z.infer<typeof envSchema>;
 export function loadConfig(): Config {
   // ENCEP is the current public namespace; retain AICOMP aliases for existing deployments.
   const aliases: Record<string, string> = {
-    ENCEP_ADAPTER: 'AICOMP_ADAPTER',
-    ENCEP_MAX_CONCURRENT_AGENTS: 'AICOMP_MAX_CONCURRENT_AGENTS',
-    ENCEP_TOKEN_BUDGET_DAILY: 'AICOMP_TOKEN_BUDGET_DAILY',
-    ENCEP_ORCHESTRATOR_PORT: 'AICOMP_ORCHESTRATOR_PORT',
-    ENCEP_HOOK_SECRET: 'AICOMP_HOOK_SECRET',
-    ENCEP_ACCESS_TOKEN: 'AICOMP_ACCESS_TOKEN',
+    AICOMP_ADAPTER: 'ENCEP_ADAPTER',
+    AICOMP_MAX_CONCURRENT_AGENTS: 'ENCEP_MAX_CONCURRENT_AGENTS',
+    AICOMP_TOKEN_BUDGET_DAILY: 'ENCEP_TOKEN_BUDGET_DAILY',
+    AICOMP_ORCHESTRATOR_PORT: 'ENCEP_ORCHESTRATOR_PORT',
+    AICOMP_HOOK_SECRET: 'ENCEP_HOOK_SECRET',
+    AICOMP_ACCESS_TOKEN: 'ENCEP_ACCESS_TOKEN',
   };
   for (const [currentName, legacyName] of Object.entries(aliases)) {
     if (process.env[legacyName] === undefined && process.env[currentName] !== undefined) {
