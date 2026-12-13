@@ -244,3 +244,60 @@ PENYELARASAN TUJUAN APK ANDROID DENGAN AICOMP/ENCEP
 - Catat implementasi, validasi, dan penerimaan secara terpisah. Build APK
   yang sukses saja tidak menyatakan sasaran produk AICOMP/ENCEP telah tercapai.
 
+
+ATURAN WAJIB SIGNING ANDROID — IDENTITAS SERTIFIKAT TIDAK BOLEH BERUBAH
+-------------------------------------------------------------------------
+- Sebelum setiap build APK release, update aplikasi, atau perubahan konfigurasi
+  Android, periksa status signing terhadap konfigurasi resmi ENCEP yang sudah
+  dipakai pada release pertama yang diterima.
+- Keystore release ENCEP yang telah ditetapkan adalah identitas permanen
+  aplikasi. Jangan membuat, mengganti, menginisialisasi ulang, atau
+  menggunakan keystore lain untuk release/update berikutnya.
+- Jangan mengubah applicationId/package name, key alias, signing certificate,
+  algoritme/parameter kunci, atau konfigurasi signing yang dapat mengubah
+  identitas penandatangan aplikasi. Perubahan hanya boleh dilakukan jika
+  pengguna secara eksplisit menyetujui migrasi yang konsekuensinya dijelaskan.
+- Pertahankan keempat GitHub Actions Secrets berikut dan jangan menghapus,
+  mengganti nama, atau mengganti nilainya:
+  ENCEP_ANDROID_KEYSTORE_BASE64
+  ENCEP_ANDROID_KEYSTORE_PASSWORD
+  ENCEP_ANDROID_KEY_ALIAS
+  ENCEP_ANDROID_KEY_PASSWORD
+- Jangan pernah meminta pengguna mengirim isi keystore, Base64, password,
+  atau private key ke chat, issue, log, commit, maupun artefak publik.
+  Secret hanya boleh dibaca oleh workflow yang memang memerlukan signing.
+- Sebelum menyatakan APK siap, verifikasi pada artifact release terbaru:
+  (1) package/applicationId tepat sama dengan aplikasi ENCEP yang sudah
+      dipasang;
+  (2) APK lolos verifikasi signature;
+  (3) fingerprint sertifikat penandatangan sama persis dengan fingerprint
+      release ENCEP yang menjadi acuan;
+  (4) versionCode lebih tinggi daripada release terpasang untuk jalur update;
+  (5) build dan seluruh langkah verifikasi pada commit/head SHA terbaru sukses.
+- Catat fingerprint sertifikat acuan secara aman pada dokumentasi teknis
+  non-rahasia atau metadata CI yang tidak mengandung private key/password.
+  Setiap build berikutnya wajib dibandingkan dengan fingerprint acuan itu.
+  Jangan menetapkan fingerprint baru hanya karena build menghasilkan sertifikat
+  berbeda.
+- Jika fingerprint acuan belum tercatat atau tidak dapat diverifikasi,
+  hentikan distribusi APK release dan laporkan blocker. Jangan menganggap
+  signing valid hanya karena apksigner menyatakan APK memiliki signature.
+- Jika secret hilang, salah, atau keystore tidak tersedia, hentikan release.
+  Jangan membuat keystore pengganti dan jangan menghapus aplikasi lama
+  sebagai jalan pintas. Pulihkan keystore/backup asli terlebih dahulu.
+- Jangan mengklaim update kompatibel hanya berdasarkan kesamaan nama aplikasi
+  atau package ID. Kompatibilitas update juga mensyaratkan sertifikat signing
+  yang sama dan versionCode yang sesuai.
+- APK debug/fresh-install-only tidak boleh diperlakukan sebagai release
+  update-compatible. Distribusikan hanya artifact release yang sudah lolos
+  seluruh pemeriksaan di atas.
+- Perintah S/s wajib melaporkan status signing: secret tersedia/tidak
+  (tanpa menampilkan nilainya), fingerprint acuan, fingerprint artifact
+  terbaru, package ID, versionCode, serta hasil perbandingan.
+- Perintah P/p wajib memeriksa aturan ini sebelum menyentuh konfigurasi
+  signing atau membuat release. Jika ada potensi perubahan identitas
+  sertifikat, jangan lanjutkan tanpa persetujuan eksplisit pengguna.
+- Aturan ini adalah acceptance gate permanen untuk seluruh versi ENCEP
+  berikutnya. Signing identity tidak boleh berubah demi kemudahan build,
+  refactor, pembaruan dependensi, atau percepatan pengerjaan.
+
