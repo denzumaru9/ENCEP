@@ -1,6 +1,7 @@
 name: Android Offline Core
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - mobile/offline-first-android-core
