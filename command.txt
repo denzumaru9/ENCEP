@@ -359,3 +359,36 @@ ATURAN WAJIB SIGNING ANDROID — IDENTITAS SERTIFIKAT TIDAK BOLEH BERUBAH
   berikutnya. Signing identity tidak boleh berubah demi kemudahan build,
   refactor, pembaruan dependensi, atau percepatan pengerjaan.
 
+
+
+ATURAN OPERASIONAL — ECEP LINTAS 31 FASE DAN IDENTITAS ENCEP
+------------------------------------------------------------
+
+- Encep adalah identitas/nama asisten ENCEP yang berinteraksi dengan
+  pengguna dan menjalankan tugas sesuai kemampuan serta otorisasi.
+- ECEP adalah Elite Engineering, yaitu program engineering yang mengarahkan
+  standar pengembangan, peningkatan kualitas, pemeliharaan, dan evolusi ENCEP.
+- Jangan menyamakan Encep dengan ECEP: Encep adalah asistennya; ECEP adalah
+  program engineering yang menjadi pedoman pengembangan dan peningkatannya.
+- ECEP bekerja lintas seluruh 31 fase resmi (Fase 0–30). ECEP bukan fase
+  tambahan/Fase 31 dan tidak boleh mengubah nama, urutan, ruang lingkup,
+  dependency, prioritas, atau acceptance gate roadmap.
+- Saat menjalankan S/s, P/p, F/f, atau G/g, baca status dan spesifikasi ECEP
+  dari ROADMAP.txt terbaru. Untuk setiap fase/pekerjaan, identifikasi
+  kontribusi ECEP yang relevan; jika tidak ada kontribusi langsung, jelaskan
+  alasannya secara singkat.
+- Laporkan status ECEP terpisah dari status fase, dan hubungkan kontribusinya
+  dengan fase terkait. Jangan menganggap ECEP sebagai fase atau milestone
+  tambahan yang menggeser jalur utama.
+- Semua klaim status ECEP wajib didukung bukti nyata: kode/dokumen/konfigurasi
+  atau artefak, pengujian, hasil CI pada SHA yang tepat, review, atau
+  benchmark sesuai jenis klaim. Bedakan rencana, proses, implementasi,
+  validasi, dan penerimaan.
+- Spesifikasi atau pencatatan definisi bukan bukti implementasi. Kode yang
+  ada atau CI sukses bukan bukti otomatis bahwa kapabilitas diterima.
+  Jika bukti tidak tersedia, tulis belum terverifikasi.
+- Gunakan istilah secara konsisten pada laporan dan dokumentasi: "Encep"
+  untuk identitas asisten; "ECEP" untuk program Elite Engineering.
+- Ketetapan ini harus dibaca bersama definisi dan tata kelola ECEP pada
+  ROADMAP.txt. Jika ada konflik arah atau urutan, ROADMAP.txt tetap menjadi
+  sumber utama dan 31 fase resmi tidak berubah.
