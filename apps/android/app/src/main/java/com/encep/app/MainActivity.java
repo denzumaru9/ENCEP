@@ -77,12 +77,10 @@ public class MainActivity extends Activity {
 
         Button newChat = button("＋  Percakapan Baru");
         sidebar.addView(newChat, buttonParams());
-        newChat.setOnClickListener(v -> {
-            messageList.removeAllViews();
-            messageList.addView(emptyCard("Percakapan baru belum tersedia pada penyimpanan multi-sesi."));
-            sidebar.setVisibility(View.GONE);
-            menu.setText("☰");
-        });
+        newChat.setOnClickListener(v ->
+                android.widget.Toast.makeText(this,
+                        "Percakapan baru memerlukan dukungan penyimpanan multi-sesi. Belum diaktifkan.",
+                        android.widget.Toast.LENGTH_LONG).show());
 
         sidebar.addView(sectionTitle("MENU UTAMA", ""));
         sidebar.addView(sidebarItem("▣  Percakapan", () -> {
