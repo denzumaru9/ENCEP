@@ -1,6 +1,6 @@
 # ENCEP ZIP Audit, Repair & Rebrand Report
 
-Audit basis: the uploaded `encep-main.zip` snapshot. This report describes that snapshot and the edits made to the repaired copy; it does not claim that the user's live Codespace has been modified.
+Audit basis: the legacy source snapshot supplied for the initial audit. This report describes that snapshot and the edits made to its repaired copy; it does not claim that the user's live Codespace was modified at that time.
 
 ## Project target used for this audit
 
