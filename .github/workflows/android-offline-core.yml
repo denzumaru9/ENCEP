@@ -50,9 +50,9 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build debug APK (fresh install/testing only)
+      - name: Run local unit tests and build debug APK
         working-directory: apps/android
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon testDebugUnitTest assembleDebug
 
       - name: Upload debug APK (not guaranteed update-compatible)
         uses: actions/upload-artifact@v4
