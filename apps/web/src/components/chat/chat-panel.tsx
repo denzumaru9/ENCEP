@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState } from 'react';
 import { useAgentStore } from '@/store/agent-store';
-import { AGENT_ROLES } from '@aicomp/shared';
+import { AGENT_ROLES } from '@encep/shared';
 import { ChatInput } from './chat-input';
 import { MarkdownMessage } from './markdown-message';
 
@@ -30,12 +30,12 @@ export function ChatPanel({ onSend }: ChatPanelProps) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-aicomp-surface">
+    <div className="flex flex-col h-full bg-encep-surface">
 
       {/* Messages */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3">
         {messages.length === 0 && (
-          <p className="text-xs text-aicomp-muted text-center mt-8">
+          <p className="text-xs text-encep-muted text-center mt-8">
             No messages yet. Send a message to get started.
           </p>
         )}
@@ -45,20 +45,20 @@ export function ChatPanel({ onSend }: ChatPanelProps) {
             className={`flex flex-col gap-0.5 ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
           >
             {msg.sender === 'agent' && msg.agentName && (
-              <span className="text-[10px] text-aicomp-purple font-medium">{msg.agentName}</span>
+              <span className="text-[10px] text-encep-purple font-medium">{msg.agentName}</span>
             )}
             <div
               className={`px-3 py-1.5 rounded-lg text-xs max-w-[85%] ${
                 msg.sender === 'user'
-                  ? 'bg-aicomp-blue text-aicomp-bg'
+                  ? 'bg-encep-blue text-encep-bg'
                   : msg.sender === 'system'
-                    ? 'bg-aicomp-border text-aicomp-muted'
-                    : 'bg-aicomp-bg text-aicomp-text border border-aicomp-border'
+                    ? 'bg-encep-border text-encep-muted'
+                    : 'bg-encep-bg text-encep-text border border-encep-border'
               }`}
             >
               {msg.sender === 'user' ? msg.content : <MarkdownMessage content={msg.content} />}
             </div>
-            <span className="text-[10px] text-aicomp-muted">{formatTime(msg.timestamp)}</span>
+            <span className="text-[10px] text-encep-muted">{formatTime(msg.timestamp)}</span>
           </div>
         ))}
       </div>
