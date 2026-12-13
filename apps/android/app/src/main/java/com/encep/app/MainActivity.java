@@ -31,92 +31,106 @@ public class MainActivity extends Activity {
         refreshContent();
     }
 
+    private LinearLayout sidebar;
+
     private View buildScreen() {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(16), dp(18), dp(24));
+        root.setPadding(dp(16), dp(12), dp(16), dp(20));
         root.setBackgroundColor(0xFF000000);
         scroll.addView(root);
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView mark = new TextView(this);
-        mark.setText("⬡");
-        mark.setTextSize(27);
-        mark.setTextColor(0xFF39FF88);
-        header.addView(mark);
-        TextView brand = text("ENCEP", 21, 0xFF39FF88, true);
+        Button menu = button("☰");
+        menu.setTextSize(19);
+        menu.setMinWidth(dp(46));
+        menu.setPadding(dp(8), 0, dp(8), 0);
+        header.addView(menu, new LinearLayout.LayoutParams(dp(48), dp(42)));
+        TextView mark = text("⬡", 25, 0xFF39FF88, true);
+        LinearLayout.LayoutParams markP = new LinearLayout.LayoutParams(-2, -2);
+        markP.leftMargin = dp(10);
+        header.addView(mark, markP);
+        TextView brand = text("ENCEP", 20, 0xFF39FF88, true);
         LinearLayout.LayoutParams brandP = new LinearLayout.LayoutParams(-2, -2);
-        brandP.leftMargin = dp(9);
+        brandP.leftMargin = dp(7);
         header.addView(brand, brandP);
-        TextView mode = text("OFFLINE SYSTEM  /  SECURE LOCAL NODE", 9, 0xFF7D9286, false);
-        mode.setPadding(dp(10), 0, 0, 0);
+        TextView mode = text("OFFLINE NODE", 9, 0xFF7D9286, false);
+        mode.setPadding(dp(9), 0, 0, 0);
         header.addView(mode);
         root.addView(header);
+
+        sidebar = new LinearLayout(this);
+        sidebar.setOrientation(LinearLayout.VERTICAL);
+        sidebar.setVisibility(View.GONE);
+        LinearLayout.LayoutParams sidebarP = new LinearLayout.LayoutParams(-1, -2);
+        sidebarP.topMargin = dp(10);
+        root.addView(sidebar, sidebarP);
+        menu.setOnClickListener(v -> {
+            boolean open = sidebar.getVisibility() != View.VISIBLE;
+            sidebar.setVisibility(open ? View.VISIBLE : View.GONE);
+            menu.setText(open ? "✕" : "☰");
+            menu.setContentDescription(open ? "Tutup menu" : "Buka menu");
+        });
 
         LinearLayout status = card();
         status.setOrientation(LinearLayout.HORIZONTAL);
         status.setGravity(Gravity.CENTER_VERTICAL);
-        TextView dot = text("●", 10, 0xFF39FF88, true);
-        status.addView(dot);
-        TextView statusLabel = text("  SYSTEM ONLINE LOCALLY  ·  DATA ON DEVICE", 10, 0xFF39FF88, true);
-        status.addView(statusLabel);
-        LinearLayout.LayoutParams statusP = new LinearLayout.LayoutParams(-1, dp(42));
-        statusP.topMargin = dp(14);
-        root.addView(status, statusP);
-        root.addView(buildLegend());
-
-        TextView welcome = text("COMMAND CENTER", 22, 0xFFE6F2EA, true);
-        welcome.setPadding(0, dp(20), 0, dp(3));
-        root.addView(welcome);
-        root.addView(text("ENCEP CONTROL INTERFACE  /  LOCAL MODE", 11, 0xFF91A69A, false));
+        status.addView(text("●", 10, 0xFF39FF88, true));
+        status.addView(text("  SYSTEM ONLINE LOCALLY  ·  DATA ON DEVICE", 10, 0xFF39FF88, true));
+        sidebar.addView(status, new LinearLayout.LayoutParams(-1, dp(42)));
+        sidebar.addView(buildLegend());
 
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.HORIZONTAL);
-        stats.addView(statCard("TUGAS", "Lokal", "Disimpan di HP", 0xFF2F8056), new LinearLayout.LayoutParams(0, dp(86), 1));
-        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, dp(86), 1);
-        second.leftMargin = dp(9);
+        stats.addView(statCard("TUGAS", "Lokal", "Disimpan di HP", 0xFF2F8056), new LinearLayout.LayoutParams(0, dp(82), 1));
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, dp(82), 1);
+        second.leftMargin = dp(8);
         stats.addView(statCard("KONEKSI", "Offline", "Tidak perlu server", 0xFF2F8056), second);
         LinearLayout.LayoutParams statsP = new LinearLayout.LayoutParams(-1, -2);
-        statsP.topMargin = dp(14);
-        root.addView(stats, statsP);
-        root.addView(buildCeaPanel());
+        statsP.topMargin = dp(8);
+        sidebar.addView(stats, statsP);
+        sidebar.addView(buildCeaPanel());
 
-        root.addView(sectionTitle("WORKSPACE", "Daftar tugas"));
-        root.addView(text("Simpan pekerjaan untuk dikerjakan nanti. Penyimpanan lokal tidak menjalankan AI atau pekerjaan jarak jauh.", 12, 0xFF656D76, false));
+        sidebar.addView(sectionTitle("WORKSPACE", "Daftar tugas"));
+        sidebar.addView(text("Simpan pekerjaan untuk dikerjakan nanti. Penyimpanan lokal tidak menjalankan AI atau pekerjaan jarak jauh.", 11, 0xFF91A69A, false));
         taskInput = input("Tulis tugas baru...");
-        root.addView(taskInput, fieldParams());
+        sidebar.addView(taskInput, fieldParams());
         Button addTask = button("＋  Simpan tugas");
-        root.addView(addTask, buttonParams());
+        sidebar.addView(addTask, buttonParams());
         addTask.setOnClickListener(v -> saveTask());
-
-        taskCount = text("TERSIMPAN", 10, 0xFF656D76, true);
-        taskCount.setPadding(0, dp(14), 0, dp(6));
-        root.addView(taskCount);
+        taskCount = text("TERSIMPAN", 10, 0xFF91A69A, true);
+        taskCount.setPadding(0, dp(12), 0, dp(6));
+        sidebar.addView(taskCount);
         taskList = new LinearLayout(this);
         taskList.setOrientation(LinearLayout.VERTICAL);
-        root.addView(taskList);
+        sidebar.addView(taskList);
 
-        root.addView(sectionTitle("COMMUNICATION", "Percakapan lokal"));
-        root.addView(text("ENCEP dapat menjawab perintah dan pertanyaan dasar secara lokal. Tidak perlu internet.", 12, 0xFF656D76, false));
+        root.addView(sectionTitle("COMMUNICATION", "Percakapan ENCEP"));
+        root.addView(text("Pusat komunikasi lokal · dapat digunakan offline.", 11, 0xFF91A69A, false));
         messageList = new LinearLayout(this);
         messageList.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams listP = new LinearLayout.LayoutParams(-1, -2);
-        listP.topMargin = dp(8);
+        listP.topMargin = dp(12);
         root.addView(messageList, listP);
         messageInput = input("Ketik pesan untuk ENCEP...");
-        messageInput.setMinLines(1);
-        messageInput.setMaxLines(3);
-        root.addView(messageInput, fieldParams());
+        messageInput.setMinLines(2);
+        messageInput.setMaxLines(5);
+        LinearLayout.LayoutParams inputP = fieldParams();
+        inputP.topMargin = dp(12);
+        root.addView(messageInput, inputP);
         Button sendMessage = button("Kirim pesan  ➤");
-        root.addView(sendMessage, buttonParams());
+        LinearLayout.LayoutParams sendP = buttonParams();
+        sendP.height = dp(50);
+        sendP.topMargin = dp(9);
+        root.addView(sendMessage, sendP);
         sendMessage.setOnClickListener(v -> sendMessage());
 
         TextView footer = text("ENCEP  /  OFFLINE-FIRST NODE", 9, 0xFF718477, true);
         footer.setGravity(Gravity.CENTER);
-        footer.setPadding(0, dp(22), 0, 0);
+        footer.setPadding(0, dp(20), 0, 0);
         root.addView(footer);
         return scroll;
     }
