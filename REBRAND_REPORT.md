@@ -33,6 +33,12 @@ The source snapshot was rebranded from the previous RigelHQ/Claude Office naming
 
 ## Verification status
 
-The rebrand was applied to the development branch and targeted source/manifests were inspected. The current commit has **not** yet passed a dependency-backed typecheck, test suite, Android build, APK signing check, or device installation test. GitHub Actions has not returned a workflow run for the current head. Do not treat any earlier APK or CI result as validation of this rebrand commit.
+The rebrand and Android offline-core code at commit `1583edd295ada7a8416e5924361c702db6c99bb6` passed the following GitHub Actions pull-request workflows:
 
-The previous static audit notes below describe an earlier source snapshot and are not evidence that this current branch has passed the same checks.
+- ENCEP Workspace Validation, run `49150119353`: dependency install with frozen lockfile, Prisma generation, TypeScript validation, backend unit tests, workspace build, Android unit tests, and debug APK build — **success**.
+- Android Offline Core, run `49150119295`: Android unit tests, debug APK build, persistent release signing setup, signed release build, package/version/fingerprint verification, and signed artifact upload — **success**.
+- Signed release artifact ID: `16691582123`; package `com.encep.app`; version `0.5.0` / versionCode `5`; certificate SHA-256 matches the pinned ENCEP fingerprint.
+
+These checks validate the code at the stated SHA, not device installation or data migration. The Android package identity change from `com.aicomp.app` to `com.encep.app` means the new app cannot update the old package in place. A physical-device install/update test and review of local data migration remain outstanding. Documentation-only commits after the tested code SHA must not be misrepresented as a new application-code validation.
+
+The previous static audit notes below describe an earlier source snapshot and are not evidence for the current branch.
