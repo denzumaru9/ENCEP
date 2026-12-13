@@ -437,7 +437,7 @@ function WaveformBars({ active }: { active: boolean }) {
           className={`w-[3px] rounded-full transition-all duration-150 ${
             active
               ? 'bg-red-400 animate-pulse'
-              : 'bg-aicomp-muted'
+              : 'bg-encep-muted'
           }`}
           style={{
             height: active ? `${8 + Math.sin(i * 1.2) * 8}px` : '4px',
@@ -465,10 +465,10 @@ export function VoiceBar({
     ? 'text-purple-400'
     : isListening
       ? 'text-red-400'
-      : 'text-aicomp-muted';
+      : 'text-encep-muted';
 
   return (
-    <div className="flex items-center gap-3 flex-1 bg-aicomp-bg border border-aicomp-border rounded-lg px-3 py-2">
+    <div className="flex items-center gap-3 flex-1 bg-encep-bg border border-encep-border rounded-lg px-3 py-2">
       {/* Status indicator */}
       <div className="flex items-center gap-2 flex-shrink-0">
         <div
@@ -490,7 +490,7 @@ export function VoiceBar({
 
       {/* Transcript preview */}
       <div className="flex-1 min-w-0">
-        <p className="text-sm text-aicomp-text truncate">
+        <p className="text-sm text-encep-text truncate">
           {transcript || (isListening ? 'Say something...' : '')}
         </p>
       </div>
@@ -649,7 +649,7 @@ The updated form section:
         <button
           type="button"
           onClick={toggleVoiceMode}
-          className="p-2 text-aicomp-muted hover:text-aicomp-text transition-colors"
+          className="p-2 text-encep-muted hover:text-encep-text transition-colors"
           title="Voice mode"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
