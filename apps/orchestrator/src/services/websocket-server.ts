@@ -1,12 +1,12 @@
 import { Server as SocketServer } from 'socket.io';
 import type { Server as HttpServer } from 'http';
-import type { AgentEvent } from '@aicomp/shared';
-import { REDIS_CHANNELS, REDIS_STREAMS } from '@aicomp/shared';
+import type { AgentEvent } from '@encep/shared';
+import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 import type { EventBus } from './event-bus.js';
 import type { SessionGateway } from './session-gateway.js';
 import type { PrismaClient } from '@prisma/client';
 import { timingSafeEqual } from 'node:crypto';
-import { AGENT_ROLE_MAP } from '@aicomp/shared';
+import { AGENT_ROLE_MAP } from '@encep/shared';
 
 export class WebSocketServer {
   private io: SocketServer;
@@ -25,7 +25,7 @@ export class WebSocketServer {
       maxHttpBufferSize: 1024 * 1024,
     });
 
-    const accessToken = process.env.AICOMP_ACCESS_TOKEN;
+    const accessToken = process.env.ENCEP_ACCESS_TOKEN;
     if (accessToken) {
       this.io.use((socket, next) => {
         const supplied = String(socket.handshake.auth?.token ?? '');
