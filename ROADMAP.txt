@@ -52,52 +52,61 @@ STATUS ROADMAP — STATUS OPERASIONAL TERKINI (PEMERIKSAAN 2026-12-14)
 
 FASE AKTIF: FASE 0 — REPOSITORY STABILIZATION & AUDIT
 -----------------------------------------------------
-Fase 0 ditetapkan sebagai fase aktif operasional berdasarkan bukti repository
-yang saat ini tersedia. Branch kerja: mobile/offline-first-android-core.
-PR aktif yang ditemukan: PR #1, "refactor(rebrand): standardize repository
-identity as ENCEP", Draft/open, belum di-merge. Head SHA saat pemeriksaan:
-2d0f33e65746ec28ac0c100cad05af21395039c0. Main tidak diubah.
+Branch kerja: mobile/offline-first-android-core.
+PR aktif: PR #1, "refactor(rebrand): standardize repository identity as ENCEP",
+Draft/open, belum di-merge. Exact head SHA yang diperiksa: 1583edd295ada7a8416e5924361c702db6c99bb6.
+Pemeriksaan metadata PR mengonfirmasi base branch main dan PR masih terbuka.
+Tidak ada merge atau deploy yang dilakukan dalam pekerjaan ini.
 
-Alasan penetapan Fase 0:
-- Pekerjaan aktif PR #1 mencakup stabilisasi identitas repository/rebranding
-  ENCEP serta fondasi Android offline-first.
-- Pekerjaan yang sedang berlangsung masih berfokus pada audit, integrasi,
-  kompatibilitas, dan verifikasi fondasi repository/client; belum ada bukti
-  bahwa acceptance gate fase-fase lanjutan telah resmi diterima.
-- Catatan lama yang menyatakan Fase 11 aktif, merujuk PR #14 dan SHA
-  5a74199fc183803b59faf0bf0baa39efe3c3f72d, tidak cocok dengan keadaan
-  repository saat ini. PR #14 tidak ditemukan sebagai PR terbuka pada
-  pemeriksaan ini. Karena itu catatan PR #14 dan CI SHA lama tidak lagi
-  digunakan sebagai penentu fase aktif.
+Alasan Fase 0 tetap aktif:
+- PR #1 masih mengerjakan stabilisasi identitas/rebranding ENCEP dan fondasi
+  Android offline-first.
+- CI, build, dan signing pada exact HEAD kini berhasil, tetapi tes instalasi/
+  update pada perangkat nyata, review penerimaan PR, serta bukti ketahanan
+  penyimpanan lokal/offline di perangkat belum lengkap.
+- Belum ada acceptance decision Fase 0; karena itu fase lanjutan tidak boleh
+  dijadikan fase aktif.
 
-BUKTI CI PADA HEAD SAAT PEMERIKSAAN
------------------------------------
-- ENCEP Workspace Validation, push, SHA 2d0f33e65746ec28ac0c100cad05af21395039c0:
-  success (run 49149344138).
-- ENCEP Workspace Validation, pull_request, SHA yang sama:
-  success (run 49149349930).
-- Android Offline Core, pull_request, SHA yang sama:
-  masih in_progress saat pemeriksaan (run 49149350060).
-- Status di atas adalah snapshot pemeriksaan; perintah S wajib memeriksa
-  ulang status CI terkini dan exact head SHA sebelum membuat klaim baru.
+BUKTI CI PADA EXACT HEAD 1583edd295ada7a8416e5924361c702db6c99bb6
+---------------------------------------------------------------------
+- ENCEP Workspace Validation, pull_request, run 49150119353: success.
+  Job mencakup install dependensi dengan frozen lockfile, Prisma client
+  generation, TypeScript validation, backend unit tests, dan build seluruh
+  workspace applications/packages. Job Android di workflow ini juga lulus
+  untuk Android unit tests dan debug APK.
+- Android Offline Core, pull_request, run 49150119295: success.
+  Langkah unit tests/debug APK, konfigurasi persistent signing, signed release
+  build, verifikasi package/version/fingerprint, dan upload signed release
+  artifact seluruhnya completed/success.
+- Artifact signed release: ID 16691582123, nama
+  encep-android-signed-release, tersedia pada GitHub Actions run 49150119295.
+  Digest ZIP artifact: sha256:c69c0d8393097fc0496ecd100eebe1788b5c7e182fa461c768ef31fa57dbe351.
+- Log verifikasi release mengonfirmasi applicationId com.encep.app,
+  versionCode 5, versionName 0.5.0, signature verification berhasil, dan
+  certificate SHA-256 cocok dengan fingerprint acuan permanen:
+  607a743e20c527a09f99750067816ba440b8caf694a13af0735478c7e5e55aa8.
+- Bukti ini hanya berlaku untuk exact HEAD di atas. Artifact release tersedia
+  sebagai Actions artifact, bukan bukti instalasi/update perangkat nyata.
 
 ACCEPTANCE GATE FASE 0 YANG MASIH TERBUKA
 -----------------------------------------
-1. Selesaikan dan verifikasi seluruh workflow CI pada exact head SHA terbaru,
-   termasuk Android Offline Core; investigasi dan perbaiki kegagalan jika ada.
-2. Selesaikan audit dependensi workspace, TypeScript, backend, dan build
-   Android sesuai konfigurasi repository yang berlaku.
-3. Verifikasi pengujian unit/regresi Android, penyimpanan lokal, dan alur
-   percakapan offline pada exact commit yang diuji.
-4. Verifikasi identitas aplikasi Android dan kompatibilitas signing/update
-   menggunakan fingerprint acuan permanen; jangan pernah mengganti keystore
-   atau fingerprint. Jangan menyatakan APK update-ready tanpa artifact release
-   yang lolos seluruh pemeriksaan signing.
-5. Selesaikan review diff PR #1, dokumentasi dampak kompatibilitas rebranding,
-   serta pemeriksaan bahwa tidak ada perubahan tak disengaja pada main.
-6. Dokumentasikan hasil audit, daftar blocker, bukti tes/CI, dan keputusan
-   penerimaan Fase 0. PR tetap Draft/open sampai pengguna memberi persetujuan
-   yang diperlukan; tidak ada merge atau deploy otomatis.
+1. Lakukan uji instalasi/update pada perangkat Android sasaran; pastikan
+   package ID dan signing certificate cocok dengan aplikasi yang saat ini
+   terpasang serta versionCode memenuhi syarat update. Jangan menghapus APK
+   lama sebelum kecocokan ini dipastikan.
+2. Verifikasi perilaku offline dan persistensi Room pada perangkat nyata,
+   termasuk restart aplikasi dan retensi percakapan/tugas lokal.
+3. Selesaikan review diff PR #1, dokumentasi dampak kompatibilitas rebranding,
+   serta pemeriksaan perubahan terhadap base/main. Perubahan package Android
+   dari com.aicomp.app menjadi com.encep.app berarti tidak dapat menggantikan
+   instalasi lama dengan package ID com.aicomp.app; uji harus mengidentifikasi
+   package aplikasi yang benar-benar terpasang pada HP pengguna.
+4. Tinjau warning toolchain/deprecation dari log CI dan tentukan apakah
+   merupakan blocker atau backlog terukur; jangan mengubah dependency/action
+   tanpa dasar dan validasi.
+5. Lengkapi bukti audit, daftar blocker, dan keputusan penerimaan Fase 0.
+   PR tetap Draft/open sampai pengguna memberi persetujuan yang diperlukan;
+   tidak ada merge atau deploy otomatis.
 
 POSISI FASE 1 DAN FASE 2
 ------------------------
