@@ -13,7 +13,7 @@ The current `main` branch contains the Next.js dashboard (`apps/web`) and the No
 Earlier Android work exists on separate branches and is not integrated into `main`:
 
 - `android-native-client` contains a small native Java Android UI preview. Its README explicitly says it is not connected to the orchestrator; chat controls are disabled and the app is an online-client preview.
-- `mobile/android-apk-foundation` contains a Capacitor wrapper configured to load a trusted remote HTTPS dashboard. It requires `AICOMP_APP_URL`, so it is not an offline application.
+- `mobile/android-apk-foundation` contains a Capacitor wrapper configured to load a trusted remote HTTPS dashboard. It requires `ENCEP_APP_URL`, so it is not an offline application.
 - `mobile/android-apk-on-free-hosting` documents the hosted/online direction.
 
 Those branches have diverged from current `main`. They are reference material only; this ADR does not merge or transplant their histories.
