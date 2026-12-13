@@ -5,6 +5,7 @@ This is the first native Android implementation slice for the offline-first mobi
 ## Current capability
 
 - Native Android screen adapted to the ENCEP command-center visual language, with a compact mobile-first dashboard, local task workspace, and conversation interface.
+- Adds a CEA mobile overview with an expandable catalogue of the 20 specialist roles defined by the shared project catalogue. The panel is explicitly marked as not connected; it does not start agents or claim that they are active on the phone.
 - Uses the supplied portrait image as the ENCEP launcher icon.
 - Opens without a network connection; the app manifest does not request internet access.
 - Stores task records and conversation messages in Room/SQLite and reloads them when the app is reopened.
