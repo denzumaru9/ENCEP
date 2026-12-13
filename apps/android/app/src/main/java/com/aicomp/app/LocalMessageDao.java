@@ -1,4 +1,4 @@
-package com.aicomp.app;
+package com.encep.app;
 
 import androidx.room.Dao;
 import androidx.room.Insert;
