@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  transpilePackages: ['@aicomp/shared'],
+  transpilePackages: ['@encep/shared'],
   webpack: (config) => {
     // Resolve .js imports to .ts files in the shared package
     // (shared uses .js extensions for Node.js ESM compat)
