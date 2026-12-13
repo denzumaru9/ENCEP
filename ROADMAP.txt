@@ -456,3 +456,124 @@ KRITERIA PENERIMAAN
 Kebijakan ini berlaku untuk pekerjaan Android lintas fase. Fase 26 tetap
 bertanggung jawab atas hardening keamanan sesuai risiko; kebijakan ini
 mengatur agar hardening tidak berubah menjadi hambatan yang tidak perlu.
+
+
+
+L. PENYELARASAN TUJUAN APLIKASI ANDROID DENGAN AICOMP/ENCEP
+----------------------------------------------------------
+TUJUAN PRODUK
+-------------
+Aplikasi Android ENCEP adalah antarmuka mobile utama untuk ekosistem
+AICOMP yang telah direbranding menjadi ENCEP. Tujuannya bukan berhenti sebagai
+aplikasi catatan atau chatbot offline sederhana, melainkan menjadi pintu
+masuk mobile untuk Central Executive Assistant (CEA), 21 peran agen (CEA dan
+20 spesialis), workspace, task orchestration, knowledge, tools, dan hasil
+pekerjaan ENCEP sesuai kemampuan fase roadmap yang telah diimplementasikan.
+
+Penyelarasan ini tidak berarti seluruh kemampuan desktop/backend harus
+dipaksakan berjalan di HP. Android menjadi client ringan; orchestrator dan
+pekerjaan komputasi/agen yang berat dapat berjalan di komputer lokal atau
+runtime yang diotorisasi. Mode offline tetap menyediakan fungsi lokal yang
+jelas dan tidak berpura-pura menjalankan AI atau tugas yang belum tersedia.
+
+SASARAN BERTAHAP APK
+--------------------
+Android-A — Mobile Foundation
+- Aplikasi native, mobile-first, hemat memori dan responsif pada perangkat
+  dengan RAM 4 GB atau kurang.
+- Dashboard ENCEP, identitas aplikasi, navigasi, status koneksi, dan
+  workspace mobile yang konsisten dengan identitas produk AICOMP/ENCEP.
+- Penyimpanan lokal tugas dan percakapan; akses fungsi dasar tanpa server.
+- Kriteria: build reproducible, unit test lulus, data bertahan setelah app
+  ditutup/dibuka, serta uji pada perangkat Android nyata.
+
+Android-B — CEA Mobile Interface
+- Chat sebagai pintu masuk utama untuk meminta bantuan, membuat tujuan,
+  menyusun tugas, melihat status, dan menerima hasil.
+- Tampilkan status dengan jujur: lokal/draf, menunggu, berjalan, berhasil,
+  gagal, atau memerlukan persetujuan.
+- Hubungkan tampilan mobile ke model task dan identitas peran agen yang
+  memang tersedia pada backend; jangan membuat klaim agen aktif palsu.
+- Kriteria: alur percakapan-ke-tugas-ke-status teruji; riwayat dan status
+  konsisten antara UI dan penyimpanan.
+
+Android-C — Orchestrator Pairing and Remote Workspace
+- Pairing eksplisit ke orchestrator di komputer lokal melalui koneksi
+  terautentikasi; pengguna dapat melihat dan memutus koneksi.
+- Android mengirim permintaan dan menerima event/status; komputasi berat,
+  agent runtime, dan tool execution tetap pada orchestrator.
+- Kriteria: pairing, reconnect, timeout, offline fallback, pembatalan,
+  dan pemulihan koneksi diuji. Tidak ada port publik yang dibuka otomatis.
+
+Android-D — AICOMP/ENCEP Agent and Tool Workflow
+- Ekspos kemampuan CEA dan spesialis sesuai fase yang telah tersedia:
+  task routing, kolaborasi, knowledge/research, integrasi platform,
+  otomasi, dan tool/skill yang diizinkan.
+- Hasil kerja harus dapat ditinjau, memiliki provenance, dan menunjukkan
+  tool/action yang benar-benar dijalankan.
+- Kriteria: setiap integrasi memiliki test, batas izin, status eksekusi,
+  penanganan error, dan bukti hasil. Simulasi SmartMock diberi label mock.
+
+Android-E — Optional Sync, Voice, and Continuity
+- Sinkronisasi lokal/cloud bersifat opsional dan dapat dikendalikan pengguna.
+- Riwayat, preferensi, dan memori mengikuti fase terkait; tidak menganggap
+  database lokal otomatis tersinkron.
+- Voice, notifikasi, dan akses lintas perangkat ditambahkan hanya ketika
+  fase terkait siap dan permission diperlukan.
+- Kriteria: konflik data, retry, privasi, penggunaan data, dan mode offline
+  diuji; fitur dasar tetap berjalan tanpa layanan cloud.
+
+Android-F — Release and Device Acceptance
+- Build release ditandatangani dengan kunci persisten yang sah; identitas
+  package dan sertifikat cocok untuk update in-place.
+- Migrasi dari package AICOMP lama memerlukan jalur ekspor/impor atau strategi
+  package/signing yang tervalidasi; jangan mengklaim update otomatis.
+- Kriteria: instalasi baru, update, penyimpanan, upgrade database, performa,
+  konsumsi memori, permission, dan pemulihan kegagalan diuji pada perangkat
+  Android nyata yang didukung.
+
+PEMETAAN KE ROADMAP 31 FASE
+---------------------------
+Android merupakan jalur produk lintas fase, bukan fase baru dan tidak
+mengubah nama/urutan 31 fase resmi:
+- Fase 0–2: fondasi repository, SmartMock dan intelligence yang terekspos
+  secara jujur di UI mobile.
+- Fase 3–4: identitas Creator, kontrol akses yang relevan, tujuan dan task
+  intake pada client mobile.
+- Fase 5–7: reasoning, knowledge/research, dan integrasi melalui orchestrator.
+- Fase 8–14: kapabilitas bisnis/otomasi dan hasil kerja pada workspace mobile.
+- Fase 15–20: kapabilitas market/risk hanya sebagai fitur yang diotorisasi,
+  dengan disclosure dan kontrol risiko yang sesuai.
+- Fase 21–25: CEA, multi-agent, memori, provider, serta runtime hemat biaya.
+- Fase 26–27: keamanan proporsional, tool/skill, dan kontrol perangkat
+  dengan batas otorisasi yang sesuai risiko.
+- Fase 28–30: voice, interface lanjutan, proaktif, reliability, dan kesiapan
+  produksi.
+
+STATUS BASELINE SAAT PENYELARASAN
+---------------------------------
+Sudah diimplementasikan: native Android shell, UI dasar, Room/SQLite untuk
+task dan pesan, responder offline berbasis aturan, serta command sederhana
+untuk membuat tugas lokal. CI pada commit yang tercatat terpisah telah
+membangun APK debug dan menjalankan unit test; hasil CI tidak membuktikan
+uji perangkat nyata.
+
+Belum diimplementasikan/diterima: CEA generatif di Android, task routing
+nyata ke 21 peran, koneksi/pairing orchestrator, eksekusi tool/agent nyata,
+sinkronisasi, voice lengkap, migrasi data AICOMP lama, serta uji install/update
+pada perangkat fisik. SmartMock pada backend adalah simulasi, bukan bukti
+agen AI nyata. Status setiap kemampuan harus diperbarui berdasarkan kode,
+tes, CI pada SHA yang tepat, dan acceptance test perangkat.
+
+BATAS ARSITEKTUR
+----------------
+- Android adalah client ringan; jangan memindahkan PostgreSQL, Redis, atau
+  runtime agen berat ke HP.
+- Fitur lokal harus tetap berguna tanpa internet dan tanpa server.
+- Komunikasi ke komputer/cloud hanya melalui koneksi yang dipasangkan dan
+  diotorisasi; sinkronisasi bukan syarat untuk memakai fitur lokal.
+- Jangan menampilkan simulasi sebagai eksekusi nyata.
+- Pertahankan kebijakan keamanan Android proporsional pada Bagian K.
+- Tahapan Android di atas adalah sasaran implementasi lintas fase, bukan
+  klaim bahwa fase roadmap utama telah selesai.
+
