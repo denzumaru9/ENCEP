@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
         taskList.setOrientation(LinearLayout.VERTICAL);
         sidebar.addView(taskList);
 
-        root.addView(sectionTitle("COMMUNICATION", "Percakapan ENCEP"));
+        root.addView(sectionTitle("COMMUNICATION", ""));
         root.addView(text("Pusat komunikasi lokal · dapat digunakan offline.", 11, 0xFF91A69A, false));
         messageList = new LinearLayout(this);
         messageList.setOrientation(LinearLayout.VERTICAL);
@@ -216,7 +216,8 @@ public class MainActivity extends Activity {
     }
 
     private TextView sectionTitle(String eyebrow, String title) {
-        TextView t = text(eyebrow + "   /   " + title, 15, 0xFFE6F2EA, true);
+        String heading = (title == null || title.isEmpty()) ? eyebrow : eyebrow + "   /   " + title;
+        TextView t = text(heading, 15, 0xFFE6F2EA, true);
         t.setPadding(0, dp(22), 0, dp(8));
         return t;
     }
@@ -376,13 +377,38 @@ public class MainActivity extends Activity {
         messageList.removeAllViews();
         if (messages.isEmpty()) messageList.addView(emptyCard("Belum ada percakapan."));
         for (LocalMessage message : messages) {
-            LinearLayout item = card();
             boolean assistant = "ASSISTANT".equals(message.role);
-            item.addView(text(assistant ? "ENCEP  /  BALASAN LOKAL" : "ANDA", 9, assistant ? 0xFF39FF88 : 0xFF56A8FF, true));
-            item.addView(text(message.content, 13, 0xFFD7E4DA, false));
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-            p.bottomMargin = dp(7);
-            messageList.addView(item, p);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(assistant ? Gravity.START : Gravity.END);
+
+            LinearLayout item;
+            if (assistant) {
+                // Balasan Encep tampil langsung di latar percakapan, tanpa textbox/card.
+                item = new LinearLayout(this);
+                item.setOrientation(LinearLayout.VERTICAL);
+                item.setPadding(dp(2), dp(5), dp(18), dp(9));
+            } else {
+                // Pesan pengguna tetap memakai bubble dan ditempatkan di kanan.
+                item = card();
+                item.setPadding(dp(13), dp(10), dp(13), dp(10));
+            }
+
+            TextView author = text(assistant ? "ENCEP  /  BALASAN LOKAL" : "ANDA",
+                    9, assistant ? 0xFF39FF88 : 0xFF56A8FF, true);
+            item.addView(author);
+            TextView body = text(message.content, 13, 0xFFD7E4DA, false);
+            body.setGravity(assistant ? Gravity.START : Gravity.END);
+            item.addView(body);
+
+            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
+                    assistant ? -1 : -2, -2);
+            itemParams.width = assistant ? -1 : (int) (getResources().getDisplayMetrics().widthPixels * 0.82f);
+            row.addView(item, itemParams);
+
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+            rowParams.bottomMargin = dp(7);
+            messageList.addView(row, rowParams);
         }
     }
 
