@@ -3,8 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { useAgentStore } from '@/store/agent-store';
-import type { AgentEvent, AgentStatus } from '@aicomp/shared';
-import { AGENT_ROLE_MAP } from '@aicomp/shared';
+import type { AgentEvent, AgentStatus } from '@encep/shared';
+import { AGENT_ROLE_MAP } from '@encep/shared';
 import type { ActiveCollaboration } from '@/store/agent-store';
 import { extractShortResponse } from '@/lib/voice-utils';
 
