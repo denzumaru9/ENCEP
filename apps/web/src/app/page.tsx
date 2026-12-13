@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { CommandCenter } from '@/components/layout/command-center';
 import { CreatorIntelligencePanel } from '@/components/creator-intelligence-panel';
+import { BackgroundTaskPanel } from '@/components/background-task-panel';
 import { API_URL, fetchCreatorAccount, getAccessToken, refreshCreatorSession, setAccessToken } from '@/lib/auth-client';
 
 type AccountState = {
@@ -409,6 +410,6 @@ export default function HomePage() {
         <button className="rounded-lg bg-cyan-500 px-4 py-3 font-semibold text-slate-950">Aktifkan kembali JARVIS</button>
       </form>
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
-    </main> : <CommandCenter />}
+    </main> : <><CommandCenter /><BackgroundTaskPanel permissions={account.permissions} /></>}
   </div>;
 }

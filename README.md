@@ -1,6 +1,6 @@
 # AIComp — AI Company Operating System
 
-AIComp is an AI Company Operating System and virtual office dashboard for coordinating 21 specialist agent roles. The current V1 development target uses a **local Smart Mock Engine** as a temporary substitute for paid AI APIs. It simulates planning, specialist assignment, collaboration events, and reports. It does not call an AI service or actually execute code, edit files, browse the web, or verify software deliverables.
+AIComp is an AI Company Operating System and virtual office dashboard for coordinating 21 specialist agent roles. **Encep** is the identity of the main AI assistant. The current V1 development target uses a **local Smart Mock Engine** as a temporary substitute for paid AI APIs. It simulates planning, specialist assignment, collaboration events, and reports. It does not call an AI service or actually execute code, edit files, browse the web, or verify software deliverables.
 
 ## Current V1 scope
 
@@ -21,28 +21,19 @@ PostgreSQL 16 and Redis 7 are provided by Docker Compose. Claude Code CLI and pa
 
 ## Setup
 
+Run the startup controller from the repository root:
+
 ```bash
-# Install dependencies
-pnpm install
-
-# Create environment file
-cp .env.example .env
-# Prisma CLI also checks the orchestrator package directory for .env
-cp .env apps/orchestrator/.env
-cp apps/web/.env.example apps/web/.env.local
-
-# Start PostgreSQL and Redis
-docker compose up -d
-
-# Generate Prisma client and apply migrations
-pnpm db:generate
-pnpm db:migrate
-
-# Start the web app and orchestrator
-pnpm dev
+bash start.sh
 ```
 
-Open the web app at `http://localhost:3000`. The orchestrator listens on port `4000`; its health endpoint is `http://localhost:4000/health`. In GitHub Codespaces, update `NEXT_PUBLIC_ORCHESTRATOR_URL` in `apps/web/.env.local` to the forwarded port 4000 URL, and make sure both forwarded ports are available to the browser. Keep forwarded ports private unless access control has been configured.
+On the first run, the script creates the missing local environment files and stops so you can configure `AICOMP_AUTH_SECRET` in the root `.env`. Use a unique random value of at least 32 characters; do not commit it. Then run `bash start.sh` again.
+
+The startup controller checks the required Node.js/pnpm versions, installs the frozen workspace dependencies, starts PostgreSQL and Redis, validates Prisma and applies migrations, starts the Orchestrator/dashboard and the configured worker mode, then waits for service health and worker readiness. It reports failure instead of claiming success when a required component is not ready.
+
+Use `bash stop.sh` to stop the application processes and Docker Compose services. Database volumes are preserved.
+
+Open the web app at `http://localhost:3000`. The default Orchestrator port is `4000`; its health endpoint is `http://localhost:4000/health`. In GitHub Codespaces, set `NEXT_PUBLIC_ORCHESTRATOR_URL` in `apps/web/.env.local` to the forwarded Orchestrator URL. Keep forwarded ports private unless access control has been configured.
 
 ## Rebranding note
 
@@ -80,7 +71,9 @@ Replace the example `AICOMP_HOOK_SECRET` and `AICOMP_ACCESS_TOKEN` with unique r
 
 | Command | Purpose |
 |---|---|
-| `pnpm dev` | Start all development services |
+| `bash start.sh` | Start PostgreSQL, Redis, and the web/orchestrator development processes |
+| `bash stop.sh` | Stop the development processes and all services in the default Docker Compose project |
+| `pnpm dev` | Start the web app and orchestrator directly (without managing Docker services) |
 | `pnpm build` | Build workspace packages and applications |
 | `pnpm typecheck` | Run TypeScript checks |
 | `pnpm lint` | Run the configured TypeScript validation pass |

@@ -18,3 +18,32 @@ describe('Creator authentication configuration', () => {
     })).not.toThrow();
   });
 });
+
+describe('loadBackgroundWorkerConfig', () => {
+  it('accepts a database URL without requiring the orchestrator web auth secret', async () => {
+    const { loadBackgroundWorkerConfig } = await import('./config.js');
+    const config = loadBackgroundWorkerConfig({
+      DATABASE_URL: 'postgresql://worker:local@localhost:5432/aicomp',
+      AICOMP_BACKGROUND_WORKER_ID: 'worker-isolated',
+    });
+    expect(config).toEqual({
+      DATABASE_URL: 'postgresql://worker:local@localhost:5432/aicomp',
+      AICOMP_BACKGROUND_WORKER_ID: 'worker-isolated',
+    });
+  });
+
+  it('rejects a missing or invalid database URL', async () => {
+    const { loadBackgroundWorkerConfig } = await import('./config.js');
+    expect(() => loadBackgroundWorkerConfig({})).toThrow('Invalid background worker environment');
+    expect(() => loadBackgroundWorkerConfig({ DATABASE_URL: 'mysql://localhost/aicomp' }))
+      .toThrow('Invalid background worker environment');
+  });
+
+  it('rejects an invalid worker identity', async () => {
+    const { loadBackgroundWorkerConfig } = await import('./config.js');
+    expect(() => loadBackgroundWorkerConfig({
+      DATABASE_URL: 'postgresql://worker:local@localhost:5432/aicomp',
+      AICOMP_BACKGROUND_WORKER_ID: '',
+    })).toThrow('Invalid background worker environment');
+  });
+});

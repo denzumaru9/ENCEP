@@ -1,5 +1,7 @@
 name: AIComp CI
 
+# Phase 11 background-task runtime is verified by the same full workspace gate.
+
 on:
   push:
     branches: [main, "audit/**", "phase-5/**", "phase-6/**", "phase-7/**", "phase-8/**", "phase-9/**", "phase-10/**", "phase-11/**"]
@@ -49,6 +51,8 @@ jobs:
       AICOMP_ALLOW_PUBLIC_REGISTRATION: 'false'
       AICOMP_WEB_ORIGIN: http://localhost:3000
       AICOMP_ORCHESTRATOR_PORT: 4000
+      AICOMP_BACKGROUND_WORKER_ENABLED: 'false'
+      AICOMP_TEST_DB_ROLE_BOUNDARY: 'true'
       NEXT_PUBLIC_ORCHESTRATOR_URL: http://localhost:4000
 
     steps:
@@ -68,6 +72,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Validate root lifecycle scripts
+        run: bash -n start.sh stop.sh
 
       - name: Generate Prisma client
         run: pnpm db:generate
@@ -90,6 +97,39 @@ jobs:
       - name: Build workspace
         run: pnpm build
 
+      - name: Build isolated background worker container
+        run: docker build -f apps/orchestrator/Dockerfile.worker -t aicomp-background-worker:ci .
+
+      - name: Validate isolated worker Compose manifest
+        run: docker compose -f docker-compose.worker.yml config --quiet
+
+      - name: Smoke-test isolated worker container runtime
+        run: |
+          set -euo pipefail
+          docker run -d --name aicomp-worker-ci --network host --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges:true \
+            -e DATABASE_URL="$DATABASE_URL" \
+            -e AICOMP_BACKGROUND_WORKER_ID=ci-container-worker \
+            aicomp-background-worker:ci
+          cleanup() {
+            docker rm -f aicomp-worker-ci >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          for attempt in $(seq 1 30); do
+            if docker logs aicomp-worker-ci 2>&1 | grep -q "Background task worker started: ci-container-worker"; then
+              break
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' aicomp-worker-ci)" != "true" ]; then
+              docker logs aicomp-worker-ci
+              exit 1
+            fi
+            sleep 1
+          done
+          docker logs aicomp-worker-ci 2>&1 | grep -q "Background task worker started: ci-container-worker"
+          docker stop --time 35 aicomp-worker-ci >/dev/null
+          docker logs aicomp-worker-ci 2>&1 | grep -q "Background worker received SIGTERM; draining"
+          echo "Isolated worker container started and shut down gracefully."
+
       - name: Smoke-test orchestrator health endpoint
         run: |
           set -euo pipefail
@@ -98,7 +138,7 @@ jobs:
             if response="$(curl --fail --silent http://127.0.0.1:4000/health)"; then
               node -e '
                 const health = JSON.parse(process.argv[1]);
-                if (health.status !== "ok" || health.adapter !== "mock") {
+                if (health.status !== "ok" || health.adapter !== "mock" || health.backgroundWorker !== "external") {
                   console.error("Unexpected health response:", health);
                   process.exit(1);
                 }
@@ -110,3 +150,33 @@ jobs:
           done
           cat /tmp/aicomp-orchestrator.log
           exit 1
+
+      - name: Smoke-test isolated background worker startup and graceful shutdown
+        run: |
+          set -euo pipefail
+          env -u AICOMP_AUTH_SECRET AICOMP_BACKGROUND_WORKER_ID=ci-isolated-worker \
+            node apps/orchestrator/dist/background-worker.js > /tmp/aicomp-worker.log 2>&1 &
+          worker_pid=$!
+          cleanup() {
+            if kill -0 "$worker_pid" 2>/dev/null; then
+              kill -TERM "$worker_pid" || true
+              wait "$worker_pid" || true
+            fi
+          }
+          trap cleanup EXIT
+          for attempt in $(seq 1 30); do
+            if grep -q "Background task worker started: ci-isolated-worker" /tmp/aicomp-worker.log; then
+              break
+            fi
+            if ! kill -0 "$worker_pid" 2>/dev/null; then
+              cat /tmp/aicomp-worker.log
+              exit 1
+            fi
+            sleep 1
+          done
+          grep -q "Background task worker started: ci-isolated-worker" /tmp/aicomp-worker.log
+          kill -TERM "$worker_pid"
+          wait "$worker_pid"
+          trap - EXIT
+          grep -q "Background worker received SIGTERM; draining" /tmp/aicomp-worker.log
+          echo "Standalone worker started without the web auth secret and shut down gracefully."

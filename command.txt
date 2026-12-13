@@ -1,0 +1,201 @@
+DAFTAR COMMAND RESMI AICOMP
+============================
+
+Command  Fungsi
+-------  ---------------------------------------------------------------
+S / s    Menampilkan status terkini AIComp, terutama status CI saat ini.
+P / p    Melanjutkan pekerjaan AIComp secara otonom dengan fokus jalur kritis.
+F / f    Menampilkan Grafik roadmap resmi 31 fase (Fase 0–30) beserta status.
+G / g    Menampilkan laporan progres terperinci fase aktif.
+
+KETENTUAN UMUM
+--------------
+- Semua command menerima huruf besar maupun kecil.
+- S bersifat read-only: hanya memeriksa dan melaporkan, tidak mengubah proyek.
+- P melanjutkan pekerjaan aman tanpa jeda atau perintah P berulang.
+- F menggunakan nama dan urutan Grafik roadmap resmi di bawah; jangan
+  mengganti nama, mengurutkan ulang, menggabungkan, atau menghilangkan fase.
+- G menjelaskan kondisi fase aktif secara rinci.
+- Selalu bedakan pekerjaan yang sudah diimplementasikan, masih diuji,
+  dan sudah resmi diterima.
+- CI sukses bukan bukti otomatis bahwa suatu fase telah selesai atau diterima.
+
+PERINTAH S / s — STATUS CI SAAT INI
+-----------------------------------
+Tampilkan status CI AIComp yang paling baru dan sudah diverifikasi.
+Sertakan setidaknya:
+1. Branch, PR terkait, commit/head SHA yang sedang diperiksa.
+2. Status keseluruhan CI pada SHA tersebut: success, failure, pending,
+   queued, atau status aktual lain yang dilaporkan GitHub.
+3. Workflow/check yang berhasil, gagal, atau masih berjalan; sertakan
+   nama check dan ringkasan kegagalan bila ada.
+4. Waktu/status pemeriksaan terbaru jika tersedia.
+5. Blocker CI dan langkah tindak lanjut yang aman.
+6. Status fase aktif secara ringkas bila relevan.
+
+Jangan memakai hasil CI dari SHA lama sebagai bukti untuk head terbaru.
+Jika status belum dapat diverifikasi atau belum ada check, nyatakan dengan
+jelas; jangan menebak dan jangan menyebut CI sukses tanpa bukti.
+
+PERINTAH P / p — KERJA OTOMATIS BERFOKUS JALUR KRITIS
+----------------------------------------------------
+Fokus utama adalah jalur kritis menuju penerimaan fase. Urutan prioritas:
+1. Blocker nyata.
+2. Dependensi dan pekerjaan prasyarat.
+3. Integrasi antar-komponen atau antar-fase.
+4. Bug dan regresi.
+5. Kegagalan atau ketidaklengkapan CI.
+6. Persyaratan penerimaan dan acceptance gate.
+
+Ketentuan pelaksanaan:
+- Kerjakan paralel jika memungkinkan. Audit, dokumentasi, pemeriksaan kode,
+  riset, dan pekerjaan independen boleh dilakukan bersamaan.
+- Hindari pekerjaan berulang. Jangan mengulang pemeriksaan yang hasilnya
+  masih valid untuk commit/kondisi yang sama.
+- Minimalkan commit yang tidak perlu. Gabungkan perubahan yang saling
+  berkaitan menjadi satu pekerjaan terukur.
+- Jangan berhenti setelah CI sukses. Evaluasi hasilnya dan langsung lanjutkan
+  pekerjaan aman berikutnya.
+- Jangan memperluas ruang lingkup tanpa alasan. Fitur tambahan yang tidak
+  diperlukan untuk penerimaan fase dimasukkan ke backlog.
+- Jangan menunggu laporan atau perintah P berikutnya selama masih ada
+  pekerjaan aman yang dapat dilakukan.
+- Berhenti hanya jika ada blocker nyata, membutuhkan akses pengguna,
+  membutuhkan keputusan penting, atau memerlukan persetujuan untuk
+  tindakan berisiko.
+- Setelah setiap langkah, evaluasi hasil dan pilih langkah aman berikutnya.
+- Lakukan audit, riset, perencanaan, implementasi, perbaikan bug, refactor
+  yang diperlukan, pembaruan dependensi yang aman, dokumentasi, integrasi,
+  pengujian, CI, dan pemeliharaan sesuai kebutuhan jalur kritis.
+
+PERINTAH F / f — GRAFIK ROADMAP RESMI
+-------------------------------------
+Tampilkan Grafik roadmap resmi AIComp, tepat 31 fase (Fase 0 sampai Fase 30),
+dengan nama dan urutan tetap berikut:
+
+Fase 0  — Repository Stabilization & Audit
+Fase 1  — SmartMock Engine v1
+Fase 2  — Smart Intelligence Core v2
+Fase 3  — Creator Identity & Critical Security
+Fase 4  — Creator Intelligence & Goal Engine
+Fase 5  — General Intelligence & Multidisciplinary Reasoning
+Fase 6  — Knowledge & Research Infrastructure
+Fase 7  — Universal Platform Integration Hub
+Fase 8  — Opportunity & Revenue Intelligence
+Fase 9  — Product & Service Factory
+Fase 10 — Marketing & Customer Intelligence
+Fase 11 — Business Automation Engine
+Fase 12 — Business Financial Analytics
+Fase 13 — Autonomous Business Manager
+Fase 14 — Performance & Growth Learning
+Fase 15 — Market Data Infrastructure
+Fase 16 — Stock Intelligence
+Fase 17 — Crypto Intelligence
+Fase 18 — Risk Intelligence
+Fase 19 — Backtesting & Paper Trading
+Fase 20 — Market Learning Engine
+Fase 21 — Central Executive Assistant
+Fase 22 — Multi-Agent Collaboration
+Fase 23 — Persistent Memory System
+Fase 24 — AI Provider Infrastructure
+Fase 25 — Free & Low-Cost Runtime
+Fase 26 — Advanced Security Hardening
+Fase 27 — Tool & Skill Ecosystem — including authorized device control
+Fase 28 — Voice Intelligence — listening and natural speaking
+Fase 29 — Advanced Creator Interface
+Fase 30 — Proactive Intelligence & Production Readiness
+
+Informasi wajib pada Grafik:
+- Status fase yang sudah selesai.
+- Status fase aktif.
+- Status fase yang belum selesai.
+- Fase 11 harus ditampilkan sebagai fase aktif selama belum resmi diterima,
+  beserta hasil CI terbaru yang benar-benar sudah diverifikasi terhadap
+  commit/head SHA terkait.
+- Untuk setiap fase, tampilkan status pekerjaan dengan membedakan:
+  (a) sudah diimplementasikan,
+  (b) masih diuji/divalidasi,
+  (c) sudah resmi diterima.
+- Tampilkan blocker atau acceptance gate yang masih terbuka bila ada.
+- Jangan menyatakan fase selesai hanya karena implementasi ada atau CI sukses.
+  Fase baru berstatus resmi selesai/diterima setelah seluruh persyaratan
+  penerimaan fase terpenuhi dan penerimaannya terverifikasi.
+
+Legenda ikon/warna Grafik:
+- 🟩 Hijau — fase resmi selesai/diterima; seluruh acceptance gate terpenuhi.
+- 🟦 Biru — pekerjaan/komponen telah diimplementasikan, tetapi belum berarti
+  fase diterima.
+- 🟨 Kuning — sedang diuji, divalidasi, atau menunggu pemeriksaan penerimaan.
+- ⬜ Abu-abu — belum dimulai atau belum ada progres terverifikasi.
+- 🟥 Merah — blocker/kegagalan kritis yang menghambat kemajuan.
+Gunakan legenda secara konsisten. Status fase dan status implementasi/
+pengujian/penerimaan harus tetap dibedakan, bukan dilebur menjadi satu label.
+
+PERINTAH G / g — LAPORAN FASE AKTIF
+-----------------------------------
+Berikan laporan terperinci yang mencakup:
+1. Nama fase, tujuan, ruang lingkup, dan kriteria penerimaan.
+2. Status keseluruhan fase dan status implementasi/pengujian/penerimaan.
+3. Fitur, komponen, dan file yang sudah dikerjakan.
+4. Pekerjaan yang masih berlangsung atau belum dimulai.
+5. Hasil pengujian dan CI terbaru beserta commit/head SHA yang diverifikasi.
+6. PR, branch, commit, dependensi, dan integrasi terkait.
+7. Blocker, risiko, serta acceptance gate yang masih terbuka.
+8. Langkah berikutnya berdasarkan jalur kritis.
+
+BATASAN KEAMANAN DAN OTORISASI
+------------------------------
+- Jangan merge atau deploy tanpa persetujuan eksplisit.
+- Jangan melakukan provisioning berbayar atau mengubah resource produksi
+  tanpa persetujuan eksplisit.
+- Jangan melakukan perubahan keamanan kritis atau migrasi database produksi
+  tanpa persetujuan eksplisit.
+- Jangan mengekspos port atau layanan ke publik tanpa persetujuan eksplisit.
+- Jangan melakukan tindakan eksternal/irreversible yang berisiko tanpa
+  persetujuan eksplisit.
+- Jangan mengklaim pekerjaan, pengujian, penerimaan fase, atau CI berhasil
+  sebelum diverifikasi.
+- Pertahankan prinsip least privilege, isolasi Creator, audit trail,
+  persetujuan pengguna, dan Emergency Stop.
+- TinyFish boleh digunakan untuk workflow yang diizinkan, tetapi JANGAN
+  gunakan WebView. Jika suatu langkah memerlukan WebView, hentikan bagian itu
+  dan minta pengguna menentukan langkah alternatif.
+
+
+PEMISAHAN COMMAND CHATGPT DAN OTORISASI ENCEP
+---------------------------------------------
+1. Command S/s, P/p, F/f, dan G/g dalam dokumen ini adalah instruksi
+   operasional untuk ChatGPT yang membantu pengguna mengelola dan
+   mengembangkan repository AIComp melalui percakapan.
+2. Command-command tersebut bukan command internal Encep, bukan protokol
+   runtime Encep, dan tidak boleh otomatis ditafsirkan sebagai instruksi
+   atau pemberian kewenangan kepada Encep.
+3. Definisi, ruang lingkup, dan pelaksanaan S/s, P/p, F/f, serta G/g
+   berlaku untuk ChatGPT sebagai operator pembantu dalam percakapan ini.
+   Definisi command tersebut tidak mengubah identitas, kebijakan, maupun
+   batas otorisasi internal Encep.
+4. Secara khusus, P/p mengarahkan ChatGPT untuk melanjutkan pekerjaan
+   AIComp sesuai ketentuan bagian PERINTAH P / p. P/p tidak memberikan
+   izin kepada Encep untuk mengubah, memperbaiki, menulis ulang, atau
+   melakukan refactor terhadap kode sumber dirinya sendiri.
+5. Self-modification Encep diatur secara terpisah oleh Bagian J
+   "Kebijakan Resmi Self-Modification Encep" pada ROADMAP.txt. Encep
+   wajib memperoleh permintaan dan izin eksplisit pengguna yang
+   berwenang untuk setiap perubahan kode dirinya sendiri, sesuai
+   ruang lingkup yang disetujui.
+6. Izin kepada ChatGPT untuk mengerjakan repository melalui command
+   operasional tidak boleh dianggap sebagai izin kepada Encep. Sebaliknya,
+   izin self-modification yang diberikan kepada Encep tidak otomatis
+   mengizinkan ChatGPT melakukan tindakan berisiko lain seperti merge,
+   release, deploy, atau perubahan produksi.
+7. Jika terdapat ambiguitas tentang siapa yang diberi instruksi atau izin,
+   jangan menganggap Encep berwenang. Klarifikasi harus diminta sebelum
+   tindakan self-modification Encep dilakukan.
+
+CATATAN OPERASIONAL
+-------------------
+- File ini menjadi acuan command S, P, F, dan G dalam pengerjaan AIComp.
+- Status harus diperiksa dari sumber terbaru yang relevan.
+- Hasil lama hanya boleh digunakan jika masih valid untuk commit/kondisi
+  yang sama; verifikasi ulang bila head atau kondisi berubah.
+- Jangan mengubah status resmi fase tanpa bukti acceptance gate yang lengkap.

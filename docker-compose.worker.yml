@@ -1,0 +1,26 @@
+services:
+  background-worker:
+    build:
+      context: .
+      dockerfile: apps/orchestrator/Dockerfile.worker
+    image: aicomp-background-worker:local
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 35s
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the private PostgreSQL connection string}
+      AICOMP_BACKGROUND_WORKER_ID: ${AICOMP_BACKGROUND_WORKER_ID:-worker-compose-1}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - aicomp-internal
+
+networks:
+  aicomp-internal:
+    external: true
+    name: ${AICOMP_INTERNAL_NETWORK:-aicomp-internal}

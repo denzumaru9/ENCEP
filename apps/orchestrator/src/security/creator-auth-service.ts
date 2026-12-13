@@ -28,12 +28,12 @@ const DEFAULT_PERMISSIONS = [
   ['creator_context', 'manage'],
   ['integration', 'read'],
   ['integration', 'manage'],
-  ['opportunity', 'read'],
-  ['opportunity', 'manage'],
   ['product_service_blueprint', 'read'],
   ['product_service_blueprint', 'manage'],
   ['marketing_draft', 'read'],
   ['marketing_draft', 'manage'],
+  ['background_task', 'read'],
+  ['background_task', 'manage'],
 ] as const;
 
 export interface SafeCreator {
@@ -380,14 +380,12 @@ export class CreatorAuthService {
   }
 
   async logout(claims: AccessTokenClaims): Promise<void> {
-    await this.db.$transaction(async (tx) => {
-      await tx.creatorAuthSession.updateMany({
-        where: { id: claims.sid, creatorId: claims.sub, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
-      await tx.securityAuditLog.create({
-        data: { creatorId: claims.sub, action: 'creator.logout', outcome: 'success' },
-      });
+    await this.db.creatorAuthSession.updateMany({
+      where: { id: claims.sid, creatorId: claims.sub, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    await this.db.securityAuditLog.create({
+      data: { creatorId: claims.sub, action: 'creator.logout', outcome: 'success' },
     });
   }
 
@@ -426,38 +424,33 @@ export class CreatorAuthService {
   }
 
   async revokeSession(creatorId: string, sessionId: string): Promise<void> {
-    await this.db.$transaction(async (tx) => {
-      const result = await tx.creatorAuthSession.updateMany({
-        where: { id: sessionId, creatorId, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
-      if (result.count !== 1) throw new AuthError('Session not found or already revoked', 404);
-      await tx.securityAuditLog.create({
-        data: { creatorId, action: 'creator.session.revoke', outcome: 'success' },
-      });
+    const result = await this.db.creatorAuthSession.updateMany({
+      where: { id: sessionId, creatorId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (result.count !== 1) throw new AuthError('Session not found or already revoked', 404);
+    await this.db.securityAuditLog.create({
+      data: { creatorId, action: 'creator.session.revoke', outcome: 'success' },
     });
   }
 
   async updatePermission(creatorId: string, resource: string, action: string, granted: boolean): Promise<void> {
     const allowed = new Set([
       'assistant:chat', 'session:create', 'session:read', 'session:write', 'session:stop', 'security:manage',
-      'creator_context:read', 'creator_context:manage', 'integration:read', 'integration:manage', 'opportunity:read', 'opportunity:manage', 'product_service_blueprint:read', 'product_service_blueprint:manage',
-      'marketing_draft:read', 'marketing_draft:manage',
+      'creator_context:read', 'creator_context:manage', 'integration:read', 'integration:manage', 'opportunity:read', 'opportunity:manage', 'product_service_blueprint:read', 'product_service_blueprint:manage', 'marketing_draft:read', 'marketing_draft:manage', 'background_task:read', 'background_task:manage',
     ]);
     const key = `${resource}:${action}`;
     if (!allowed.has(key)) throw new AuthError('Unknown permission', 400);
     if (key === 'security:manage' && !granted) {
       throw new AuthError('The account owner cannot revoke their own emergency security control', 400);
     }
-    await this.db.$transaction(async (tx) => {
-      await tx.creatorPermission.upsert({
-        where: { creatorId_resource_action: { creatorId, resource, action } },
-        create: { creatorId, resource, action, granted },
-        update: { granted },
-      });
-      await tx.securityAuditLog.create({
-        data: { creatorId, action: 'creator.permission.update', outcome: 'success', metadata: { resource, action, granted } },
-      });
+    await this.db.creatorPermission.upsert({
+      where: { creatorId_resource_action: { creatorId, resource, action } },
+      create: { creatorId, resource, action, granted },
+      update: { granted },
+    });
+    await this.db.securityAuditLog.create({
+      data: { creatorId, action: 'creator.permission.update', outcome: 'success', metadata: { resource, action, granted } },
     });
   }
 

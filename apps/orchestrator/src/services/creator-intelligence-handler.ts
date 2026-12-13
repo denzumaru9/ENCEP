@@ -9,6 +9,7 @@ import { ProviderConnectionService } from './provider-connection-service.js';
 import { OpportunityService } from './opportunity-service.js';
 import { ProductServiceBlueprintService } from './product-service-blueprint-service.js';
 import { MarketingDraftService } from './marketing-draft-service.js';
+import { BackgroundTaskService } from './background-task-service.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
 function send(res: ServerResponse, status: number, body: unknown) {
@@ -47,6 +48,7 @@ export function createCreatorIntelligenceHandler(
   opportunities?: OpportunityService,
   productBlueprints?: ProductServiceBlueprintService,
   marketingDrafts?: MarketingDraftService,
+  backgroundTasks?: BackgroundTaskService,
 ) {
   const multidisciplinaryReasoner = new MultidisciplinaryReasoner();
   const researchAssembler = new KnowledgeResearchAssembler();
@@ -77,6 +79,10 @@ export function createCreatorIntelligenceHandler(
       const method = req.method ?? 'GET';
       const path = url.pathname;
       const isRead = method === 'GET';
+      const isBackgroundTaskRoute = path === '/creator/background-tasks' || path === '/creator/background-tasks/summary' || /^\/creator\/background-tasks\/[^/]+(?:\/(?:pause|resume|cancel))?$/.test(path);
+      if (isBackgroundTaskRoute) {
+        await auth.requirePermission(identity.creatorId, 'background_task', isRead ? 'read' : 'manage');
+      }
       const isOpportunityRoute = path === '/creator/opportunities'
         || /^\/creator\/opportunities\/[^/]+(?:\/review)?$/.test(path)
         || path === '/creator/opportunities/compare';
@@ -113,6 +119,42 @@ export function createCreatorIntelligenceHandler(
         await auth.requirePermission(identity.creatorId, 'creator_context', isRead ? 'read' : 'manage');
       }
       if (opportunityMutation || blueprintMutation) await auth.assertNotEmergencyStopped(identity.creatorId);
+
+      if (path === '/creator/background-tasks/summary' && method === 'GET') {
+        if (!backgroundTasks) throw new AuthError('Background task service unavailable', 503);
+        send(res, 200, { summary: await backgroundTasks.summary(identity.creatorId) });
+        return true;
+      }
+      if (path === '/creator/background-tasks' && method === 'GET') {
+        if (!backgroundTasks) throw new AuthError('Background task service unavailable', 503);
+        send(res, 200, { tasks: await backgroundTasks.list(identity.creatorId, Number(url.searchParams.get('limit') ?? 20)) });
+        return true;
+      }
+      if (path === '/creator/background-tasks' && method === 'POST') {
+        if (!backgroundTasks) throw new AuthError('Background task service unavailable', 503);
+        const key = req.headers['idempotency-key'];
+        if (typeof key !== 'string') throw new AuthError('Idempotency-Key header is required', 400);
+        const result = await backgroundTasks.create(identity.creatorId, await readBody(req), key);
+        send(res, result.replayed ? 200 : 201, result);
+        return true;
+      }
+      const backgroundTaskAction = path.match(/^\/creator\/background-tasks\/([^/]+)\/(pause|resume|cancel)$/);
+      if (backgroundTaskAction && method === 'POST') {
+        if (!backgroundTasks) throw new AuthError('Background task service unavailable', 503);
+        const id = decodeURIComponent(backgroundTaskAction[1]!);
+        const action = backgroundTaskAction[2];
+        const task = action === 'pause' ? await backgroundTasks.pause(identity.creatorId, id)
+          : action === 'resume' ? await backgroundTasks.resume(identity.creatorId, id)
+          : await backgroundTasks.cancel(identity.creatorId, id);
+        send(res, 200, { task });
+        return true;
+      }
+      const backgroundTaskItem = path.match(/^\/creator\/background-tasks\/([^/]+)$/);
+      if (backgroundTaskItem && method === 'GET') {
+        if (!backgroundTasks) throw new AuthError('Background task service unavailable', 503);
+        send(res, 200, { task: await backgroundTasks.get(identity.creatorId, decodeURIComponent(backgroundTaskItem[1]!)) });
+        return true;
+      }
 
       if (path === '/creator/marketing-drafts' && method === 'GET') {
         if (!marketingDrafts) throw new AuthError('Marketing draft service unavailable', 503);

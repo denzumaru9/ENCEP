@@ -40,6 +40,7 @@ model Creator {
   opportunities OpportunityRecord[]
   productServiceBlueprints ProductServiceBlueprint[]
   marketingDrafts MarketingDraft[]
+  backgroundTasks BackgroundTask[]
   opportunityEvidenceReferences OpportunityEvidenceReference[]
   evidenceReferences EvidenceReference[]
   ingestionJobs KnowledgeIngestionJob[]
@@ -723,4 +724,50 @@ model MarketingDraft {
   @@unique([id, creatorId])
   @@index([creatorId, status, updatedAt])
   @@index([blueprintId, creatorId, createdAt])
+}
+
+
+enum BackgroundTaskStatus {
+  QUEUED
+  RUNNING
+  RETRY_WAIT
+  WAITING_FOR_APPROVAL
+  PAUSED
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum BackgroundTaskType {
+  SYSTEM_HEALTH_CHECK
+}
+
+model BackgroundTask {
+  id             String              @id @default(cuid())
+  creatorId      String
+  creator        Creator             @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  type           BackgroundTaskType
+  title          String              @db.VarChar(120)
+  status         BackgroundTaskStatus @default(QUEUED)
+  payload        Json
+  result         Json?
+  errorCode      String?
+  idempotencyKey String
+  attempts       Int                 @default(0)
+  maxAttempts    Int                 @default(3)
+  runAt          DateTime            @default(now())
+  startedAt      DateTime?
+  completedAt    DateTime?
+  nextRunAt      DateTime            @default(now())
+  leaseOwner     String?
+  leaseExpiresAt DateTime?
+  heartbeatAt    DateTime?
+  leaseVersion   Int                 @default(0)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@unique([id, creatorId])
+  @@unique([creatorId, idempotencyKey])
+  @@index([status, nextRunAt, createdAt])
+  @@index([creatorId, status, updatedAt])
 }
