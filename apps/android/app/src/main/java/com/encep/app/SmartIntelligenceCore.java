@@ -33,7 +33,17 @@ public final class SmartIntelligenceCore {
         if (!basic.startsWith("Saya menerima pesanmu, tetapi kemampuan memahami bahasa saya masih terbatas.")) {
             return basic;
         }
+        if (!hasRecognizedDomain(lower)) return basic;
         return buildAnalysis(message, false, taskCount);
+    }
+
+    private static boolean hasRecognizedDomain(String text) {
+        return containsAny(text, "keamanan", "security", "vulnerability", "kerentanan", "owasp",
+                "performa", "performance", "lambat", "beban", "load",
+                "database", "basis data", "sql", "postgres", "query",
+                "android", "mobile", "aplikasi hp", "apk",
+                "ui", "ux", "tampilan", "antarmuka", "desain",
+                "test", "testing", "pengujian", "bug", "error");
     }
 
     static String buildAnalysis(String prompt, boolean explicitPlan, int taskCount) {
@@ -83,7 +93,7 @@ public final class SmartIntelligenceCore {
                     "Terapkan perubahan visual secara konsisten.",
                     "Periksa layout pada ukuran layar berbeda."
             };
-        } else if (containsAny(lower, "test", "testing", "pengujian", "bug", "error")) {
+        } else {
             domain = "TESTING / DEBUGGING";
             priority = "TINGGI";
             steps = new String[]{
@@ -91,14 +101,6 @@ public final class SmartIntelligenceCore {
                     "Telusuri log serta komponen yang terdampak.",
                     "Buat atau perbarui tes reproduksi.",
                     "Validasi perbaikan dengan regression test."
-            };
-        } else {
-            domain = "ENGINEERING UMUM";
-            steps = new String[]{
-                    "Perjelas hasil akhir dan batasan pekerjaan.",
-                    "Petakan komponen serta dependensi yang relevan.",
-                    "Susun langkah implementasi kecil dan berurutan.",
-                    "Tentukan pemeriksaan untuk membuktikan hasil."
             };
         }
 

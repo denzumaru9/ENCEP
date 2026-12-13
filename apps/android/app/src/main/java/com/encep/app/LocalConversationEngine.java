@@ -27,7 +27,7 @@ public final class LocalConversationEngine {
             return "Saya ENCEP, asisten lokal di perangkatmu. Saat ini saya memakai Smart Intelligence Core berbasis aturan dan belum menggunakan model AI generatif.";
         }
         if (containsAny(message, "bantuan", "help", "fitur", "bisa apa", "apa yang bisa")) {
-            return "Fitur lokal ENCEP saat ini: percakapan dasar, klasifikasi dan rencana kerja rule-based, rekomendasi spesialis, simulasi SmartMock, serta penyimpanan tugas.\n\nPerintah: buat tugas: judul tugas · rencanakan: tujuan · mock: permintaan simulasi.\n\nTidak ada AI generatif atau eksekusi agen nyata pada mode ini.";
+            return "Fitur lokal ENCEP saat ini: percakapan dasar, klasifikasi dan rencana kerja rule-based, rekomendasi spesialis, simulasi SmartMock, serta penyimpanan tugas.\n\nPerintah: buat tugas: judul tugas · daftar tugas · rencanakan: tujuan · mock: permintaan simulasi.\n\nTidak ada AI generatif atau eksekusi agen nyata pada mode ini.";
         }
         if (containsAny(message, "daftar tugas", "jumlah tugas", "tugas saya", "tugas tersimpan", "berapa tugas")) {
             return taskCount == 0
@@ -44,7 +44,7 @@ public final class LocalConversationEngine {
             return "Sistem lokal berjalan. Smart Intelligence Core dan SmartMock lokal siap menerima instruksi sesuai batas kemampuannya.";
         }
 
-        return "Saya menerima pesanmu, tetapi kemampuan memahami bahasa saya masih terbatas. Coba ketik 'bantuan' untuk melihat perintah yang sudah didukung.";
+        return "Saya menerima pesanmu, tetapi kemampuan memahami bahasa saya masih terbatas. Coba ketik 'bantuan' untuk melihat perintah yang sudah didukung. Saya belum memakai AI generatif, jadi saya tidak akan berpura-pura memahami hal yang belum didukung.";
     }
 
     private static boolean containsAny(String text, String... terms) {
