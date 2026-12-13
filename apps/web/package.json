@@ -1,5 +1,5 @@
 {
-  "name": "@aicomp/web",
+  "name": "@encep/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -11,7 +11,7 @@
     "clean": "rm -rf .next .turbo"
   },
   "dependencies": {
-    "@aicomp/shared": "workspace:*",
+    "@encep/shared": "workspace:*",
     "animejs": "^4.3.6",
     "framer-motion": "^11.18.0",
     "immer": "^10.1.0",
