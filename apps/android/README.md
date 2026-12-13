@@ -4,6 +4,8 @@ This is the first native Android implementation slice for the offline-first mobi
 
 ## Current capability
 
+- Native Android screen adapted to the AIComp command-center visual language, with a compact mobile-first dashboard, local status, task workspace, and conversation notes.
+- Uses the supplied portrait image as the ENCEP launcher icon.
 - Opens without a network connection; the app manifest does not request internet access.
 - Stores task records and user-authored local messages in Room/SQLite.
 - Reloads saved records when the app is reopened.
@@ -11,7 +13,7 @@ This is the first native Android implementation slice for the offline-first mobi
 - Does not require the Node orchestrator, PostgreSQL, Redis, a cloud provider, or network access.
 - Clearly labels tasks as locally saved and not executed. Local messages are stored notes; no AI reply is generated yet.
 
-This is an offline persistence foundation, not a complete AI assistant. It does not run an AI model, synchronize with a computer, or execute repository changes.
+This is an offline persistence foundation and UI refresh, not a complete AI assistant. It does not run an AI model, synchronize with a computer, or execute repository changes. The supplied icon is a 144px JPEG source; replace with higher-resolution adaptive icon assets before a production release.
 
 ## Build a debug APK
 
