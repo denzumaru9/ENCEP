@@ -46,3 +46,10 @@ The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 ## CI retry note
 
 A cancelled workflow run does not produce a distributable APK. Push a subsequent commit touching this Android project to trigger a fresh validation run. Always inspect the run conclusion and artifact list before distributing an APK.
+
+
+## Application identity and upgrade compatibility
+
+- Android namespace and application ID: `com.encep.app`.
+- This identity is intentionally distinct from older `com.aicomp.app` installations. Android will install it as a separate app rather than updating the older package.
+- Private data from an older installation is not automatically transferred. Keep the old app installed until an explicit export/import migration is implemented and tested.
