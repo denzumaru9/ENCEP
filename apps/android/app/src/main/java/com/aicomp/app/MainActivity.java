@@ -99,19 +99,19 @@ public class MainActivity extends Activity {
         root.addView(taskList);
 
         root.addView(sectionTitle("COMMUNICATION", "Percakapan lokal"));
-        root.addView(text("Catatan tersimpan di perangkat. Balasan AI belum diaktifkan pada tahap ini.", 12, 0xFF656D76, false));
+        root.addView(text("ENCEP dapat menjawab perintah dan pertanyaan dasar secara lokal. Tidak perlu internet.", 12, 0xFF656D76, false));
         messageList = new LinearLayout(this);
         messageList.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams listP = new LinearLayout.LayoutParams(-1, -2);
         listP.topMargin = dp(8);
         root.addView(messageList, listP);
-        messageInput = input("Tulis pesan atau catatan...");
+        messageInput = input("Ketik pesan untuk ENCEP...");
         messageInput.setMinLines(1);
         messageInput.setMaxLines(3);
         root.addView(messageInput, fieldParams());
-        Button saveMessage = button("Simpan catatan");
+        Button saveMessage = button("Kirim pesan  ➤");
         root.addView(saveMessage, buttonParams());
-        saveMessage.setOnClickListener(v -> saveMessage());
+        saveMessage.setOnClickListener(v -> sendMessage());
 
         TextView footer = text("ENCEP  /  OFFLINE-FIRST NODE", 9, 0xFF718477, true);
         footer.setGravity(Gravity.CENTER);
@@ -240,13 +240,29 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void saveMessage() {
+    private void sendMessage() {
         String value = messageInput.getText().toString().trim();
         if (value.isEmpty()) { messageInput.setError("Tulis catatan terlebih dahulu"); return; }
         LocalMessage message = new LocalMessage(UUID.randomUUID().toString(), LOCAL_CONVERSATION_ID, "USER", value, System.currentTimeMillis());
         messageInput.setEnabled(false);
         databaseExecutor.execute(() -> {
             database.localMessageDao().insert(message);
+            String reply;
+            String normalized = value.trim();
+            if (normalized.toLowerCase(java.util.Locale.ROOT).startsWith("buat tugas:")) {
+                String title = normalized.substring("buat tugas:".length()).trim();
+                if (title.isEmpty()) {
+                    reply = "Tulis judul tugas setelah perintah. Contoh: buat tugas: belajar Java.";
+                } else {
+                    long now = System.currentTimeMillis();
+                    database.localTaskDao().insert(new LocalTask(UUID.randomUUID().toString(), title, "PENDING_LOCAL", "DEVICE_LOCAL", "NONE", now, now));
+                    reply = "Tugas berhasil disimpan secara lokal: " + title + ". Tugas ini belum dijalankan.";
+                }
+            } else {
+                reply = LocalConversationEngine.respond(value, database.localTaskDao().getAll().size());
+            }
+            LocalMessage response = new LocalMessage(UUID.randomUUID().toString(), LOCAL_CONVERSATION_ID, "ASSISTANT", reply, System.currentTimeMillis());
+            database.localMessageDao().insert(response);
             refreshOnUi();
         });
     }
@@ -283,7 +299,8 @@ public class MainActivity extends Activity {
         if (messages.isEmpty()) messageList.addView(emptyCard("Belum ada catatan percakapan."));
         for (LocalMessage message : messages) {
             LinearLayout item = card();
-            item.addView(text("USER LOG", 9, 0xFF56A8FF, true));
+            boolean assistant = "ASSISTANT".equals(message.role);
+            item.addView(text(assistant ? "ENCEP  /  BALASAN LOKAL" : "ANDA", 9, assistant ? 0xFF39FF88 : 0xFF56A8FF, true));
             item.addView(text(message.content, 13, 0xFFD7E4DA, false));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
             p.bottomMargin = dp(7);
