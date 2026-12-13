@@ -33,16 +33,16 @@ The unit tests cover supported intents, task-count responses, empty input, unkno
 
 The CI debug APK is for testing/fresh installation only. GitHub-hosted runners may create a different debug signing key on different runs, so a debug APK downloaded from a later run is not guaranteed to update an APK installed from an earlier run.
 
-For repeatable signed release APKs, configure these GitHub Actions repository secrets:
+The Android version is now 0.3.0 (versionCode 3), so it can upgrade an earlier ENCEP 0.2.x install only when the application ID and signing certificate also match. For repeatable signed release APKs, configure these GitHub Actions repository secrets in GitHub → Settings → Secrets and variables → Actions → New repository secret:
 
 - `ENCEP_ANDROID_KEYSTORE_BASE64`: base64-encoded contents of the persistent JKS/keystore file.
 - `ENCEP_ANDROID_KEYSTORE_PASSWORD`: keystore password.
 - `ENCEP_ANDROID_KEY_ALIAS`: key alias.
 - `ENCEP_ANDROID_KEY_PASSWORD`: key password.
 
-Keep the keystore and passwords private and backed up securely. Never commit them to the repository or paste them into chat. The workflow builds a signed release APK only when all four secrets are present; otherwise it uploads a debug artifact clearly labelled as fresh-install/testing only.
+Keep the keystore and passwords private and backed up securely. Never commit them to the repository or paste them into chat. The workflow builds a signed release APK only when all four secrets are present, then verifies that its package is `com.encep.app` and that Android accepts its signature. Otherwise it uploads a debug artifact clearly labelled as fresh-install/testing only. The workflow never prints or uploads the keystore or passwords.
 
-**Important:** A new persistent key only guarantees updates for installs originally signed with that same key. It cannot replace or recover the private key used to sign an already-installed APK. If the old signing key is unavailable, Android will not accept a differently signed APK as an in-place update. Preserve the installed app and its data until a safe migration/backup path is confirmed.
+**Important:** A new persistent key only guarantees updates for installs originally signed with that same key. It cannot update an existing installation signed with a different temporary debug key. If the installed APK was created by an earlier CI run with an ephemeral debug key, that key is generally not recoverable from the APK; a one-time uninstall/reinstall may be necessary, which removes local app data unless it is exported first. It cannot replace or recover the private key used to sign an already-installed APK. If the old signing key is unavailable, Android will not accept a differently signed APK as an in-place update. Preserve the installed app and its data until a safe migration/backup path is confirmed.
 
 ## Build a debug APK
 
