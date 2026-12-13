@@ -1,6 +1,6 @@
 # PRD: Living Office -- Agent Communication & Movement
 
-**Author:** Product Manager (Senior PM, AIComp)
+**Author:** Product Manager (Senior PM, ENCEP)
 **Date:** 2026-03-16
 **Status:** Draft -- Pending CEA Review
 **Version:** 1.0
@@ -9,7 +9,7 @@
 
 ## 1. Problem Statement
 
-Today, AIComp's office floor is a beautiful but **static** scene. Agents sit at their desks, their status rings pulse when they are working, and speech bubbles appear above their heads -- but there is no visual sense that these agents exist in a *shared space*. When the CEA delegates a task to the Frontend Engineer, the user sees status changes on two separate avatars but nothing connects them visually. There is no walking, no visible conversation between agents, no sense of collaboration happening across the room.
+Today, ENCEP's office floor is a beautiful but **static** scene. Agents sit at their desks, their status rings pulse when they are working, and speech bubbles appear above their heads -- but there is no visual sense that these agents exist in a *shared space*. When the CEA delegates a task to the Frontend Engineer, the user sees status changes on two separate avatars but nothing connects them visually. There is no walking, no visible conversation between agents, no sense of collaboration happening across the room.
 
 The result: the office feels like 21 independent chat windows with nice avatars, not a living office where a team works together.
 
