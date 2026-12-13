@@ -235,6 +235,15 @@ PENYELARASAN TUJUAN APK ANDROID DENGAN AICOMP/ENCEP
   berjalan di komputer lokal atau runtime terotorisasi.
 - Tahap APK wajib mengikuti sasaran Android-A sampai Android-F pada Bagian L
   ROADMAP.txt. Jangan mengubah nama atau urutan 31 fase resmi.
+- Seluruh pekerjaan P/p wajib mengikuti Bagian M ROADMAP.txt sebagai urutan
+  implementasi produk terpadu: dahulukan fase aktif dan blocker jalur utama,
+  kemudian dependency fase berikutnya; Android adalah jalur client lintas fase,
+  bukan pengganti atau roadmap tandingan.
+- Jangan memindahkan fokus fase aktif ke UI Android atau fitur tambahan yang
+  bukan prasyarat penerimaan. Integrasikan Android mengikuti API/backend,
+  CEA, orchestrator, agent, knowledge, dan tool yang benar-benar tersedia.
+- F/f tetap menampilkan 31 fase kanonis; gunakan Bagian M untuk menjelaskan
+  milestone dan hubungan jalur Android tanpa mengubah urutan fase.
 - Mode offline tetap menyediakan penyimpanan dan fungsi lokal, tetapi
   responder rule-based dan SmartMock wajib diberi label sesuai kemampuan;
   jangan menyebutnya AI generatif atau eksekusi agen nyata.
