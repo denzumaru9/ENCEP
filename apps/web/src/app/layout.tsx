@@ -3,7 +3,7 @@ import { ThemeProvider } from '@/components/theme/theme-provider';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'AIComp — AI Company Operating System',
+  title: 'ENCEP — AI Company Operating System',
   description: 'AI Company Operating System with 21 specialist agents, coordinated by a central executive agent.',
 };
 
