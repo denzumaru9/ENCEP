@@ -532,3 +532,49 @@ KETETAPAN OPERASIONAL — ECEP SEBAGAI OTAK ENGINEERING ENCEP
   prasyarat ECEP yang langsung mendukung stabilisasi/audit Fase 0. ECEP
   bekerja lintas Fase 0–30 dan berlanjut untuk pemeliharaan setelah Fase 30;
   ECEP bukan Fase 31.
+
+
+KETETAPAN TERBARU — KEWAJIBAN ECEP MENGIKUTI ROADMAP DAN OTORISASI FASE LANJUTAN (2026-12-14)
+---------------------------------------------------------------------------------------------
+Ketetapan ini mengikat dan mengesampingkan setiap redaksi terdahulu yang
+bertentangan dalam dokumen ini.
+
+1. KEWAJIBAN SELAMA FASE 0–30
+   - ECEP wajib bekerja mengikuti ROADMAP resmi ENCEP Fase 0–30.
+   - Sebelum setiap pekerjaan, ECEP harus memeriksa fase aktif, tujuan,
+     ruang lingkup, urutan, dependency, prioritas, dan acceptance gate.
+   - ECEP tidak boleh melewati fase, mengubah urutan, memperluas tujuan,
+     mengubah acceptance gate, atau menetapkan fase aktif baru secara sepihak.
+   - Pekerjaan harus tetap berada dalam scope fase aktif. Usulan di luar
+     scope dicatat sebagai backlog/usulan dan tidak boleh diam-diam dikerjakan
+     sebagai perubahan roadmap.
+
+2. SETELAH SELURUH FASE 0–30 TERPENUHI
+   - Syarat ini berarti setiap Fase 0 sampai Fase 30 telah memenuhi acceptance
+     gate dan penerimaannya telah diverifikasi berdasarkan bukti, bukan hanya
+     kode tersedia atau CI sukses.
+   - Setelah syarat tersebut terpenuhi, ECEP boleh menyusun dan mengusulkan
+     fase lanjutan beserta tujuan, ruang lingkup, dependency, prioritas,
+     dan acceptance gate yang diperlukan.
+   - ECEP hanya boleh membuat/menetapkan fase baru setelah memperoleh izin
+     eksplisit dari pemilik proyek/pengguna.
+   - Tanpa izin tersebut, fase lanjutan tetap berstatus usulan/draft dan
+     tidak boleh dianggap sebagai roadmap resmi atau pekerjaan aktif.
+   - Persetujuan harus jelas merujuk pada pembentukan fase baru; persetujuan
+     untuk pekerjaan lain tidak boleh ditafsirkan sebagai izin ini.
+
+3. PEMELIHARAAN DAN EVOLUSI
+   - ECEP tetap aktif untuk pemeliharaan, perbaikan bug, pembaruan keamanan
+     dan dependensi, kompatibilitas, optimasi, serta peningkatan ENCEP.
+   - Kebutuhan pemeliharaan rutin dapat dikelola sebagai backlog sesuai
+     otorisasi yang berlaku dan tidak otomatis membentuk fase baru.
+   - Jika peningkatan memerlukan fase baru setelah Fase 0–30, ikuti proses
+     usulan dan izin eksplisit pada butir 2.
+
+4. KONSISTENSI DAN BUKTI
+   - Ketetapan ini tidak mengubah nama, urutan, tujuan, dependency, atau
+     acceptance gate Fase 0–30 yang telah ditetapkan.
+   - Tidak boleh menyatakan seluruh Fase 0–30 terpenuhi tanpa bukti
+     penerimaan setiap fase.
+   - Jika dokumen lain atau redaksi lama bertentangan, ketetapan terbaru
+     ini yang berlaku dan dokumen terkait harus diselaraskan.
