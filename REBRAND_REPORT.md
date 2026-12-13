@@ -25,18 +25,14 @@ The source snapshot was rebranded from the previous RigelHQ/Claude Office naming
 4. Existing browser theme preference is read from the new `encep-theme` key; users may need to choose their theme again.
 5. The existing local PostgreSQL role/database identifiers (`rigelhq`) are intentionally retained only as an internal compatibility detail so an existing Docker volume is not silently broken. They are not the product name and must not be used as production credentials.
 
-## Verification
+## Compatibility impact
 
-This report records static rebrand checks. Full install/build/typecheck/integration verification requires installing dependencies and running the project in its target Codespaces environment.
+- Android namespace and application ID are now `com.encep.app`. Android treats this as a separate application from older `com.aicomp.app` installs; it cannot update that app or inherit its private data automatically.
+- Runtime environment variables use only the `ENCEP_*` and `NEXT_PUBLIC_ENCEP_*` namespaces. Existing local environment files and deployment secrets must be renamed.
+- Workspace package scope is now `@encep/*`; run `pnpm install` after pulling these changes.
 
-## Static verification results
+## Verification status
 
-- 65 TypeScript/TSX source files scanned with the installed TypeScript transpiler: **0 syntax diagnostics**.
-- 10 JSON files parsed successfully.
-- 4 YAML files parsed successfully (`pnpm-lock.yaml`, both Docker Compose files, and `turbo.json`).
-- All workspace package names and `@encep/shared` workspace dependencies checked for consistency.
-- Relative TypeScript imports checked: **no missing relative imports** (including `.js` specifiers that resolve to TypeScript source under NodeNext conventions).
-- Claude hook shell script passed `bash -n`.
-- Legacy product identifiers are absent from executable source and runtime configuration. The old PostgreSQL role/database labels are deliberately retained only to preserve compatibility with an existing local Docker volume.
+The rebrand was applied to the development branch and targeted source/manifests were inspected. The current commit has **not** yet passed a dependency-backed typecheck, test suite, Android build, APK signing check, or device installation test. GitHub Actions has not returned a workflow run for the current head. Do not treat any earlier APK or CI result as validation of this rebrand commit.
 
-A full dependency-backed typecheck, production build, Prisma migration, and live integration test were not run because pnpm could not be bootstrapped in this environment (the package registry was unreachable). Run those checks in GitHub Codespaces after installing dependencies.
+The previous static audit notes below describe an earlier source snapshot and are not evidence that this current branch has passed the same checks.
