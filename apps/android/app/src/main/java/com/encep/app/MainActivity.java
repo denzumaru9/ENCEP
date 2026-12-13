@@ -314,31 +314,44 @@ public class MainActivity extends Activity {
 
     private void sendMessage() {
         String value = messageInput.getText().toString().trim();
-        if (value.isEmpty()) { messageInput.setError("Tulis pesan terlebih dahulu"); return; }
-        LocalMessage message = new LocalMessage(UUID.randomUUID().toString(), currentConversationId, "USER", value, System.currentTimeMillis());
+        if (value.isEmpty() && pendingImageUri == null) {
+            messageInput.setError("Tulis pesan atau lampirkan gambar");
+            return;
+        }
+        final String conversationId = currentConversationId;
+        final String attachment = pendingImageUri == null ? null : pendingImageUri.toString();
+        LocalMessage message = new LocalMessage(
+                UUID.randomUUID().toString(), conversationId, "USER",
+                value, System.currentTimeMillis(), attachment
+        );
         messageInput.setEnabled(false);
         databaseExecutor.execute(() -> {
             database.localMessageDao().insert(message);
             String reply;
-            String normalized = value.trim();
-            if (attachment != null && normalized.isEmpty()) {
+            if (attachment != null && value.isEmpty()) {
                 reply = "Gambar berhasil disimpan pada percakapan. Analisis isi gambar belum tersedia pada mode offline.";
             } else if (attachment != null) {
                 reply = "Gambar dan pesan disimpan. Analisis isi gambar belum tersedia pada mode offline. " +
                         LocalConversationEngine.respond(value, database.localTaskDao().getAll().size());
-            } else if (normalized.toLowerCase(java.util.Locale.ROOT).startsWith("buat tugas:")) {
-                String title = normalized.substring("buat tugas:".length()).trim();
-                if (title.isEmpty()) {
-                    reply = "Tulis judul tugas setelah perintah. Contoh: buat tugas: belajar Java.";
-                } else {
-                    long now = System.currentTimeMillis();
-                    database.localTaskDao().insert(new LocalTask(UUID.randomUUID().toString(), title, "PENDING_LOCAL", "DEVICE_LOCAL", "NONE", now, now));
-                    reply = "Tugas berhasil disimpan secara lokal: " + title + ". Tugas ini belum dijalankan.";
-                }
             } else {
-                reply = LocalConversationEngine.respond(value, database.localTaskDao().getAll().size());
+                String normalized = value.trim();
+                if (normalized.toLowerCase(java.util.Locale.ROOT).startsWith("buat tugas:")) {
+                    String title = normalized.substring("buat tugas:".length()).trim();
+                    if (title.isEmpty()) {
+                        reply = "Tulis judul tugas setelah perintah. Contoh: buat tugas: belajar Java.";
+                    } else {
+                        long now = System.currentTimeMillis();
+                        database.localTaskDao().insert(new LocalTask(UUID.randomUUID().toString(), title, "PENDING_LOCAL", "DEVICE_LOCAL", "NONE", now, now));
+                        reply = "Tugas berhasil disimpan secara lokal: " + title + ". Tugas ini belum dijalankan.";
+                    }
+                } else {
+                    reply = LocalConversationEngine.respond(value, database.localTaskDao().getAll().size());
+                }
             }
-            LocalMessage response = new LocalMessage(UUID.randomUUID().toString(), currentConversationId, "ASSISTANT", reply, System.currentTimeMillis());
+            LocalMessage response = new LocalMessage(
+                    UUID.randomUUID().toString(), conversationId, "ASSISTANT",
+                    reply, System.currentTimeMillis()
+            );
             database.localMessageDao().insert(response);
             refreshOnUi(false, true);
             runOnUiThread(() -> clearPendingImage());
