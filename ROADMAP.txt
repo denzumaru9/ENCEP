@@ -740,3 +740,65 @@ Bagian M menjadi panduan urutan pelaksanaan terpadu. Jika terdapat konflik
 dengan nama/urutan 31 fase Bagian A, Bagian A tetap kanonis; Bagian M hanya
 menjelaskan dependency, prioritas, dan hubungan delivery produk lintas fase.
 
+
+
+KETETAPAN DEFINITIF — PEMISAHAN ENCEP DAN PROGRAM ECEP (2026-12-14)
+------------------------------------------------------------
+
+DEFINISI
+--------
+1. Encep adalah identitas/nama asisten ENCEP yang berinteraksi dengan
+   pengguna, memahami permintaan, membantu, mengoordinasikan, dan menjalankan
+   tugas sesuai kemampuan serta otorisasi yang tersedia.
+2. ECEP adalah Elite Engineering: program engineering yang menetapkan,
+   mengarahkan, dan menjaga standar pengembangan, peningkatan kualitas,
+   pemeliharaan, dan evolusi ENCEP secara berkelanjutan.
+3. Encep dan ECEP saling mendukung tetapi bukan istilah yang sama:
+   Encep adalah asistennya; ECEP adalah program engineering yang menjadi
+   pedoman pengembangan asistennya dan seluruh ekosistem ENCEP.
+4. Penyebutan nama ECEP dalam dokumen, antarmuka, laporan, dan komunikasi
+   harus merujuk pada program Elite Engineering. ECEP bukan identitas
+   asisten dan tidak mengambil alih nama Encep.
+
+HUBUNGAN DENGAN ROADMAP
+-----------------------
+1. ECEP bekerja lintas seluruh 31 fase resmi, yaitu Fase 0 sampai Fase 30.
+2. Setiap fase wajib mempertimbangkan kontribusi ECEP yang relevan dengan
+   tujuan, risiko, dan kebutuhan engineering fase tersebut.
+3. ECEP bukan fase tambahan, bukan Fase 31, dan bukan jalur roadmap tandingan.
+   ECEP tidak mengubah nama, urutan, ruang lingkup, dependency, prioritas,
+   atau acceptance gate fase resmi.
+4. Kontribusi ECEP dicatat pada fase yang relevan dan status program ECEP
+   dilaporkan terpisah dari status penerimaan fase.
+5. Pemetaan kontribusi tidak berarti semua kapabilitas ECEP harus dibangun
+   sekaligus pada setiap fase. Penerapannya bertahap sesuai kebutuhan fase
+   dan jalur utama roadmap.
+
+BUKTI DAN STATUS
+----------------
+1. Status ECEP hanya boleh dinyatakan berdasarkan bukti nyata yang dapat
+   diperiksa, seperti kode, konfigurasi, dokumentasi teknis, pengujian,
+   hasil CI pada commit yang tepat, review, benchmark, atau artefak kerja.
+2. Bedakan secara eksplisit: direncanakan, sedang dikerjakan,
+   diimplementasikan, diuji/divalidasi, dan diterima.
+3. Pencatatan definisi atau spesifikasi ECEP bukan bukti implementasi.
+   Keberadaan kode atau CI sukses saja juga bukan bukti penerimaan.
+4. Setiap klaim kemajuan harus menyebutkan bukti, lokasi/komponen, hasil
+   verifikasi, dan commit/versi yang relevan jika tersedia.
+5. Jika bukti belum tersedia, nyatakan belum terverifikasi; jangan
+   mengasumsikan kemampuan telah ada.
+
+PENERAPAN OPERASIONAL
+---------------------
+- Perencanaan setiap fase harus mengidentifikasi kontribusi ECEP yang
+  relevan, atau menjelaskan bila tidak ada kontribusi langsung pada pekerjaan
+  tersebut.
+- Perubahan kode, konfigurasi, workflow, integrasi, dan infrastruktur harus
+  mengikuti siklus engineering ECEP: pahami konteks, kumpulkan bukti,
+  rencanakan, implementasikan secara terukur, verifikasi, tinjau, dan catat.
+- Pekerjaan ECEP tetap tunduk pada prioritas fase aktif, aturan otorisasi,
+  kebijakan signing Android, dan larangan merge/release/deploy tanpa izin.
+- Ketetapan ini memperjelas terminologi dan tata kelola ECEP. Jika terdapat
+  redaksi terdahulu yang dapat menyamakan Encep dengan ECEP atau menempatkan
+  ECEP sebagai fase tersendiri, gunakan ketetapan ini sebagai definisi yang
+  berlaku. Tidak ada perubahan terhadap 31 fase resmi.
