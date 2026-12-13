@@ -15,6 +15,21 @@ This is the first native Android implementation slice for the offline-first mobi
 
 This is an offline persistence foundation and UI refresh, not a complete AI assistant. It does not run an AI model, synchronize with a computer, or execute repository changes. The supplied icon is a 144px JPEG source; replace with higher-resolution adaptive icon assets before a production release.
 
+## APK signing and updates
+
+The CI debug APK is for testing/fresh installation only. GitHub-hosted runners may create a different debug signing key on different runs, so a debug APK downloaded from a later run is not guaranteed to update an APK installed from an earlier run.
+
+For repeatable signed release APKs, configure these GitHub Actions repository secrets:
+
+- `ENCEP_ANDROID_KEYSTORE_BASE64`: base64-encoded contents of the persistent JKS/keystore file.
+- `ENCEP_ANDROID_KEYSTORE_PASSWORD`: keystore password.
+- `ENCEP_ANDROID_KEY_ALIAS`: key alias.
+- `ENCEP_ANDROID_KEY_PASSWORD`: key password.
+
+Keep the keystore and passwords private and backed up securely. Never commit them to the repository or paste them into chat. The workflow builds a signed release APK only when all four secrets are present; otherwise it uploads a debug artifact clearly labelled as fresh-install/testing only.
+
+**Important:** A new persistent key only guarantees updates for installs originally signed with that same key. It cannot replace or recover the private key used to sign an already-installed APK. If the old signing key is unavailable, Android will not accept a differently signed APK as an in-place update. Preserve the installed app and its data until a safe migration/backup path is confirmed.
+
 ## Build a debug APK
 
 Requirements: JDK 17, Android SDK platform 35/build-tools 35.0.0, and Gradle 8.9.
@@ -26,5 +41,3 @@ gradle --no-daemon assembleDebug
 ```
 
 The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
-
-The first build downloads Gradle/Android dependencies. Later offline builds require those dependencies to already be cached. No network permission is declared by the app in this slice.
