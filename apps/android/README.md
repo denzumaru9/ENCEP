@@ -11,6 +11,7 @@ This is the first native Android implementation slice for the offline-first mobi
 - Includes a Room migration from database version 1 to version 2 so existing local task data is retained when the message table is added.
 - Runs a lightweight rule-based conversation handler entirely on-device. It supports greetings, basic help, app/offline status, task counts, and a clear fallback when a request is not understood.
 - Supports the chat command `buat tugas: judul tugas` to save a task locally, and `daftar tugas` to ask how many tasks are stored.
+- Allows local tasks to be marked complete and reopened from the task workspace. These are local organization states only; they do not mean an agent executed the task.
 - Does not require the Node orchestrator, PostgreSQL, Redis, a cloud provider, or network access.
 
 **Capability boundary:** The current responder is not a generative AI model. It does not understand arbitrary questions, execute saved tasks, synchronize with a computer, or run repository changes. Task entries remain local and pending until a separate, authorized execution engine is implemented. The supplied icon is a 144px JPEG source; replace with higher-resolution adaptive icon assets before a production release.
