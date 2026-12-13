@@ -577,3 +577,166 @@ BATAS ARSITEKTUR
 - Tahapan Android di atas adalah sasaran implementasi lintas fase, bukan
   klaim bahwa fase roadmap utama telah selesai.
 
+
+M. JALUR IMPLEMENTASI ENCEP TERPADU — KESELARASAN DENGAN JALUR UTAMA
+----------------------------------------------------------------------
+STATUS
+------
+Bagian ini menetapkan urutan pelaksanaan produk ENCEP agar pengembangan
+aplikasi Android, backend, intelligence, CEA, agen, dan ECEP mengikuti satu
+jalur utama. Bagian ini tidak mengganti 31 fase resmi, tidak mengubah nama
+atau urutan fase, dan tidak menyatakan fase mana pun telah diterima.
+
+PRINSIP ARSITEKTUR PRODUK
+-------------------------
+1. ENCEP adalah satu ekosistem produk. Android, web/workspace, backend,
+   orchestrator, AI/provider, knowledge, tools, dan agent runtime adalah
+   komponen terintegrasi, bukan produk atau roadmap yang saling bersaing.
+2. Jalur utama adalah roadmap 31 fase pada Bagian A. Fase aktif tidak
+   dilewati hanya karena pekerjaan antarmuka Android lebih mudah terlihat.
+3. Android adalah client mobile ringan dan command center. Android tidak
+   menjadi pengganti backend, orchestrator, runtime agen, atau infrastruktur
+   utama AICOMP/ENCEP.
+4. Kapabilitas hanya ditampilkan sebagai aktif jika backend/service terkait
+   benar-benar tersedia dan terhubung. Katalog, mock, rule-based response,
+   dan UI placeholder harus diberi label yang jujur.
+5. Implementasi lintas fase boleh dikerjakan lebih awal hanya jika merupakan
+   prasyarat nyata, tidak menggeser fase aktif, dan tidak mengklaim penerimaan
+   fase yang belum terpenuhi.
+6. Setiap milestone harus memiliki requirement, dependensi, bukti kode,
+   pengujian, CI pada SHA yang tepat, keamanan sesuai risiko, dan acceptance.
+
+JALUR UTAMA — URUTAN EKSEKUSI
+-----------------------------
+Jalur utama tetap mengikuti fase resmi dan dependency aktual. Snapshot fase
+aktif harus diverifikasi melalui command S/G sebelum pekerjaan dilanjutkan.
+Jika Fase 11 masih aktif, pekerjaan utama tetap menutup acceptance gate Fase 11
+sebelum memindahkan status fase aktif.
+
+MILESTONE 0 — STABILISASI DAN BASELINE
+Pemetaan fase: Fase 0–3.
+- Audit repository, branch, PR, dependency, build, test, CI, dan dokumentasi.
+- Pastikan fondasi SmartMock/Intelligence dibedakan dari kemampuan AI nyata.
+- Tetapkan identitas Creator dan batas keamanan/otorisasi.
+- Acceptance: baseline reproducible, test/build dasar, arsitektur dan blocker
+  tercatat dengan commit SHA serta bukti.
+
+MILESTONE 1 — MENUNTASKAN JALUR UTAMA YANG SEDANG AKTIF
+Pemetaan fase: fase aktif aktual; snapshot awal dokumen adalah Fase 11.
+- Selesaikan pekerjaan inti fase aktif beserta semua acceptance gate.
+- Untuk Fase 11, prioritaskan penerimaan dashboard/API Creator terautentikasi,
+  tinjauan keamanan independen, dependency/stacked PR review, Security Gateway,
+  serta kesiapan deployment sesuai spesifikasi fase.
+- Jangan mengganti fokus fase aktif dengan kosmetik UI, rebranding, atau
+  fitur Android yang tidak menjadi prasyarat penerimaan.
+- Acceptance: semua gate fase aktif memiliki bukti dan penerimaan terdokumentasi.
+
+MILESTONE 2 — KONTINUITAS KAPABILITAS UTAMA
+Pemetaan fase: Fase 4–10 dan 12–20 sesuai urutan resmi dan dependency.
+- Bangun goal/intake, reasoning, knowledge/research, integration hub,
+  opportunity/revenue, product/service, marketing/customer, financial,
+  business management, growth learning, market data, stock/crypto,
+  risk, backtesting, dan market learning.
+- Integrasikan hanya setelah kontrak API, model data, permission, provenance,
+  dan test tersedia.
+- Kapabilitas finansial/pasar harus memiliki batas risiko dan tidak boleh
+  melakukan transaksi nyata tanpa otorisasi serta kontrol yang sesuai.
+- Acceptance: tiap domain memiliki API/service, pengujian, provenance,
+  status eksekusi, error handling, dan gate penerimaan fasenya.
+
+MILESTONE 3 — CEA SEBAGAI PUSAT ORKESTRASI
+Pemetaan fase: Fase 21–22.
+- Implementasikan CEA sebagai entry point yang memahami permintaan,
+  memecah tujuan menjadi task, memilih spesialis yang tersedia, mengelola
+  status, dan menggabungkan hasil.
+- Integrasikan spesialis melalui kontrak input/output dan task lifecycle,
+  bukan hanya daftar nama pada UI.
+- Multi-agent harus memiliki routing, handoff, timeout, retry, cancellation,
+  konflik, provenance, dan batas izin.
+- Acceptance: alur permintaan → rencana → task → eksekusi agen/tool → hasil
+  dapat ditelusuri dan diuji end-to-end. Tidak boleh mengklaim agen aktif
+  hanya berdasarkan katalog atau mock.
+
+MILESTONE 4 — MEMORI, PROVIDER, DAN RUNTIME
+Pemetaan fase: Fase 23–25.
+- Terapkan persistent memory dengan kontrol pengguna, provenance,
+  retensi/penghapusan, dan isolasi data.
+- Sediakan abstraksi provider/model agar provider dapat diganti tanpa
+  mengikat UI ke satu layanan.
+- Sediakan runtime hemat biaya dengan batas resource, fallback, observability,
+  dan mode lokal/offline yang jelas.
+- Acceptance: memory dan provider diuji untuk isolasi, fallback, konsistensi,
+  biaya, serta perilaku ketika jaringan/provider tidak tersedia.
+
+MILESTONE 5 — SECURITY, TOOLS, DAN KONTROL PERANGKAT
+Pemetaan fase: Fase 26–27.
+- Terapkan permission boundary, sandbox, secret handling, audit trail,
+  Emergency Stop, tool registry, skill contracts, dan device pairing.
+- Kontrol perangkat hanya melalui tool yang terdaftar, diizinkan, dan
+  dibatasi ruang lingkupnya.
+- Pertahankan keamanan Android proporsional sesuai Bagian K.
+- Acceptance: pengujian unauthorized access, privilege escalation,
+  secret leakage, cancellation, sandbox boundary, dan audit berhasil.
+
+MILESTONE 6 — VOICE, EXPERIENCE, DAN PRODUCTION READINESS
+Pemetaan fase: Fase 28–30.
+- Tambahkan voice setelah alur percakapan dan provider siap.
+- Sempurnakan antarmuka mobile/web berdasarkan alur CEA/task/result nyata.
+- Terapkan proactive intelligence dengan preferensi, batas notifikasi,
+  kontrol pengguna, observability, reliability, backup/recovery, dan operasi.
+- Acceptance: uji end-to-end lintas platform, performa, aksesibilitas,
+  privasi, keamanan, pemulihan, dan kesiapan operasional terpenuhi.
+
+JALUR PRODUK ANDROID — LINTAS FASE, BUKAN JALUR UTAMA PENGGANTI
+----------------------------------------------------------------
+Android dikembangkan sebagai client yang mengikuti kapabilitas backend
+sesuai urutan milestone utama:
+A. Fondasi mobile: shell, navigasi ringkas, Room/local cache, offline state,
+   status koneksi, dan kompatibilitas perangkat rendah.
+B. CEA communication: chat menjadi area utama; pesan dapat menjadi tujuan/task
+   dengan status yang bersumber dari model task sebenarnya.
+C. Workspace: tampilkan task, hasil, riwayat, knowledge, dan artefak sesuai
+   API/service yang telah tersedia.
+D. Orchestrator pairing: koneksi ke komputer lokal/runtime yang diotorisasi;
+   Android mengirim permintaan dan menampilkan event/status, bukan menjalankan
+   runtime agen berat di HP.
+E. Agent/tool workflow: tampilkan spesialis dan tool hanya jika terdaftar,
+   tersedia, memiliki izin, dan dapat memberikan provenance hasil.
+F. Continuity: sinkronisasi opsional, memori, voice, dan notifikasi setelah
+   fase backend terkait siap.
+G. Release: signing, update in-place, migrasi data, performa, dan device
+   acceptance wajib lolos sebelum APK dinyatakan siap.
+
+ATURAN PRIORITAS PEKERJAAN
+--------------------------
+1. Pekerjaan fase aktif dan blocker jalur utama didahulukan.
+2. Berikutnya dependency yang menghalangi fase aktif atau milestone berikut.
+3. Integrasi Android dikerjakan ketika kontrak backend tersedia atau ketika
+   fondasi client memang menjadi prasyarat terukur.
+4. UI polish, animasi, katalog visual, dan fitur tambahan tidak boleh
+   menggeser pekerjaan core; masukkan ke backlog bila bukan blocker.
+5. ECEP berjalan lintas fase untuk meningkatkan kualitas engineering,
+   tetapi tidak menggantikan deliverable utama fase.
+6. Signing identity Android yang telah dikunci pada command.txt tetap wajib
+   dipertahankan untuk semua release/update.
+7. Jika fase aktif historis berbeda dengan status repository terkini,
+   verifikasi bukti terbaru; jangan mengubah status hanya dengan mengedit
+   dokumen roadmap.
+
+PENERIMAAN PRODUK ENCEP SECARA KESELURUHAN
+------------------------------------------
+ENCEP dinyatakan siap sebagai ekosistem terpadu hanya setelah:
+- Kapabilitas fase utama yang diklaim tersedia dan diterima dengan bukti.
+- CEA benar-benar mengorkestrasi task dan agen yang tersedia.
+- Android, backend, dan orchestrator terhubung melalui kontrak teruji.
+- Offline/local mode dan connected mode memiliki perilaku serta status jelas.
+- Permission, secret, pairing, tool execution, audit, dan Emergency Stop
+  memenuhi kontrol yang sesuai risiko.
+- Update APK terbukti kompatibel dengan package dan signing certificate sama.
+- Pengujian end-to-end, perangkat nyata, recovery, dan production readiness
+  selesai serta terdokumentasi.
+
+Bagian M menjadi panduan urutan pelaksanaan terpadu. Jika terdapat konflik
+dengan nama/urutan 31 fase Bagian A, Bagian A tetap kanonis; Bagian M hanya
+menjelaskan dependency, prioritas, dan hubungan delivery produk lintas fase.
+
