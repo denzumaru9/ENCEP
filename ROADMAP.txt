@@ -813,6 +813,29 @@ menjelaskan dependency, prioritas, dan hubungan delivery produk lintas fase.
 
 
 
+
+KEPUTUSAN ARSITEKTUR OTAK AI HYBRID ENCEP (2026-12-14)
+------------------------------------------------------
+- Arah arsitektur disetujui: AI cloud saat online dan kemampuan lokal yang
+  benar-benar tersedia saat offline. Encep tetap satu-satunya identitas
+  asisten; provider/model merupakan implementasi internal.
+- Spesifikasi dan batas implementasi dicatat pada
+  docs/architecture/HYBRID_AI_RUNTIME_DECISION.md.
+- Keputusan ini tidak mengubah fase aktif: Fase 0 tetap Repository
+  Stabilization & Audit. Pada Fase 0 pekerjaan dibatasi pada dokumentasi,
+  audit, dan pelabelan jujur kemampuan offline yang sudah ada.
+- Infrastruktur provider, gateway, adapter, routing, dan integrasi model
+  dipetakan ke Fase 24 — AI Provider Infrastructure. Evaluasi runtime
+  hemat biaya dan model lokal opsional dipetakan ke Fase 25 — Free &
+  Low-Cost Runtime. Memori/konteks terkait Fase 23; hardening terkait
+  Fase 26. Urutan dan acceptance gate 31 fase tidak berubah.
+- Tidak ada vendor/model, layanan berbayar, deployment, atau target performa
+  yang dipilih pada keputusan ini. API key tidak boleh ditanam dalam APK,
+  repository, atau log; akses cloud harus melalui boundary server tepercaya.
+- Status: keputusan arsitektur terdokumentasi; implementasi hybrid belum
+  dimulai dan belum divalidasi. Jangan menyebut ENCEP sudah memiliki
+  kecerdasan generatif cloud/offline sebelum integrasi dan pengujian terbukti.
+
 KETETAPAN DEFINITIF — PEMISAHAN ENCEP DAN PROGRAM ECEP (2026-12-14)
 ------------------------------------------------------------
 
