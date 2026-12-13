@@ -82,6 +82,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams statsP = new LinearLayout.LayoutParams(-1, -2);
         statsP.topMargin = dp(14);
         root.addView(stats, statsP);
+        root.addView(buildCeaPanel());
 
         root.addView(sectionTitle("WORKSPACE", "Daftar tugas"));
         root.addView(text("Simpan pekerjaan untuk dikerjakan nanti. Penyimpanan lokal tidak menjalankan AI atau pekerjaan jarak jauh.", 12, 0xFF656D76, false));
@@ -118,6 +119,47 @@ public class MainActivity extends Activity {
         footer.setPadding(0, dp(22), 0, 0);
         root.addView(footer);
         return scroll;
+    }
+
+    private View buildCeaPanel() {
+        LinearLayout section = card();
+        section.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.addView(text("CEA  /  CHIEF EXECUTIVE AGENT", 13, 0xFF39FF88, true));
+        section.addView(heading);
+        section.addView(text("Pusat orkestrasi ENCEP dan katalog 20 spesialis.", 11, 0xFF91A69A, false));
+        section.addView(text("STATUS: BELUM TERHUBUNG  ·  LOCAL INTERFACE ONLY", 9, 0xFFFFC857, true));
+        Button rosterToggle = button("Lihat 20 spesialis");
+        rosterToggle.setTextSize(11);
+        LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(-1, dp(40));
+        toggleParams.topMargin = dp(8);
+        section.addView(rosterToggle, toggleParams);
+        LinearLayout roster = new LinearLayout(this);
+        roster.setOrientation(LinearLayout.VERTICAL);
+        roster.setVisibility(View.GONE);
+        String[] specialists = {
+                "GitHub Repos Owner", "Backend Engineer", "Frontend Engineer", "App Developer",
+                "Product Manager", "UX Designer", "QA Tester", "Automation QA Tester",
+                "Load Tester", "SRE Engineer", "Infra Engineer", "DBA Engineer",
+                "Platform Engineer", "DevOps Engineer", "NOC Engineer", "Operations Engineer",
+                "Projects Manager", "Security Engineer", "Code Review Engineer", "Technical Architect"
+        };
+        for (String specialist : specialists) {
+            TextView role = text("•  " + specialist + "  /  CATALOG ONLY", 11, 0xFFD0DDD4, false);
+            role.setPadding(dp(4), dp(5), 0, dp(5));
+            roster.addView(role);
+        }
+        roster.addView(text("Daftar peran ini berasal dari katalog proyek. Agen belum aktif di HP dan belum menerima tugas.", 10, 0xFF718477, false));
+        section.addView(roster);
+        rosterToggle.setOnClickListener(v -> {
+            boolean show = roster.getVisibility() != View.VISIBLE;
+            roster.setVisibility(show ? View.VISIBLE : View.GONE);
+            rosterToggle.setText(show ? "Sembunyikan spesialis" : "Lihat 20 spesialis");
+        });
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.topMargin = dp(14);
+        return section;
     }
 
     private LinearLayout statCard(String label, String value, String detail, int accent) {
