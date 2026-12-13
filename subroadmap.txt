@@ -350,3 +350,35 @@ Tahap ECEP-S0 sampai ECEP-S7 adalah tahapan internal pembangunan fondasi
 ECEP Core, bukan keseluruhan masa hidup ECEP. Penyelesaian ECEP Core tidak
 mengakhiri program ECEP. Seluruh kemampuan tetap memerlukan bukti nyata,
 tes, review, dan acceptance yang sesuai.
+
+
+KETETAPAN DEFINITIF — ECEP ADALAH OTAK ENGINEERING ENCEP (2026-12-14)
+-----------------------------------------------------------------------
+Ketetapan ini mengoreksi uraian sebelumnya yang membatasi ECEP sebagai
+pengarah dan menempatkan coding agent eksternal sebagai pelaksana utama.
+
+- ENCEP adalah asisten/produk utama; ECEP adalah otak engineering internal
+  yang dimiliki ENCEP. ECEP bukan asisten percakapan atau produk kedua.
+- ECEP bertanggung jawab langsung menjalankan siklus engineering: membaca
+  repository dan kebijakan, merencanakan perubahan, menulis/mengedit kode,
+  debugging, memperbaiki bug, refactoring, menjalankan tes/build, memeriksa
+  hasil, dan memelihara kode ENCEP.
+- Model/provider, Git, shell, compiler, test runner, dan coding tools adalah
+  infrastruktur/tool yang digunakan ECEP. Tool tersebut bukan pengganti
+  identitas ECEP dan bukan pemilik tanggung jawab engineering.
+- ECEP Core/runtime harus menyediakan repository intelligence, engineering
+  planner, code generation/editor, repair loop, isolated execution/test
+  runner, evidence registry, dan permission/approval controller. Ini adalah
+  target arsitektur; jangan mengklaim sudah aktif sebelum implementasi dan
+  pengujian nyata tersedia.
+- ECEP boleh mengubah kode pada workspace/branch yang diizinkan. Merge,
+  release, deploy, perubahan produksi, tindakan eksternal berisiko, biaya,
+  signing/secret, dan perluasan scope tetap memerlukan persetujuan pemilik.
+- Semua pekerjaan wajib mengikuti ROADMAP.txt dan command.txt, bekerja
+  berdasarkan bukti, least privilege, isolasi eksekusi, dan verifikasi.
+- Fase aktif tetap Fase 0. Pada fase ini hanya kerjakan kontribusi ECEP yang
+  menjadi prasyarat nyata audit/stabilisasi; jangan menggeser acceptance gate.
+- ECEP bekerja lintas Fase 0–30 dan berlanjut setelah Fase 30 untuk operasi,
+  pemeliharaan, perbaikan, dan evolusi. ECEP bukan Fase 31.
+- Status runtime penulis/perbaiki kode saat ini: target arsitektur, belum
+  dinyatakan aktif/tervalidasi sampai bukti implementasi tersedia.

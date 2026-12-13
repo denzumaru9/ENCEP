@@ -1006,3 +1006,77 @@ ketetapan berikut tanpa mengubah 31 fase resmi ENCEP.
     engineering ECEP. ECEP Core bukan produk/assistant kedua dan bukan
     keseluruhan program ECEP. Tahapan ECEP-S0 sampai ECEP-S7 tetap
     submilestone internal, tunduk pada roadmap utama dan acceptance-nya.
+
+
+KETETAPAN DEFINITIF — ECEP SEBAGAI OTAK ENGINEERING ENCEP (2026-12-14)
+-----------------------------------------------------------------------
+Ketetapan ini merupakan koreksi atas redaksi terdahulu yang menyebut ECEP
+hanya sebagai program pengarah atau menempatkan AI coding tools/agen lain
+sebagai penulis kode utama. Jika terdapat pertentangan, ketetapan ini yang
+berlaku. Urutan dan acceptance gate 31 fase resmi tidak berubah.
+
+1. HUBUNGAN ENCEP DAN ECEP
+   - ENCEP adalah produk/asisten utama yang berinteraksi dengan pengguna.
+   - ECEP adalah otak engineering yang dimiliki dan digunakan ENCEP untuk
+     memahami, membangun, memperbaiki, menguji, memelihara, dan meningkatkan
+     kode serta sistem ENCEP.
+   - ECEP bukan asisten percakapan kedua atau produk terpisah. ECEP bekerja
+     sebagai kemampuan internal/mesin engineering di dalam ekosistem ENCEP.
+   - Dengan demikian, ungkapan "ENCEP memiliki otak bernama ECEP" adalah
+     definisi hubungan produk dan komponen kecerdasannya.
+
+2. TUGAS LANGSUNG ECEP
+   ECEP ditujukan menjadi pelaksana engineering, bukan hanya pemberi arahan.
+   Kapabilitas targetnya meliputi:
+   a. Membaca dan memahami repository, struktur, kode, dependensi, dan aturan.
+   b. Memeriksa ROADMAP.txt, subroadmap.txt, dan command.txt sebelum bekerja.
+   c. Menganalisis permintaan, menyusun rencana dan menentukan file terdampak.
+   d. Menulis, membuat, dan mengubah kode pada workspace/branch yang diizinkan.
+   e. Mendiagnosis bug, menemukan akar masalah, dan memperbaiki kode.
+   f. Melakukan refactoring dan optimasi dalam scope yang disetujui.
+   g. Menjalankan test, lint, typecheck, build, dan pemeriksaan keamanan.
+   h. Memeriksa hasil, memperbaiki kegagalan, serta mengulang verifikasi.
+   i. Menyimpan bukti, diff, hasil tes, commit, risiko, dan status pekerjaan.
+   j. Memelihara serta meningkatkan seluruh komponen ENCEP secara berkelanjutan.
+
+3. IMPLEMENTASI TEKNIS OTAK ECEP
+   ECEP harus diwujudkan sebagai sistem engineering yang memiliki model/
+   reasoning runtime, repository intelligence, planner, code generation dan
+   editing, debugging, execution/test runner, evidence registry, serta
+   permission dan approval controller. Komponen dapat memakai layanan model
+   cloud saat online dan kemampuan lokal yang benar-benar tersedia saat
+   offline, mengikuti keputusan arsitektur Hybrid AI ENCEP.
+   AI coding tool, model provider, compiler, shell, Git, atau runner adalah
+   tool/infrastruktur yang dapat dipakai ECEP; mereka bukan identitas atau
+   pemilik tugas engineering. ECEP mengarahkan dan menggunakan tool tersebut
+   untuk menghasilkan serta memverifikasi perubahan kode.
+
+4. OTORITAS DAN PENGAMAN
+   - ECEP boleh mengerjakan perubahan kode non-destruktif dalam workspace dan
+     scope yang diizinkan, tanpa meminta persetujuan untuk setiap baris kode.
+   - ECEP wajib berhenti dan meminta persetujuan pemilik proyek sebelum
+     merge, release, deploy, perubahan produksi, tindakan eksternal berisiko,
+     provisioning berbayar, perubahan signing/secret, atau perluasan scope.
+   - Eksekusi kode harus memiliki isolasi, least privilege, batas resource,
+     timeout, audit trail, cancellation, dan kontrol secret/network.
+   - ECEP tidak boleh menaikkan izin sendiri, menghapus bukti, menyembunyikan
+     kegagalan, atau menyatakan pekerjaan berhasil tanpa hasil verifikasi.
+   - Pemilik proyek tetap menjadi otoritas akhir atas arah produk, roadmap,
+     desain, acceptance, dan tindakan yang memerlukan persetujuan.
+
+5. STATUS KEMAMPUAN
+   Ketetapan ini menetapkan arah arsitektur dan peran ECEP, bukan klaim bahwa
+   seluruh otak engineering telah tersedia. Kapabilitas harus dibangun
+   bertahap dan statusnya dilaporkan berdasarkan kode, tes, CI pada exact
+   commit, bukti eksekusi, dan acceptance yang relevan. Saat ini ECEP sebagai
+   otak engineering masih merupakan target arsitektur; jangan mengklaim
+   autonomous code-writing runtime sudah aktif sebelum dibuktikan.
+
+6. POSISI PADA ROADMAP
+   ECEP tetap bekerja lintas Fase 0–30 dan berlanjut pada pemeliharaan setelah
+   Fase 30. Pada Fase 0, pekerjaan ECEP dibatasi pada audit, baseline,
+   dokumentasi, dan prasyarat nyata stabilisasi repository. Implementasi
+   runtime coding otonom penuh tidak boleh menggeser acceptance gate Fase 0.
+   Pembangunan kemampuan reasoning, provider, tool execution, keamanan,
+   memori, dan orkestrasi mengikuti fase serta dependency resmi yang relevan.
+   ECEP bukan Fase 31 dan tidak mengubah urutan roadmap.
