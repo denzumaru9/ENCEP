@@ -22,7 +22,7 @@ public class MainActivity extends Activity {
     private EncepDatabase database;
     private LinearLayout taskList, messageList;
     private EditText taskInput, messageInput;
-    private TextView taskCount, messageCount;
+    private TextView taskCount;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -109,9 +109,9 @@ public class MainActivity extends Activity {
         messageInput.setMinLines(1);
         messageInput.setMaxLines(3);
         root.addView(messageInput, fieldParams());
-        Button saveMessage = button("Kirim pesan  ➤");
-        root.addView(saveMessage, buttonParams());
-        saveMessage.setOnClickListener(v -> sendMessage());
+        Button sendMessage = button("Kirim pesan  ➤");
+        root.addView(sendMessage, buttonParams());
+        sendMessage.setOnClickListener(v -> sendMessage());
 
         TextView footer = text("ENCEP  /  OFFLINE-FIRST NODE", 9, 0xFF718477, true);
         footer.setGravity(Gravity.CENTER);
@@ -236,13 +236,13 @@ public class MainActivity extends Activity {
         taskInput.setEnabled(false);
         databaseExecutor.execute(() -> {
             database.localTaskDao().insert(task);
-            refreshOnUi();
+            refreshOnUi(true, false);
         });
     }
 
     private void sendMessage() {
         String value = messageInput.getText().toString().trim();
-        if (value.isEmpty()) { messageInput.setError("Tulis catatan terlebih dahulu"); return; }
+        if (value.isEmpty()) { messageInput.setError("Tulis pesan terlebih dahulu"); return; }
         LocalMessage message = new LocalMessage(UUID.randomUUID().toString(), LOCAL_CONVERSATION_ID, "USER", value, System.currentTimeMillis());
         messageInput.setEnabled(false);
         databaseExecutor.execute(() -> {
@@ -263,22 +263,22 @@ public class MainActivity extends Activity {
             }
             LocalMessage response = new LocalMessage(UUID.randomUUID().toString(), LOCAL_CONVERSATION_ID, "ASSISTANT", reply, System.currentTimeMillis());
             database.localMessageDao().insert(response);
-            refreshOnUi();
+            refreshOnUi(false, true);
         });
     }
 
     private void refreshContent() {
-        databaseExecutor.execute(this::refreshOnUi);
+        databaseExecutor.execute(() -> refreshOnUi(false, false));
     }
 
-    private void refreshOnUi() {
+    private void refreshOnUi(boolean clearTaskInput, boolean clearMessageInput) {
         List<LocalTask> tasks = database.localTaskDao().getAll();
         List<LocalMessage> messages = database.localMessageDao().getForConversation(LOCAL_CONVERSATION_ID);
         runOnUiThread(() -> {
             taskInput.setEnabled(true);
             messageInput.setEnabled(true);
-            taskInput.setText("");
-            messageInput.setText("");
+            if (clearTaskInput) taskInput.setText("");
+            if (clearMessageInput) messageInput.setText("");
             render(tasks, messages);
         });
     }
@@ -296,7 +296,7 @@ public class MainActivity extends Activity {
             taskList.addView(item, p);
         }
         messageList.removeAllViews();
-        if (messages.isEmpty()) messageList.addView(emptyCard("Belum ada catatan percakapan."));
+        if (messages.isEmpty()) messageList.addView(emptyCard("Belum ada percakapan."));
         for (LocalMessage message : messages) {
             LinearLayout item = card();
             boolean assistant = "ASSISTANT".equals(message.role);
