@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), dp(16), dp(18), dp(24));
-        root.setBackgroundColor(0xFF080D0B);
+        root.setBackgroundColor(0xFF000000);
         scroll.addView(root);
 
         LinearLayout header = new LinearLayout(this);
