@@ -476,3 +476,29 @@ ARAH UI ANDROID UNTUK MELANJUTKAN FASE 0
 - Setelah UI diubah, wajib jalankan workspace/Android CI dan lanjutkan
   pengujian perangkat nyata untuk instalasi/update, Room, percakapan, serta
   tugas lokal. Jangan menyatakan Fase 0 diterima hanya karena UI/CI berhasil.
+
+
+KETETAPAN WAJIB — DEFINISI DAN KELANGSUNGAN ECEP
+------------------------------------------------
+- Gunakan definisi definitif ECEP pada Bagian J ROADMAP.txt: ECEP adalah
+  Elite Engineering Program yang mengarahkan, merancang, membangun,
+  memelihara, mengevaluasi, memperbaiki, dan meningkatkan ENCEP.
+- ECEP bukan asisten/produk AI kedua, bukan otak kedua, dan bukan fase
+  tambahan. Encep adalah identitas asisten; ENCEP adalah produk/ekosistem;
+  ECEP adalah program engineering.
+- Bedakan program dari pelaksana: ECEP menetapkan scope, standar, rencana,
+  koordinasi, quality/security gates, dan evaluasi. Kode ditulis oleh AI
+  coding tools/agen yang benar-benar tersedia dan diotorisasi atau
+  kontributor yang ditunjuk. Jangan mengklaim agen/kemampuan coding mandiri
+  sudah tersedia tanpa bukti implementasi dan pengujian.
+- Roadmap governance tetap diperlukan setelah aplikasi dibangun. Selama
+  Fase 0–30, jaga pembangunan awal mengikuti roadmap resmi. Setelah Fase 30,
+  kelola backlog pemeliharaan, perbaikan, keamanan, kompatibilitas,
+  optimasi, modernisasi, dan peningkatan sebagai siklus evolusi ECEP.
+- Fase 30 menutup roadmap pembangunan awal, bukan mengakhiri ECEP. Siklus
+  pasca-Fase 30 tidak menambah fase resmi dan tidak mengubah urutan Fase 0–30.
+- ECEP-S0 sampai ECEP-S7 hanya submilestone pembangunan ECEP Core; bukan
+  keseluruhan ECEP dan bukan batas akhir program engineering.
+- Setiap pekerjaan ECEP harus tetap berbasis bukti, sesuai scope, least
+  privilege, dan acceptance. Persetujuan pemilik proyek tetap diperlukan
+  untuk tindakan berisiko, merge, release, deploy, dan perubahan produksi.

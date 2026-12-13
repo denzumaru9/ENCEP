@@ -930,3 +930,79 @@ UI ANDROID SEBAGAI PEKERJAAN AWAL UNTUK MELANJUTKAN FASE 0
   komunikasi, persistensi lokal, dan alur perangkat Fase 0. Ketetapan ini
   tidak mengubah nama, urutan, scope, dependency, atau acceptance gate
   resmi Fase 0; seluruh gate perangkat nyata dan audit tetap wajib.
+
+
+J. KETETAPAN DEFINITIF — DEFINISI DAN SIKLUS HIDUP ECEP (2026-12-14)
+-----------------------------------------------------------------------
+Ketetapan ini memperjelas dan menjadi acuan utama untuk menafsirkan seluruh
+uraian ECEP sebelumnya. Jika istilah atau uraian lama berbeda, gunakan
+ketetapan berikut tanpa mengubah 31 fase resmi ENCEP.
+
+1. NAMA DAN DEFINISI
+   ECEP adalah Elite Engineering Program: program engineering yang
+   mengarahkan, merancang, membangun, memelihara, mengevaluasi, memperbaiki,
+   dan meningkatkan seluruh sistem ENCEP secara berkelanjutan.
+2. KEDUDUKAN
+   ECEP bukan produk AI, bukan identitas asisten percakapan, bukan otak
+   kedua, bukan agen pengguna yang terpisah, dan bukan Fase 31. ECEP adalah
+   program/kerangka kerja engineering lintas seluruh Fase 0–30 serta
+   berlanjut setelah roadmap pembangunan awal selesai.
+3. HASIL YANG DIKERJAKAN
+   Objek engineering ECEP adalah produk dan ekosistem ENCEP: aplikasi,
+   backend, AI runtime, integrasi, data layer, infrastruktur, dokumentasi,
+   workflow, dan komponen pendukung yang benar-benar termasuk dalam scope.
+4. TANGGUNG JAWAB ECEP
+   a. Arsitektur dan standar engineering.
+   b. Perencanaan dan pengendalian pekerjaan sesuai roadmap serta prioritas.
+   c. Implementasi perubahan kode melalui pelaksana engineering yang
+      diotorisasi, termasuk AI coding tools/agen engineering bila tersedia.
+   d. Debugging, root-cause analysis, refactoring, dan optimasi.
+   e. Testing, validasi, quality assurance, dan security engineering.
+   f. Pemeliharaan kode, dependensi, kompatibilitas, dokumentasi, dan
+      infrastruktur.
+   g. Evaluasi, modernisasi, dan peningkatan kemampuan ENCEP.
+   h. Pencatatan bukti, keputusan, risiko, hasil, dan riwayat perubahan.
+5. SIAPA YANG MENULIS KODE
+   ECEP sebagai program menetapkan scope, standar, rencana, gate, dan
+   pengawasan engineering. Kode ditulis/diubah oleh pelaksana engineering:
+   AI coding tools/agen yang tersedia dan diotorisasi, atau kontributor
+   engineering yang ditunjuk. Pelaksana bekerja di bawah work item dan
+   batas izin ECEP. ECEP tidak boleh mengklaim memiliki agen atau runtime
+   penulis kode mandiri sebelum komponen itu benar-benar diimplementasikan
+   dan diuji. Pemilik proyek tetap menentukan arah dan memberikan approval
+   untuk keputusan/tindakan yang memerlukannya.
+6. ROADMAP GOVERNANCE
+   Fungsi roadmap governance tetap diperlukan setelah aplikasi dibangun.
+   Selama Fase 0–30, fungsi ini menjaga pembangunan awal sesuai urutan,
+   dependency, scope, dan acceptance gate. Setelah Fase 30, fungsi ini
+   beralih menjadi perencanaan backlog pemeliharaan, perbaikan, kompatibilitas,
+   keamanan, modernisasi, dan peningkatan. Perubahan pasca-Fase 30 tidak
+   membuat fase resmi baru dan tidak mengubah urutan Fase 0–30 secara
+   retroaktif; pekerjaan pasca-roadmap dicatat sebagai siklus pemeliharaan
+   dan evolusi ECEP dengan prioritas, bukti, dan persetujuan yang sesuai.
+7. DUA PERIODE SIKLUS HIDUP
+   PERIODE A — PEMBANGUNAN AWAL:
+   arsitektur, implementasi fitur, integrasi, pengujian, validasi, dan
+   penerimaan bertahap melalui 31 fase resmi.
+   PERIODE B — OPERASI, PEMELIHARAAN, DAN PENINGKATAN:
+   perbaikan bug, pembaruan dependensi, kompatibilitas, penguatan keamanan,
+   optimasi performa, pemantauan kualitas, modernisasi arsitektur, serta
+   pengembangan kemampuan baru berdasarkan kebutuhan dan persetujuan.
+   ECEP tetap aktif pada kedua periode; Fase 30 menutup roadmap pembangunan
+   awal, bukan mengakhiri tanggung jawab engineering ECEP.
+8. OTORITAS DAN PENGAMAN
+   Pemilik proyek adalah otoritas keputusan produk, desain, roadmap,
+   acceptance, dan persetujuan merge/release/deploy. CI, pengujian, audit,
+   dan pemeriksaan teknis tetap wajib. ECEP maupun pelaksana kode tidak
+   memperoleh izin otomatis untuk tindakan berisiko, perubahan produksi,
+   provisioning berbayar, atau self-modification di luar scope yang disetujui.
+9. BUKTI DAN STATUS
+   Definisi ini adalah ketetapan tata kelola, bukan bukti bahwa seluruh
+   kapabilitas ECEP telah dibangun. Setiap kemampuan harus dibedakan sebagai
+   direncanakan, diimplementasikan, diuji, divalidasi, atau diterima dengan
+   bukti yang terikat pada versi/commit yang tepat.
+10. HUBUNGAN DENGAN ECEP CORE
+    ECEP Core adalah fondasi perangkat lunak untuk mendukung praktik
+    engineering ECEP. ECEP Core bukan produk/assistant kedua dan bukan
+    keseluruhan program ECEP. Tahapan ECEP-S0 sampai ECEP-S7 tetap
+    submilestone internal, tunduk pada roadmap utama dan acceptance-nya.

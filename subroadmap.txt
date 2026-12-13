@@ -311,3 +311,42 @@ POSISI AWAL
   review acceptance, dan CI pada exact commit dokumen akhir masih terbuka.
 - ECEP-S1 belum boleh dimulai sampai acceptance ECEP-S0 diverifikasi.
 - Implementasi ECEP Core belum diklaim selesai.
+
+
+KETETAPAN DEFINITIF — ECEP SEPANJANG SIKLUS HIDUP ENCEP (2026-12-14)
+---------------------------------------------------------------------
+ECEP berarti Elite Engineering Program. ECEP adalah program engineering
+jangka panjang yang mengarahkan, merancang, membangun, memelihara,
+mengevaluasi, memperbaiki, dan meningkatkan ENCEP secara berkelanjutan.
+ECEP bukan asisten AI terpisah, bukan otak kedua, bukan produk lain, dan
+bukan fase tambahan.
+
+Pembagian kerja:
+- Pemilik proyek: menentukan arah dan memberi persetujuan keputusan penting,
+  acceptance, merge, release, dan deploy.
+- ECEP: menentukan standar, scope, rencana, dependency, quality/security
+  gates, koordinasi pelaksanaan, evaluasi, dan pencatatan bukti engineering.
+- Pelaksana engineering: AI coding tools/agen yang tersedia dan diotorisasi
+  atau kontributor yang ditunjuk; merekalah yang menghasilkan patch/kode
+  sesuai work item dan batas izin. Jangan mengklaim pelaksana otonom tersedia
+  sebelum implementasi dan pengujiannya terbukti.
+- CI/testing: menjalankan pemeriksaan teknis dan menghasilkan bukti; tidak
+  menggantikan keputusan penerimaan pemilik proyek.
+- ENCEP: produk/ekosistem yang menjadi objek pembangunan dan pemeliharaan.
+
+Dua periode tanggung jawab:
+A. Pembangunan awal: arsitektur, penulisan kode, integrasi, pengujian,
+   validasi, dan penerimaan bertahap mengikuti Fase 0–30.
+B. Operasi dan evolusi: setelah Fase 30, ECEP tetap aktif untuk pemeliharaan,
+   bug fixing, dependency/security updates, kompatibilitas, optimasi,
+   modernisasi, evaluasi, dan peningkatan kemampuan.
+
+Roadmap governance tidak berhenti setelah aplikasi dibangun. Sampai Fase 30,
+fungsi ini menjaga jalur pembangunan resmi. Sesudahnya, fungsi ini mengelola
+backlog pemeliharaan/evolusi secara terukur. Siklus pasca-Fase 30 bukan fase
+baru dan tidak mengubah urutan 31 fase resmi.
+
+Tahap ECEP-S0 sampai ECEP-S7 adalah tahapan internal pembangunan fondasi
+ECEP Core, bukan keseluruhan masa hidup ECEP. Penyelesaian ECEP Core tidak
+mengakhiri program ECEP. Seluruh kemampuan tetap memerlukan bukti nyata,
+tes, review, dan acceptance yang sesuai.
