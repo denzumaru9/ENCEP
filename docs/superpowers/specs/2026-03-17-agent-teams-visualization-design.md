@@ -1,4 +1,4 @@
-# AIComp: Agent Teams Visualization Architecture
+# ENCEP: Agent Teams Visualization Architecture
 
 **Date:** 2026-03-17
 **Status:** Draft
@@ -6,7 +6,7 @@
 
 ## Overview
 
-Migrate AIComp from a custom orchestration architecture (CEA Manager, delegation markers, manual agent spawning) to using Claude Code's native **Agent Teams** feature. The orchestrator becomes a thin **observation and relay layer** — Claude Code handles all agent coordination natively, and we visualize everything in the existing virtual office UI.
+Migrate ENCEP from a custom orchestration architecture (CEA Manager, delegation markers, manual agent spawning) to using Claude Code's native **Agent Teams** feature. The orchestrator becomes a thin **observation and relay layer** — Claude Code handles all agent coordination natively, and we visualize everything in the existing virtual office UI.
 
 ## Core Principle
 
@@ -85,7 +85,7 @@ All 21 specialist agents are defined programmatically using the SDK's `AgentDefi
 const agents: Record<string, AgentDefinition> = {
   'frontend-engineer': {
     description: 'Frontend specialist — React, CSS, UI components, responsive design',
-    prompt: `You are the Frontend Engineer at AIComp.
+    prompt: `You are the Frontend Engineer at ENCEP.
       ${fullPersona}           // background, communication style, principles
       ${responsibilities}      // core responsibilities
       ${capabilities}          // languages, frameworks, tools
@@ -163,7 +163,7 @@ Shell commands that POST JSON to `http://localhost:4000/hooks/event`:
 
 ### Hook Configuration
 
-A forwarding script at `~/.claude/hooks/notify-aicomp.sh`:
+A forwarding script at `~/.claude/hooks/notify-encep.sh`:
 
 ```bash
 #!/bin/bash
@@ -176,11 +176,11 @@ Claude Code settings (`~/.claude/settings.json`):
 ```json
 {
   "hooks": {
-    "SubagentStart": [{ "type": "command", "command": "~/.claude/hooks/notify-aicomp.sh" }],
-    "SubagentStop": [{ "type": "command", "command": "~/.claude/hooks/notify-aicomp.sh" }],
-    "TeammateIdle": [{ "type": "command", "command": "~/.claude/hooks/notify-aicomp.sh" }],
-    "TaskCompleted": [{ "type": "command", "command": "~/.claude/hooks/notify-aicomp.sh" }],
-    "PostToolUse": [{ "type": "command", "command": "~/.claude/hooks/notify-aicomp.sh" }]
+    "SubagentStart": [{ "type": "command", "command": "~/.claude/hooks/notify-encep.sh" }],
+    "SubagentStop": [{ "type": "command", "command": "~/.claude/hooks/notify-encep.sh" }],
+    "TeammateIdle": [{ "type": "command", "command": "~/.claude/hooks/notify-encep.sh" }],
+    "TaskCompleted": [{ "type": "command", "command": "~/.claude/hooks/notify-encep.sh" }],
+    "PostToolUse": [{ "type": "command", "command": "~/.claude/hooks/notify-encep.sh" }]
   }
 }
 ```
@@ -558,10 +558,10 @@ async function main() {
   // Seed agent metadata (for UI display — no status management)
   await seedAgentMetadata(db);
 
-  httpServer.listen(config.AICOMP_ORCHESTRATOR_PORT);
+  httpServer.listen(config.ENCEP_ORCHESTRATOR_PORT);
   fileWatcher.start();
 
-  console.log('[AIComp] Session Gateway ready');
+  console.log('[ENCEP] Session Gateway ready');
   // No CEA to start — Claude Code handles orchestration on first message
 }
 ```
@@ -640,7 +640,7 @@ The `cea` config ID in `AGENT_ROLES` is repurposed as the **Team Lead** avatar:
 
 ### Session Lifecycle
 
-- **Max concurrent sessions**: Configurable via `AICOMP_MAX_SESSIONS` (default: 5). Each session is a Claude Code process consuming API credits.
+- **Max concurrent sessions**: Configurable via `ENCEP_MAX_SESSIONS` (default: 5). Each session is a Claude Code process consuming API credits.
 - **Idle timeout**: Sessions idle for 30 minutes are hibernated (process stopped, session ID preserved for resume).
 - **Cleanup**: Sessions stopped for > 7 days are archived in DB. Claude Code's own session files in `~/.claude/projects/` are not managed by us.
 - **Backend restart**: Rediscover sessions via `listSessions()` SDK call and reconcile with DB. Sessions are resumed on next user message, not eagerly.
@@ -694,7 +694,7 @@ New event interfaces are added in `packages/shared/src/types/events.ts` for sess
 3. **Adapter**: Rewrite `adapter.ts` interface and `claude-adapter.ts` implementation to the simplified session-based API.
 4. **Backend services**: Remove `cea-manager.ts`, simplify `agent-manager.ts` into `session-gateway.ts`, add `hook-receiver.ts`, `file-watcher.ts`, `agent-definition-builder.ts`.
 5. **Frontend**: Add `BabyAgentState` to store, add session switcher component, add baby avatar component, update communication lines, update socket event handlers.
-6. **Hooks**: Set up `~/.claude/hooks/notify-aicomp.sh` and configure in `~/.claude/settings.json`.
+6. **Hooks**: Set up `~/.claude/hooks/notify-encep.sh` and configure in `~/.claude/settings.json`.
 
 ### Mock Mode
 
