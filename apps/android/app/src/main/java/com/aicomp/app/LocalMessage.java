@@ -1,4 +1,4 @@
-package com.aicomp.app;
+package com.encep.app;
 
 import androidx.annotation.NonNull;
 import androidx.room.Entity;
