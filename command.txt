@@ -1,10 +1,10 @@
-DAFTAR COMMAND RESMI AICOMP
+DAFTAR COMMAND RESMI ENCEP
 ============================
 
 Command  Fungsi
 -------  ---------------------------------------------------------------
-S / s    Menampilkan status terkini AIComp, terutama status CI saat ini.
-P / p    Melanjutkan pekerjaan AIComp secara otonom dengan fokus jalur kritis.
+S / s    Menampilkan status terkini ENCEP, terutama status CI saat ini.
+P / p    Melanjutkan pekerjaan ENCEP secara otonom dengan fokus jalur kritis.
 F / f    Menampilkan Grafik roadmap resmi 31 fase (Fase 0–30) beserta status.
 G / g    Menampilkan laporan progres terperinci fase aktif.
 
@@ -22,7 +22,7 @@ KETENTUAN UMUM
 
 PERINTAH S / s — STATUS CI SAAT INI
 -----------------------------------
-Tampilkan status CI AIComp yang paling baru dan sudah diverifikasi.
+Tampilkan status CI ENCEP yang paling baru dan sudah diverifikasi.
 Sertakan setidaknya:
 1. Branch, PR terkait, commit/head SHA yang sedang diperiksa.
 2. Status keseluruhan CI pada SHA tersebut: success, failure, pending,
@@ -70,7 +70,7 @@ Ketentuan pelaksanaan:
 
 PERINTAH F / f — GRAFIK ROADMAP RESMI
 -------------------------------------
-Tampilkan Grafik roadmap resmi AIComp, tepat 31 fase (Fase 0 sampai Fase 30),
+Tampilkan Grafik roadmap resmi ENCEP, tepat 31 fase (Fase 0 sampai Fase 30),
 dengan nama dan urutan tetap berikut:
 
 Fase 0  — Repository Stabilization & Audit
@@ -166,7 +166,7 @@ PEMISAHAN COMMAND CHATGPT DAN OTORISASI ENCEP
 ---------------------------------------------
 1. Command S/s, P/p, F/f, dan G/g dalam dokumen ini adalah instruksi
    operasional untuk ChatGPT yang membantu pengguna mengelola dan
-   mengembangkan repository AIComp melalui percakapan.
+   mengembangkan repository ENCEP melalui percakapan.
 2. Command-command tersebut bukan command internal Encep, bukan protokol
    runtime Encep, dan tidak boleh otomatis ditafsirkan sebagai instruksi
    atau pemberian kewenangan kepada Encep.
@@ -175,7 +175,7 @@ PEMISAHAN COMMAND CHATGPT DAN OTORISASI ENCEP
    Definisi command tersebut tidak mengubah identitas, kebijakan, maupun
    batas otorisasi internal Encep.
 4. Secara khusus, P/p mengarahkan ChatGPT untuk melanjutkan pekerjaan
-   AIComp sesuai ketentuan bagian PERINTAH P / p. P/p tidak memberikan
+   ENCEP sesuai ketentuan bagian PERINTAH P / p. P/p tidak memberikan
    izin kepada Encep untuk mengubah, memperbaiki, menulis ulang, atau
    melakukan refactor terhadap kode sumber dirinya sendiri.
 5. Self-modification Encep diatur secara terpisah oleh Bagian J
@@ -194,7 +194,7 @@ PEMISAHAN COMMAND CHATGPT DAN OTORISASI ENCEP
 
 CATATAN OPERASIONAL
 -------------------
-- File ini menjadi acuan command S, P, F, dan G dalam pengerjaan AIComp.
+- File ini menjadi acuan command S, P, F, dan G dalam pengerjaan ENCEP.
 - Status harus diperiksa dari sumber terbaru yang relevan.
 - Hasil lama hanya boleh digunakan jika masih valid untuk commit/kondisi
   yang sama; verifikasi ulang bila head atau kondisi berubah.
