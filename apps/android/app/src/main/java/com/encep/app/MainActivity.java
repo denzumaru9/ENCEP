@@ -382,35 +382,68 @@ public class MainActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(assistant ? Gravity.START : Gravity.END);
 
-            LinearLayout item;
-            if (assistant) {
-                // Balasan Encep tampil langsung di latar percakapan, tanpa textbox/card.
-                item = new LinearLayout(this);
-                item.setOrientation(LinearLayout.VERTICAL);
-                item.setPadding(dp(2), dp(5), dp(18), dp(9));
-            } else {
-                // Pesan pengguna tetap memakai bubble dan ditempatkan di kanan.
-                item = card();
-                item.setPadding(dp(13), dp(10), dp(13), dp(10));
-            }
+            // WhatsApp-inspired conversation bubbles: assistant left/dark,
+            // user right/green. The message body contains only the value.
+            LinearLayout bubble = new LinearLayout(this);
+            bubble.setOrientation(LinearLayout.VERTICAL);
+            bubble.setPadding(dp(13), dp(9), dp(11), dp(6));
+            bubble.setBackground(bubbleBg(
+                    assistant ? 0xFF202C33 : 0xFF075E46,
+                    assistant
+            ));
 
-            if (assistant) {
-                item.addView(text("ENCEP", 9, 0xFF39FF88, true));
-            }
-            // Pesan pengguna hanya menampilkan isi pesan; tanpa label nama di dalam bubble.
-            TextView body = text(message.content, 13, 0xFFD7E4DA, false);
-            body.setGravity(assistant ? Gravity.START : Gravity.END);
-            item.addView(body);
+            TextView body = text(message.content, 14, 0xFFEAF2EE, false);
+            body.setGravity(Gravity.START);
+            body.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.76f));
+            bubble.addView(body);
 
-            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
-                    assistant ? -1 : -2, -2);
-            itemParams.width = assistant ? -1 : (int) (getResources().getDisplayMetrics().widthPixels * 0.82f);
-            row.addView(item, itemParams);
+            LinearLayout meta = new LinearLayout(this);
+            meta.setOrientation(LinearLayout.HORIZONTAL);
+            meta.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+            TextView time = text(
+                    new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                            .format(new java.util.Date(message.createdAt)),
+                    10,
+                    assistant ? 0xFF9AA8AE : 0xFFB6D6CA,
+                    false
+            );
+            meta.addView(time);
+            if (!assistant) {
+                TextView checks = text("  ✓✓", 10, 0xFF53BDEB, true);
+                meta.addView(checks);
+            }
+            LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(-2, -2);
+            metaParams.topMargin = dp(2);
+            bubble.addView(meta, metaParams);
+
+            LinearLayout.LayoutParams bubbleParams = new LinearLayout.LayoutParams(-2, -2);
+            bubbleParams.width = -2;
+            bubbleParams.leftMargin = assistant ? 0 : dp(42);
+            bubbleParams.rightMargin = assistant ? dp(42) : 0;
+            row.addView(bubble, bubbleParams);
 
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
             rowParams.bottomMargin = dp(7);
             messageList.addView(row, rowParams);
         }
+    }
+
+    private GradientDrawable bubbleBg(int color, boolean incoming) {
+        GradientDrawable d = new GradientDrawable();
+        float large = dp(18);
+        float small = dp(5);
+        // Slightly tighter upper corner gives each side a subtle chat tail cue.
+        if (incoming) {
+            d.setCornerRadii(new float[] {
+                    small, small, large, large, large, large, large, large
+            });
+        } else {
+            d.setCornerRadii(new float[] {
+                    large, large, small, small, large, large, large, large
+            });
+        }
+        d.setColor(color);
+        return d;
     }
 
     private View emptyCard(String message) {
