@@ -394,9 +394,10 @@ public class MainActivity extends Activity {
                 item.setPadding(dp(13), dp(10), dp(13), dp(10));
             }
 
-            TextView author = text(assistant ? "ENCEP  /  BALASAN LOKAL" : "ANDA",
-                    9, assistant ? 0xFF39FF88 : 0xFF56A8FF, true);
-            item.addView(author);
+            if (assistant) {
+                item.addView(text("ENCEP", 9, 0xFF39FF88, true));
+            }
+            // Pesan pengguna hanya menampilkan isi pesan; tanpa label nama di dalam bubble.
             TextView body = text(message.content, 13, 0xFFD7E4DA, false);
             body.setGravity(assistant ? Gravity.START : Gravity.END);
             item.addView(body);
