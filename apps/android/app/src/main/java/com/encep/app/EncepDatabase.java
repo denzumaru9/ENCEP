@@ -11,7 +11,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 @Database(
         entities = {LocalTask.class, LocalMessage.class},
-        version = 2,
+        version = 3,
         exportSchema = false
 )
 public abstract class EncepDatabase extends RoomDatabase {
@@ -35,6 +35,13 @@ public abstract class EncepDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE local_messages ADD COLUMN attachmentUri TEXT");
+        }
+    };
+
     public abstract LocalTaskDao localTaskDao();
 
     public abstract LocalMessageDao localMessageDao();
@@ -47,7 +54,7 @@ public abstract class EncepDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             EncepDatabase.class,
                             "encep-local.db"
-                    ).addMigrations(MIGRATION_1_2).build();
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build();
                 }
             }
         }

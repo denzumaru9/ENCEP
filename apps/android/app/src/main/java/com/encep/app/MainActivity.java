@@ -1,6 +1,8 @@
 package com.encep.app;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -8,6 +10,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.graphics.drawable.GradientDrawable;
@@ -25,7 +28,9 @@ public class MainActivity extends Activity {
     private LinearLayout taskList, messageList;
     private EditText taskInput, messageInput;
     private TextView taskCount;
-    private LinearLayout historyList;
+    private LinearLayout historyList, attachmentPreview;
+    private TextView attachmentLabel;
+    private Uri pendingImageUri;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -138,15 +143,32 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams listP = new LinearLayout.LayoutParams(-1, -2);
         listP.topMargin = dp(12);
         root.addView(messageList, listP);
+        attachmentPreview = new LinearLayout(this);
+        attachmentPreview.setOrientation(LinearLayout.HORIZONTAL);
+        attachmentPreview.setVisibility(View.GONE);
+        attachmentLabel = text("", 11, 0xFF91A69A, false);
+        attachmentPreview.addView(attachmentLabel, new LinearLayout.LayoutParams(0, -2, 1));
+        Button removeAttachment = button("✕");
+        removeAttachment.setOnClickListener(v -> clearPendingImage());
+        attachmentPreview.addView(removeAttachment, new LinearLayout.LayoutParams(dp(44), dp(38)));
+        root.addView(attachmentPreview);
+
+        LinearLayout composer = new LinearLayout(this);
+        composer.setOrientation(LinearLayout.HORIZONTAL);
+        composer.setGravity(Gravity.BOTTOM);
+        Button attachImage = button("＋");
+        attachImage.setContentDescription("Lampirkan gambar");
+        composer.addView(attachImage, new LinearLayout.LayoutParams(dp(48), dp(50)));
+        attachImage.setOnClickListener(v -> chooseImage());
         messageInput = input("Ketik pesan untuk ENCEP...");
-        messageInput.setMinLines(2);
+        messageInput.setMinLines(1);
         messageInput.setMaxLines(5);
-        LinearLayout.LayoutParams inputP = fieldParams();
-        inputP.topMargin = dp(12);
-        root.addView(messageInput, inputP);
-        Button sendMessage = button("Kirim pesan  ➤");
-        LinearLayout.LayoutParams sendP = buttonParams();
-        sendP.height = dp(50);
+        LinearLayout.LayoutParams inputP = new LinearLayout.LayoutParams(0, -2, 1);
+        inputP.leftMargin = dp(7);
+        composer.addView(messageInput, inputP);
+        root.addView(composer);
+        Button sendMessage = button("➤");
+        LinearLayout.LayoutParams sendP = new LinearLayout.LayoutParams(dp(56), dp(50));
         sendP.topMargin = dp(9);
         root.addView(sendMessage, sendP);
         sendMessage.setOnClickListener(v -> sendMessage());
@@ -299,7 +321,12 @@ public class MainActivity extends Activity {
             database.localMessageDao().insert(message);
             String reply;
             String normalized = value.trim();
-            if (normalized.toLowerCase(java.util.Locale.ROOT).startsWith("buat tugas:")) {
+            if (attachment != null && normalized.isEmpty()) {
+                reply = "Gambar berhasil disimpan pada percakapan. Analisis isi gambar belum tersedia pada mode offline.";
+            } else if (attachment != null) {
+                reply = "Gambar dan pesan disimpan. Analisis isi gambar belum tersedia pada mode offline. " +
+                        LocalConversationEngine.respond(value, database.localTaskDao().getAll().size());
+            } else if (normalized.toLowerCase(java.util.Locale.ROOT).startsWith("buat tugas:")) {
                 String title = normalized.substring("buat tugas:".length()).trim();
                 if (title.isEmpty()) {
                     reply = "Tulis judul tugas setelah perintah. Contoh: buat tugas: belajar Java.";
@@ -314,6 +341,7 @@ public class MainActivity extends Activity {
             LocalMessage response = new LocalMessage(UUID.randomUUID().toString(), currentConversationId, "ASSISTANT", reply, System.currentTimeMillis());
             database.localMessageDao().insert(response);
             refreshOnUi(false, true);
+            runOnUiThread(() -> clearPendingImage());
         });
     }
 
@@ -343,6 +371,33 @@ public class MainActivity extends Activity {
             render(tasks, messages);
             renderHistory(ids, titles, activeId);
         });
+    }
+
+    private void chooseImage() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        startActivityForResult(intent, 4102);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 4102 && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            try {
+                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                pendingImageUri = uri;
+                attachmentLabel.setText("Gambar terlampir");
+                attachmentPreview.setVisibility(View.VISIBLE);
+            } catch (SecurityException ex) {
+                android.widget.Toast.makeText(this, "Akses gambar tidak dapat disimpan.", android.widget.Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private void clearPendingImage() {
+        pendingImageUri = null;
+        if (attachmentPreview != null) attachmentPreview.setVisibility(View.GONE);
     }
 
     private void renderHistory(List<String> ids, List<String> titles, String activeId) {
@@ -411,6 +466,20 @@ public class MainActivity extends Activity {
             body.setGravity(Gravity.START);
             body.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.78f));
             content.addView(body);
+            if (message.attachmentUri != null && !message.attachmentUri.isEmpty()) {
+                try {
+                    ImageView image = new ImageView(this);
+                    image.setImageURI(Uri.parse(message.attachmentUri));
+                    image.setAdjustViewBounds(true);
+                    image.setMaxWidth(dp(230));
+                    image.setMaxHeight(dp(230));
+                    LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(dp(230), dp(180));
+                    imageParams.topMargin = dp(5);
+                    content.addView(image, imageParams);
+                } catch (RuntimeException ignored) {
+                    content.addView(text("Lampiran gambar tidak dapat dibuka.", 11, 0xFFFFC857, false));
+                }
+            }
 
             LinearLayout meta = new LinearLayout(this);
             meta.setOrientation(LinearLayout.HORIZONTAL);
