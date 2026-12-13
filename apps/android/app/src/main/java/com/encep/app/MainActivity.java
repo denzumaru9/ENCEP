@@ -428,22 +428,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    private GradientDrawable bubbleBg(int color, boolean incoming) {
-        GradientDrawable d = new GradientDrawable();
-        float large = dp(18);
-        float small = dp(5);
-        // Slightly tighter upper corner gives each side a subtle chat tail cue.
-        if (incoming) {
-            d.setCornerRadii(new float[] {
-                    small, small, large, large, large, large, large, large
-            });
-        } else {
-            d.setCornerRadii(new float[] {
-                    large, large, small, small, large, large, large, large
-            });
-        }
-        d.setColor(color);
-        return d;
+    private android.graphics.drawable.Drawable bubbleBg(int color, boolean incoming) {
+        // True WhatsApp-style corner tail: incoming on the upper-left,
+        // outgoing on the upper-right. Colors and message alignment stay distinct.
+        return new ChatBubbleDrawable(color, incoming, dp(11), dp(18));
     }
 
     private View emptyCard(String message) {
