@@ -267,6 +267,13 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void updateTaskStatus(String taskId, String status) {
+        databaseExecutor.execute(() -> {
+            database.localTaskDao().updateStatus(taskId, status, System.currentTimeMillis());
+            refreshOnUi(false, false);
+        });
+    }
+
     private void refreshContent() {
         databaseExecutor.execute(() -> refreshOnUi(false, false));
     }
@@ -290,7 +297,22 @@ public class MainActivity extends Activity {
         for (LocalTask task : tasks) {
             LinearLayout item = card();
             item.addView(text(task.title, 14, 0xFFE6F2EA, true));
-            item.addView(text("PENDING  ·  NOT EXECUTED", 9, 0xFFFFC857, true));
+            boolean completed = "COMPLETED_LOCAL".equals(task.status);
+            item.addView(text(
+                    completed ? "SELESAI LOKAL  ·  NOT EXECUTED" : "MENUNGGU  ·  NOT EXECUTED",
+                    9,
+                    completed ? 0xFF39FF88 : 0xFFFFC857,
+                    true
+            ));
+            Button statusButton = button(completed ? "Kembalikan ke daftar aktif" : "Tandai selesai");
+            statusButton.setTextSize(11);
+            statusButton.setOnClickListener(v -> updateTaskStatus(
+                    task.id,
+                    completed ? "PENDING_LOCAL" : "COMPLETED_LOCAL"
+            ));
+            LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, dp(42));
+            statusParams.topMargin = dp(7);
+            item.addView(statusButton, statusParams);
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
             p.bottomMargin = dp(7);
             taskList.addView(item, p);
