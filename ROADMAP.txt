@@ -54,7 +54,8 @@ FASE AKTIF: FASE 0 — REPOSITORY STABILIZATION & AUDIT
 -----------------------------------------------------
 Branch kerja: mobile/offline-first-android-core.
 PR aktif: PR #1, "refactor(rebrand): standardize repository identity as ENCEP",
-Draft/open, belum di-merge. Exact head SHA yang diperiksa: 1583edd295ada7a8416e5924361c702db6c99bb6.
+Draft/open, belum di-merge. Commit kode yang divalidasi penuh: 1583edd295ada7a8416e5924361c702db6c99bb6.
+HEAD branch terbaru saat pembaruan dokumen: 0b1b7c7b59c6d98825dba714ea74e18ef676a197; commit setelah SHA validasi tersebut hanya memperbarui ROADMAP, baseline ECEP, README, dan laporan rebrand, tanpa mengubah kode aplikasi/workspace. CI untuk HEAD dokumentasi terbaru sedang berjalan dan tetap harus diperiksa ulang.
 Pemeriksaan metadata PR mengonfirmasi base branch main dan PR masih terbuka.
 Tidak ada merge atau deploy yang dilakukan dalam pekerjaan ini.
 
