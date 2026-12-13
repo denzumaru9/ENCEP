@@ -1,4 +1,4 @@
-# AIComp Voice Command Mode — Design Spec
+# ENCEP Voice Command Mode — Design Spec
 
 ## Goal
 
@@ -310,7 +310,7 @@ Defined in `apps/web/src/lib/voice-utils.ts`. Takes the first two sentences or 2
 
 - Voice-based agent targeting ("Backend Engineer, build an API")
 - Per-agent distinct voices (assigning different ElevenLabs voices to each agent)
-- Wake word detection ("Hey AIComp")
+- Wake word detection ("Hey ENCEP")
 - Push-to-talk alternative mode
 - Production API key proxy
 - Whisper fallback for non-Deepgram scenarios
