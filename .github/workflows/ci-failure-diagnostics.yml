@@ -1,0 +1,77 @@
+name: CI Failure Diagnostics
+
+on:
+  workflow_run:
+    workflows: ["AIComp CI"]
+    types: [completed]
+
+permissions:
+  actions: read
+
+concurrency:
+  group: ci-failure-diagnostics-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  summarize:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Publish bounded failure summary
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const response = await github.rest.actions.listJobsForWorkflowRun({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: run.id,
+              per_page: 100,
+            });
+
+            const failedJobs = response.data.jobs.filter((job) =>
+              job.conclusion === "failure"
+            );
+
+            core.summary
+              .addHeading("AIComp CI failure report")
+              .addRaw(`Workflow: ${run.name}\n\n`)
+              .addRaw(`Branch: ${run.head_branch}\n\n`)
+              .addRaw(`Commit: ${run.head_sha}\n\n`)
+              .addLink("Open failed workflow run", run.html_url)
+              .addRaw("\n\n");
+
+            if (failedJobs.length === 0) {
+              core.summary.addRaw(
+                "The workflow failed, but no job with a failure conclusion was returned. Inspect the run link above."
+              );
+            } else {
+              for (const job of failedJobs) {
+                core.summary.addHeading(job.name, 3);
+                core.summary.addRaw(`Job conclusion: ${job.conclusion}\n\n`);
+                const failedSteps = (job.steps || []).filter(
+                  (step) => step.conclusion === "failure"
+                );
+
+                if (failedSteps.length === 0) {
+                  core.summary.addRaw(
+                    "No individual failed step was identified in the job metadata.\n\n"
+                  );
+                } else {
+                  core.summary.addTable([
+                    [{ data: "Failed step", header: true }, { data: "Number", header: true }],
+                    ...failedSteps.map((step) => [
+                      step.name,
+                      String(step.number),
+                    ]),
+                  ]);
+                  core.summary.addRaw("\n");
+                }
+              }
+            }
+
+            core.summary.addRaw(
+              "This report uses GitHub workflow metadata only. It does not read or expose raw logs, secrets, artifacts, or source files, and it does not modify code or rerun workflows."
+            );
+            await core.summary.write();
