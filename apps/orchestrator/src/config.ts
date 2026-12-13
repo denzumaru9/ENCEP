@@ -46,6 +46,20 @@ const envSchema = z.object({
 export type Config = z.infer<typeof envSchema>;
 
 export function loadConfig(): Config {
+  // ENCEP is the current public namespace; retain AICOMP aliases for existing deployments.
+  const aliases: Record<string, string> = {
+    ENCEP_ADAPTER: 'AICOMP_ADAPTER',
+    ENCEP_MAX_CONCURRENT_AGENTS: 'AICOMP_MAX_CONCURRENT_AGENTS',
+    ENCEP_TOKEN_BUDGET_DAILY: 'AICOMP_TOKEN_BUDGET_DAILY',
+    ENCEP_ORCHESTRATOR_PORT: 'AICOMP_ORCHESTRATOR_PORT',
+    ENCEP_HOOK_SECRET: 'AICOMP_HOOK_SECRET',
+    ENCEP_ACCESS_TOKEN: 'AICOMP_ACCESS_TOKEN',
+  };
+  for (const [currentName, legacyName] of Object.entries(aliases)) {
+    if (process.env[legacyName] === undefined && process.env[currentName] !== undefined) {
+      process.env[legacyName] = process.env[currentName];
+    }
+  }
   const result = envSchema.safeParse(process.env);
   if (!result.success) {
     console.error('Invalid environment variables:', result.error.format());
