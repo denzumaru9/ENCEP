@@ -1,10 +1,10 @@
-# AIComp ZIP Audit, Repair & Rebrand Report
+# ENCEP ZIP Audit, Repair & Rebrand Report
 
-Audit basis: the uploaded `aicomp-main.zip` snapshot. This report describes that snapshot and the edits made to the repaired copy; it does not claim that the user's live Codespace has been modified.
+Audit basis: the uploaded `encep-main.zip` snapshot. This report describes that snapshot and the edits made to the repaired copy; it does not claim that the user's live Codespace has been modified.
 
 ## Project target used for this audit
 
-V1 must run with `AICOMP_ADAPTER=mock`, without paid AI API calls or a Claude Code login. The Mock implementation must clearly label simulated activity and must not pretend it created files or executed real tools. The Claude adapter remains a later, optional integration.
+V1 must run with `ENCEP_ADAPTER=mock`, without paid AI API calls or a Claude Code login. The Mock implementation must clearly label simulated activity and must not pretend it created files or executed real tools. The Claude adapter remains a later, optional integration.
 
 ## Repairs made
 
@@ -41,7 +41,7 @@ V1 must run with `AICOMP_ADAPTER=mock`, without paid AI API calls or a Claude Co
 
 ### Workspace and project hygiene
 
-- Added a real build output for `@aicomp/shared` and changed package exports to `dist` artifacts.
+- Added a real build output for `@encep/shared` and changed package exports to `dist` artifacts.
 - Made the Turbo dev pipeline build shared packages before starting the apps.
 - Replaced the unconfigured `next lint` command with the repository's configured TypeScript validation command.
 - Removed the stray editor swap file and the npm lockfile from the pnpm workspace.
@@ -72,7 +72,7 @@ These items were not honestly verifiable or are still incomplete in this ZIP:
 
 1. Full `pnpm install`, monorepo typecheck, Next production build, Prisma validation/migrations, and Vitest were not run here because pnpm and the project dependency tree were not available in this audit runtime; the real dependency installation/build was therefore not attempted. Run them in Codespaces after installing dependencies.
 2. The lockfile records `@anthropic-ai/claude-agent-sdk@0.2.76` with a Zod 4 peer requirement while the orchestrator currently declares Zod 3. Mock mode avoids loading the Claude adapter, but this must be resolved and the pnpm lockfile regenerated before enabling Claude mode.
-3. The Claude CLI adapter was not tested against a real Claude CLI process. Keep `AICOMP_ADAPTER=mock` for V1.
+3. The Claude CLI adapter was not tested against a real Claude CLI process. Keep `ENCEP_ADAPTER=mock` for V1.
 4. The Smart Mock Engine simulates orchestration and reports; it does not create or edit project files, execute shell commands, browse the web, or perform real QA.
 5. Session metadata is persisted in PostgreSQL, but full chat transcript persistence/restoration is not yet implemented. The browser store keeps messages per session only during the client lifetime; Redis event replay is limited to recent events.
 6. `HookReceiver` collaboration/reporting state is global rather than isolated per Claude session. That needs a session-scoped state model before concurrent real Claude sessions are considered reliable.
@@ -99,22 +99,22 @@ pnpm db:generate
 pnpm db:migrate
 pnpm typecheck
 pnpm build
-pnpm --filter @aicomp/orchestrator test
+pnpm --filter @encep/orchestrator test
 pnpm dev
 ```
 
 Check `http://localhost:4000/health` (or the forwarded port URL) and confirm the response reports `adapter: "mock"`.
 
 
-## AIComp Rebrand
+## ENCEP Rebrand
 
-- Product name: **AIComp**
+- Product name: **ENCEP**
 - Tagline: **AI Company Operating System**
-- Renamed root workspace and npm package scope to `@aicomp/*`.
-- Renamed environment variable namespace from `RIGELHQ_*` to `AICOMP_*` and browser token to `NEXT_PUBLIC_AICOMP_ACCESS_TOKEN`.
+- Renamed root workspace and npm package scope to `@encep/*`.
+- Renamed environment variable namespace from `RIGELHQ_*` to `ENCEP_*` and browser token to `NEXT_PUBLIC_ENCEP_ACCESS_TOKEN`.
 - Updated UI metadata, header label, logs, prompts, Redis key prefixes, hook script/configuration, README, plans, and specifications.
 - Renamed the Claude hook forwarding script to `.claude/hooks/send-to-aicomp.sh`.
-- Retained the existing visual theme palette values; their internal CSS token namespace was renamed to `aicomp-*` without changing colors.
+- Retained the existing visual theme palette values; their internal CSS token namespace was renamed to `encep-*` without changing colors.
 - No live Codespace, Git remote, or external deployment settings were changed by editing this ZIP.
 
 - Kept the existing local PostgreSQL role/database identifiers as a compatibility detail for existing Docker volumes; this is not user-facing product branding.
