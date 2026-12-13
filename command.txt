@@ -221,3 +221,26 @@ KEBIJAKAN KEAMANAN ANDROID YANG PROPORSIONAL
 - Setiap pengurangan kontrol harus proporsional, memiliki alasan dan analisis
   risiko, serta diuji. Detail kebijakan dan kriteria penerimaan ada di
   Bagian K ROADMAP.txt.
+
+
+PENYELARASAN TUJUAN APK ANDROID DENGAN AICOMP/ENCEP
+--------------------------------------------------
+- APK ENCEP adalah antarmuka Android untuk ekosistem AICOMP yang telah
+  direbranding menjadi ENCEP, bukan produk catatan/chat sederhana yang
+  berdiri sendiri.
+- Sasaran akhirnya adalah client mobile untuk CEA, 21 peran agen (CEA dan
+  20 spesialis), workspace, task orchestration, knowledge, tools, dan hasil
+  kerja sesuai fase yang benar-benar tersedia.
+- HP menjadi client ringan; orchestrator/agent runtime dan komputasi berat
+  berjalan di komputer lokal atau runtime terotorisasi.
+- Tahap APK wajib mengikuti sasaran Android-A sampai Android-F pada Bagian L
+  ROADMAP.txt. Jangan mengubah nama atau urutan 31 fase resmi.
+- Mode offline tetap menyediakan penyimpanan dan fungsi lokal, tetapi
+  responder rule-based dan SmartMock wajib diberi label sesuai kemampuan;
+  jangan menyebutnya AI generatif atau eksekusi agen nyata.
+- Penerimaan APK mencakup alur CEA/task/status, integrasi orchestrator,
+  batas otorisasi tool, sinkronisasi opsional, performa perangkat rendah,
+  signing/update, serta pengujian perangkat nyata sesuai tahap.
+- Catat implementasi, validasi, dan penerimaan secara terpisah. Build APK
+  yang sukses saja tidak menyatakan sasaran produk AICOMP/ENCEP telah tercapai.
+
