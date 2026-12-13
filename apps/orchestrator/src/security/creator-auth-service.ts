@@ -26,6 +26,8 @@ const DEFAULT_PERMISSIONS = [
   ['security', 'manage'],
   ['creator_context', 'read'],
   ['creator_context', 'manage'],
+  ['integration', 'read'],
+  ['integration', 'manage'],
 ] as const;
 
 export interface SafeCreator {
@@ -429,7 +431,7 @@ export class CreatorAuthService {
   async updatePermission(creatorId: string, resource: string, action: string, granted: boolean): Promise<void> {
     const allowed = new Set([
       'assistant:chat', 'session:create', 'session:read', 'session:write', 'session:stop', 'security:manage',
-      'creator_context:read', 'creator_context:manage',
+      'creator_context:read', 'creator_context:manage', 'integration:read', 'integration:manage',
     ]);
     const key = `${resource}:${action}`;
     if (!allowed.has(key)) throw new AuthError('Unknown permission', 400);

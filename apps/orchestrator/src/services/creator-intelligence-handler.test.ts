@@ -15,8 +15,8 @@ describe('creator intelligence HTTP boundary', () => {
     server = undefined;
   });
 
-  async function start(auth: CreatorAuthService, service: CreatorIntelligenceService, knowledge?: any) {
-    const handler = createCreatorIntelligenceHandler({} as PrismaClient, auth, service, knowledge);
+  async function start(auth: CreatorAuthService, service: CreatorIntelligenceService, knowledge?: any, providerConnections?: any) {
+    const handler = createCreatorIntelligenceHandler({} as PrismaClient, auth, service, knowledge, providerConnections);
     server = createServer((req, res) => {
       void handler(req, res).then((handled) => {
         if (!handled) { res.writeHead(404); res.end(); }
@@ -223,6 +223,131 @@ describe('creator intelligence HTTP boundary', () => {
     });
     expect(response.status).toBe(400);
     expect(knowledge.createTextRecord).not.toHaveBeenCalled();
+  });
+
+
+  it('exposes provider connection listing with the dedicated integration read permission', async () => {
+    const auth = {
+      authenticate: vi.fn().mockResolvedValue({ creatorId: 'creator-authenticated', sessionId: 'session-1' }),
+      requirePermission: vi.fn().mockResolvedValue(undefined),
+    } as unknown as CreatorAuthService;
+    const providerConnections = { list: vi.fn().mockResolvedValue([{ id: 'connection-a' }]) };
+    const base = await start(auth, {} as CreatorIntelligenceService, undefined, providerConnections);
+    const response = await fetch(`${base}/creator/integrations/connections`, {
+      headers: { Authorization: 'Bearer test-token' },
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ connections: [{ id: 'connection-a' }] });
+    expect(auth.requirePermission).toHaveBeenCalledTimes(1);
+    expect(auth.requirePermission).toHaveBeenCalledWith('creator-authenticated', 'integration', 'read');
+    expect(providerConnections.list).toHaveBeenCalledWith('creator-authenticated');
+  });
+
+  it('creates provider connection metadata only for the authenticated Creator', async () => {
+    const auth = {
+      authenticate: vi.fn().mockResolvedValue({ creatorId: 'creator-authenticated', sessionId: 'session-1' }),
+      requirePermission: vi.fn().mockResolvedValue(undefined),
+    } as unknown as CreatorAuthService;
+    const providerConnections = {
+      create: vi.fn().mockResolvedValue({ id: 'connection-a', status: 'PENDING' }),
+    };
+    const base = await start(auth, {} as CreatorIntelligenceService, undefined, providerConnections);
+    const response = await fetch(`${base}/creator/integrations/connections`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ providerId: 'github', accountLabel: 'Main', grantedScopes: [] }),
+    });
+    expect(response.status).toBe(201);
+    expect(providerConnections.create).toHaveBeenCalledWith('creator-authenticated', {
+      providerId: 'github', accountLabel: 'Main', grantedScopes: [],
+    });
+    expect(auth.requirePermission).toHaveBeenCalledTimes(1);
+    expect(auth.requirePermission).toHaveBeenCalledWith('creator-authenticated', 'integration', 'manage');
+  });
+
+  it('rejects provider connection mutations without integration permission', async () => {
+    const auth = {
+      authenticate: vi.fn().mockResolvedValue({ creatorId: 'creator-a', sessionId: 'session-1' }),
+      requirePermission: vi.fn().mockRejectedValue(new AuthError('Forbidden', 403)),
+    } as unknown as CreatorAuthService;
+    const providerConnections = { create: vi.fn() };
+    const base = await start(auth, {} as CreatorIntelligenceService, undefined, providerConnections);
+    const response = await fetch(`${base}/creator/integrations/connections`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ providerId: 'github', accountLabel: 'Main', grantedScopes: [] }),
+    });
+    expect(response.status).toBe(403);
+    expect(providerConnections.create).not.toHaveBeenCalled();
+    expect(auth.requirePermission).toHaveBeenCalledTimes(1);
+    expect(auth.requirePermission).toHaveBeenCalledWith('creator-a', 'integration', 'manage');
+  });
+
+  it('allows only pause/expiry lifecycle transitions through the public integration route', async () => {
+    const auth = {
+      authenticate: vi.fn().mockResolvedValue({ creatorId: 'creator-a', sessionId: 'session-1' }),
+      requirePermission: vi.fn().mockResolvedValue(undefined),
+    } as unknown as CreatorAuthService;
+    const providerConnections = { transition: vi.fn().mockResolvedValue({ id: 'connection-a', status: 'PAUSED' }) };
+    const base = await start(auth, {} as CreatorIntelligenceService, undefined, providerConnections);
+    const response = await fetch(`${base}/creator/integrations/connections/connection-a`, {
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'paused' }),
+    });
+    expect(response.status).toBe(200);
+    expect(providerConnections.transition).toHaveBeenCalledWith('creator-a', 'connection-a', 'paused');
+    expect(auth.requirePermission).toHaveBeenCalledTimes(1);
+    expect(auth.requirePermission).toHaveBeenCalledWith('creator-a', 'integration', 'manage');
+  });
+
+
+  it('revokes a provider connection through DELETE with integration manage permission', async () => {
+    const auth = {
+      authenticate: vi.fn().mockResolvedValue({ creatorId: 'creator-a', sessionId: 'session-1' }),
+      requirePermission: vi.fn().mockResolvedValue(undefined),
+    } as unknown as CreatorAuthService;
+    const providerConnections = { revoke: vi.fn().mockResolvedValue({ id: 'connection-a', status: 'REVOKED' }) };
+    const base = await start(auth, {} as CreatorIntelligenceService, undefined, providerConnections);
+    const response = await fetch(`${base}/creator/integrations/connections/connection-a`, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer test-token' },
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ connection: { id: 'connection-a', status: 'REVOKED' } });
+    expect(providerConnections.revoke).toHaveBeenCalledWith('creator-a', 'connection-a');
+    expect(auth.requirePermission).toHaveBeenCalledTimes(1);
+    expect(auth.requirePermission).toHaveBeenCalledWith('creator-a', 'integration', 'manage');
+  });
+
+  it('rejects unsupported or extra provider lifecycle fields before calling the service', async () => {
+    const auth = {
+      authenticate: vi.fn().mockResolvedValue({ creatorId: 'creator-a', sessionId: 'session-1' }),
+      requirePermission: vi.fn().mockResolvedValue(undefined),
+    } as unknown as CreatorAuthService;
+    const providerConnections = { transition: vi.fn() };
+    const base = await start(auth, {} as CreatorIntelligenceService, undefined, providerConnections);
+    const unverifiedConnected = await fetch(`${base}/creator/integrations/connections/connection-a`, {
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'connected' }),
+    });
+    expect(unverifiedConnected.status).toBe(400);
+
+    const unsupported = await fetch(`${base}/creator/integrations/connections/connection-a`, {
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'revoked' }),
+    });
+    expect(unsupported.status).toBe(400);
+
+    const extraField = await fetch(`${base}/creator/integrations/connections/connection-a`, {
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'paused', providerId: 'attacker-controlled' }),
+    });
+    expect(extraField.status).toBe(400);
+    expect(providerConnections.transition).not.toHaveBeenCalled();
   });
 
 });

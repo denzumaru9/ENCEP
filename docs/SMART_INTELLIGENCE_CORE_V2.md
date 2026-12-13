@@ -1,9 +1,9 @@
 # Smart Intelligence Core v2 — Technical Specification
 
-**Status:** Proposed architecture / Phase 2 design baseline  
-**Target branch:** `phase-2/smart-intelligence-core-v2-spec`  
-**Compatibility baseline:** SmartMock Engine v1 on `audit/repair-ready-to-run`  
-**Scope:** Design contract only. This document does not claim that reasoning, memory, model inference, or real tool execution is implemented.
+**Status:** Deterministic orchestration and evaluation baseline implemented; no generative model inference, durable memory, or real tool execution is claimed.  
+**Roadmap position:** Phase 2 of 31 (Phase 0–30).  
+**Canonical acceptance record:** `docs/PHASE_2_SMART_INTELLIGENCE_CORE_V2.md`  
+**Scope:** Technical architecture, design contract, and implementation boundary.
 
 ## 1. Purpose and non-goals
 

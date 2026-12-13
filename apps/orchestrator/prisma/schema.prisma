@@ -32,6 +32,8 @@ model Creator {
   constraints    CreatorConstraint[]
   preferences    CreatorPreference[]
   memories       CreatorMemory[]
+  providerConnections ProviderConnection[]
+  invocationApprovals ProviderInvocationApproval[]
   knowledgeSources KnowledgeSource[]
   knowledgeRecords KnowledgeRecord[]
   knowledgeChunks KnowledgeChunk[]
@@ -526,4 +528,52 @@ model KnowledgeIngestionJob {
   @@unique([id, creatorId])
   @@unique([creatorId, idempotencyKey])
   @@index([creatorId, status, createdAt])
+}
+
+
+enum ProviderConnectionStatus {
+  PENDING
+  CONNECTED
+  PAUSED
+  REVOKED
+  EXPIRED
+}
+
+model ProviderConnection {
+  id          String                   @id @default(cuid())
+  creatorId   String
+  creator     Creator                  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  providerId  String
+  accountLabel String
+  grantedScopes String[]               @default([])
+  status      ProviderConnectionStatus @default(PENDING)
+  connectedAt DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+  approvals   ProviderInvocationApproval[]
+
+  @@unique([id, creatorId])
+  @@unique([creatorId, providerId, accountLabel])
+  @@index([creatorId, providerId, status, updatedAt])
+  @@index([creatorId, status, updatedAt])
+}
+
+
+model ProviderInvocationApproval {
+  id           String             @id @default(cuid())
+  creatorId    String
+  creator      Creator            @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  connectionId String
+  connection   ProviderConnection @relation(fields: [connectionId, creatorId], references: [id, creatorId], onDelete: Cascade)
+  capabilityId String
+  requestHash  String
+  tokenHash    String             @unique
+  expiresAt    DateTime
+  consumedAt   DateTime?
+  createdAt    DateTime           @default(now())
+
+  @@unique([id, creatorId])
+  @@index([creatorId, capabilityId, expiresAt])
+  @@index([connectionId, creatorId, consumedAt, expiresAt])
 }
