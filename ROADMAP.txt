@@ -382,3 +382,77 @@ penetapan kebijakan.
 
 AKHIR DOKUMEN
 --------------
+
+
+K. KEBIJAKAN KEAMANAN ANDROID PROPORSIONAL (2026-12-14)
+------------------------------------------------------
+TUJUAN
+------
+Keamanan aplikasi Android ENCEP harus proporsional terhadap risiko dan
+kebutuhan fitur. Prioritaskan pengalaman yang sederhana, responsif, offline-
+first, dan minim hambatan. Jangan menerapkan autentikasi atau izin tambahan
+yang tidak mempunyai alasan teknis dan manfaat keamanan yang jelas.
+
+PRINSIP PENERAPAN
+-----------------
+1. Aplikasi dapat dibuka dan fitur lokal dasar digunakan tanpa login,
+   PIN, biometrik, atau autentikasi berulang.
+2. Percakapan offline, pencatatan pesan, dan pengelolaan tugas lokal tidak
+   boleh bergantung pada server, koneksi internet, atau autentikasi cloud.
+3. Terapkan izin Android seminimal mungkin. Minta izin kamera, mikrofon,
+   kontak, lokasi, notifikasi, atau akses file hanya ketika fitur terkait
+   benar-benar digunakan dan memerlukannya.
+4. Sinkronisasi cloud dan koneksi ke komputer/perangkat lain bersifat
+   opsional. Pengguna harus dapat memakai kemampuan lokal tanpa mengaktifkan
+   layanan tersebut.
+5. Hindari dialog konfirmasi berulang untuk tindakan lokal biasa yang mudah
+   dibatalkan, seperti membuat, mengedit, atau menyelesaikan tugas.
+6. Tetap minta konfirmasi yang jelas untuk penghapusan permanen atau tindakan
+   yang berdampak besar dan sulit dibatalkan.
+7. Eksekusi perintah sistem, akses lintas aplikasi, kontrol perangkat,
+   perubahan konfigurasi sensitif, dan operasi jarak jauh harus dibatasi
+   sesuai izin serta meminta persetujuan saat risikonya bermakna.
+8. Simpan data lokal dengan perlindungan Android yang wajar; jangan mencatat
+   token, kata sandi, atau rahasia ke log. Jangan menambah enkripsi atau
+   mekanisme berat tanpa kebutuhan dan evaluasi dampak performa yang jelas.
+9. Jangan meminta atau mempertahankan izin berbahaya hanya demi
+   mempermudah pengembangan. Fitur yang belum memerlukan akses jaringan
+   harus tetap dapat berjalan tanpa INTERNET permission.
+10. Sediakan pengaturan keamanan tambahan secara bertahap bila fitur
+    sinkronisasi, pairing perangkat, atau akses jarak jauh diperkenalkan.
+
+TINGKAT KONTROL BERDASARKAN RISIKO
+---------------------------------
+- Rendah: buka aplikasi, percakapan lokal, melihat/membuat/mengedit tugas.
+  Akses langsung tanpa autentikasi tambahan atau konfirmasi berulang.
+- Sedang: sinkronisasi, pairing perangkat, impor/ekspor, dan berbagi data.
+  Jelaskan data yang dipertukarkan dan minta persetujuan yang relevan.
+- Tinggi: penghapusan permanen, eksekusi perintah sistem, kontrol perangkat,
+  perubahan keamanan, atau tindakan jarak jauh yang berdampak besar.
+  Terapkan otorisasi eksplisit, konfirmasi yang sesuai, pembatasan cakupan,
+  dan audit untuk tindakan yang relevan.
+
+BATASAN
+--------
+Kebijakan proporsional bukan berarti menonaktifkan perlindungan inti.
+Jangan menghapus validasi input, isolasi proses, perlindungan secret,
+pemeriksaan izin, atau kontrol terhadap tindakan berisiko. Jangan memberi
+aplikasi akses root atau akses perangkat luas sebagai jalan pintas.
+Setiap pengurangan kontrol keamanan harus disertai alasan, analisis risiko,
+dan pengujian regresi yang sesuai.
+
+KRITERIA PENERIMAAN
+-------------------
+- Manifest hanya meminta permission yang dibutuhkan fitur aktif.
+- Fitur lokal dasar dapat digunakan saat offline tanpa login.
+- Tidak ada autentikasi berulang untuk tindakan lokal berisiko rendah.
+- Tindakan destruktif dan berisiko tinggi tetap memiliki kontrol yang sesuai.
+- Tidak ada secret pada log atau konfigurasi yang dikirim ke repository.
+- Pengujian memeriksa alur offline, permission, pembatalan tindakan, dan
+  perilaku saat otorisasi tidak tersedia.
+- Status implementasi harus dibuktikan melalui kode, tes, dan verifikasi
+  perangkat; pencatatan kebijakan saja bukan bukti implementasi selesai.
+
+Kebijakan ini berlaku untuk pekerjaan Android lintas fase. Fase 26 tetap
+bertanggung jawab atas hardening keamanan sesuai risiko; kebijakan ini
+mengatur agar hardening tidak berubah menjadi hambatan yang tidak perlu.
