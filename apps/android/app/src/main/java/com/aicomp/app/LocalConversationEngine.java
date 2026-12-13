@@ -1,0 +1,53 @@
+package com.aicomp.app;
+
+import java.util.Locale;
+
+/**
+ * Lightweight offline conversation handler.
+ *
+ * This is an intent/rule-based starter, not a generative AI model.
+ * It deliberately makes no network requests and runs locally on-device.
+ */
+public final class LocalConversationEngine {
+    private LocalConversationEngine() {}
+
+    public static String respond(String input, int taskCount) {
+        String message = input == null ? "" : input.trim().toLowerCase(Locale.ROOT);
+        if (message.isEmpty()) {
+            return "Pesanmu masih kosong. Coba tulis pertanyaan atau perintah.";
+        }
+
+        if (containsAny(message, "halo", "hai", "hello", "selamat pagi", "selamat siang", "selamat sore", "selamat malam")) {
+            return "Halo! Saya ENCEP. Saya siap membantu lewat fitur lokal yang tersedia di perangkat ini. Ada yang ingin kamu lakukan?";
+        }
+        if (containsAny(message, "siapa kamu", "namamu", "nama kamu", "apa itu encep")) {
+            return "Saya ENCEP, asisten lokal di perangkatmu. Saat ini saya memakai aturan percakapan dasar dan belum menggunakan model AI generatif.";
+        }
+        if (containsAny(message, "bantuan", "help", "fitur", "bisa apa", "apa yang bisa")) {
+            return "Untuk saat ini saya bisa: menyapa dan menjawab pertanyaan dasar, menjelaskan status aplikasi, menghitung jumlah tugas tersimpan, serta menyimpan tugas.\n\nUntuk menyimpan tugas, ketik: buat tugas: judul tugas\nUntuk melihat jumlah tugas, ketik: daftar tugas\n\nKemampuan ini berjalan offline dan masih tahap awal.";
+        }
+        if (containsAny(message, "daftar tugas", "jumlah tugas", "tugas saya", "tugas tersimpan", "berapa tugas")) {
+            return taskCount == 0
+                    ? "Belum ada tugas yang tersimpan. Kamu bisa menambahkan tugas dengan mengetik: buat tugas: judul tugas"
+                    : "Ada " + taskCount + " tugas yang tersimpan di perangkat. Tugas tersebut masih berstatus lokal dan belum dijalankan.";
+        }
+        if (containsAny(message, "offline", "internet", "koneksi", "server")) {
+            return "ENCEP saat ini dirancang offline-first. Percakapan dan tugas dasar diproses serta disimpan di perangkat. Fitur AI generatif dan sinkronisasi belum diaktifkan.";
+        }
+        if (containsAny(message, "terima kasih", "makasih", "thanks")) {
+            return "Sama-sama! Kalau ada perintah yang belum saya pahami, coba tulis dengan lebih spesifik.";
+        }
+        if (containsAny(message, "apa kabar", "bagaimana kabarmu")) {
+            return "Sistem lokal berjalan. Saya siap menerima pesan berikutnya.";
+        }
+
+        return "Saya menerima pesanmu, tetapi kemampuan memahami bahasa saya masih terbatas. Coba ketik 'bantuan' untuk melihat perintah yang sudah didukung. Saya belum memakai AI generatif, jadi saya tidak akan berpura-pura memahami hal yang belum didukung.";
+    }
+
+    private static boolean containsAny(String text, String... terms) {
+        for (String term : terms) {
+            if (text.contains(term)) return true;
+        }
+        return false;
+    }
+}
