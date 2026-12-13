@@ -1,7 +1,7 @@
 #!/bin/bash
 # Forward Claude Code hook events to ENCEP. Hook delivery must never block Claude.
 INPUT=$(cat)
-HOOK_SECRET="${ENCEP_HOOK_SECRET:-${AICOMP_HOOK_SECRET:-}}"
+HOOK_SECRET="${ENCEP_HOOK_SECRET:-}"
 if [ -z "$HOOK_SECRET" ]; then
   exit 0
 fi
