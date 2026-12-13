@@ -61,7 +61,7 @@ export function CommandCenter() {
       {/* Main area: office floor + sidebar */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Office floor — fills remaining space, scrollable */}
-        <div className="flex-1 min-h-0 overflow-auto bg-aicomp-bg">
+        <div className="flex-1 min-h-0 overflow-auto bg-encep-bg">
           <OfficeFloor />
         </div>
 
@@ -74,13 +74,13 @@ export function CommandCenter() {
       {/* Resize handle */}
       <div
         onMouseDown={handleMouseDown}
-        className="h-1.5 flex-shrink-0 bg-aicomp-border hover:bg-aicomp-blue/40 cursor-row-resize transition-colors duration-150 group relative"
+        className="h-1.5 flex-shrink-0 bg-encep-border hover:bg-encep-blue/40 cursor-row-resize transition-colors duration-150 group relative"
         title="Drag to resize chat"
       >
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-          <span className="w-4 h-0.5 rounded-full bg-aicomp-blue/60" />
-          <span className="w-4 h-0.5 rounded-full bg-aicomp-blue/60" />
-          <span className="w-4 h-0.5 rounded-full bg-aicomp-blue/60" />
+          <span className="w-4 h-0.5 rounded-full bg-encep-blue/60" />
+          <span className="w-4 h-0.5 rounded-full bg-encep-blue/60" />
+          <span className="w-4 h-0.5 rounded-full bg-encep-blue/60" />
         </div>
       </div>
 
