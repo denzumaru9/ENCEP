@@ -1,17 +1,17 @@
-# AIComp Rebrand Report
+# ENCEP Identity Migration Report
 
-**Product:** AIComp  
+**Product:** ENCEP  
 **Tagline:** AI Company Operating System
 
 ## Scope
 
-The source snapshot was rebranded from the previous RigelHQ/Claude Office naming to AIComp. The Mock-first V1 architecture and its behavior were intentionally retained.
+The source snapshot was rebranded from the previous RigelHQ/Claude Office naming to ENCEP. The Mock-first V1 architecture and its behavior were intentionally retained.
 
 ## Updated
 
 - Root workspace name: `aicomp`
 - Workspace packages: `@aicomp/shared`, `@aicomp/web`, `@aicomp/orchestrator`
-- Environment namespace: `AICOMP_*` and `NEXT_PUBLIC_AICOMP_*`
+- Environment namespace: `ENCEP_*` and `NEXT_PUBLIC_ENCEP_*`
 - Web title, description, top bar, backend logs and agent prompts
 - Redis channel/stream prefixes and Claude hook script path
 - Documentation, historical plans/specs, lockfile and root folder
