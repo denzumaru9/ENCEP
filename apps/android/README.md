@@ -4,7 +4,7 @@ This is the first native Android implementation slice for the offline-first mobi
 
 ## Current capability
 
-- Native Android screen adapted to the AIComp command-center visual language, with a compact mobile-first dashboard, local status, task workspace, and conversation notes.
+- Native Android screen adapted to the ENCEP command-center visual language, with a compact mobile-first dashboard, local status, task workspace, and conversation notes.
 - Uses the supplied portrait image as the ENCEP launcher icon.
 - Opens without a network connection; the app manifest does not request internet access.
 - Stores task records and user-authored local messages in Room/SQLite.
