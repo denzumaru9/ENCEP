@@ -398,3 +398,45 @@ ATURAN OPERASIONAL — ECEP LINTAS 31 FASE DAN IDENTITAS ENCEP
 - Ketetapan ini harus dibaca bersama definisi dan tata kelola ECEP pada
   ROADMAP.txt. Jika ada konflik arah atau urutan, ROADMAP.txt tetap menjadi
   sumber utama dan 31 fase resmi tidak berubah.
+
+
+ATURAN WAJIB — PEMERIKSAAN SUBROADMAP ECEP
+------------------------------------------
+- subroadmap.txt adalah dokumen turunan khusus untuk tahapan teknis
+  pembangunan ECEP Core. Dokumen ini wajib dibaca bersama ROADMAP.txt
+  dan command.txt; bukan pengganti salah satunya.
+- Sebelum menjalankan setiap command S/s, P/p, F/f, atau G/g, periksa
+  subroadmap.txt versi terbaru pada branch dan commit yang sedang dikerjakan,
+  selain tetap wajib membaca ROADMAP.txt terbaru.
+- Urutan pemeriksaan wajib:
+  (1) identifikasi branch dan exact HEAD commit;
+  (2) baca ROADMAP.txt sebagai sumber arah utama dan validasi fase aktif;
+  (3) baca subroadmap.txt untuk status tahap ECEP, dependency, scope,
+      dan acceptance criteria;
+  (4) baca command.txt untuk aturan pelaksanaan;
+  (5) periksa CI, kode, tes, PR, dan bukti lain yang relevan.
+- Jika subroadmap.txt tidak tersedia, tidak dapat dibaca, atau bertentangan
+  dengan ROADMAP.txt, jangan menebak atau melanjutkan pekerjaan ECEP yang
+  terdampak. Lakukan audit baca-saja dan laporkan blocker.
+- Jika subroadmap.txt bertentangan dengan ROADMAP.txt, ROADMAP.txt selalu
+  menang. Hentikan pekerjaan yang terdampak dan usulkan penyelarasan
+  subroadmap.txt; jangan mengubah fase resmi atau acceptance gate utama.
+- Saat menjalankan S/s, laporkan tahap ECEP aktif, statusnya, bukti,
+  dependency, dan acceptance criteria yang masih terbuka.
+- Saat menjalankan P/p, pilih tahap ECEP hanya jika pekerjaannya mendukung
+  fase aktif, acceptance gate, dependency, atau prasyarat yang secara jelas
+  dibenarkan ROADMAP.txt. Periksa tahap aktif dan acceptance criteria
+  subroadmap.txt sebelum memilih pekerjaan. Jangan melompati dependency
+  atau memperluas scope.
+- Saat menjalankan F/f, tampilkan 31 fase resmi persis sesuai ROADMAP.txt.
+  Laporkan status subroadmap ECEP secara terpisah; ECEP-S0 sampai ECEP-S7
+  bukan fase tambahan dan tidak boleh dimasukkan sebagai fase 31–38.
+- Saat menjalankan G/g, sertakan kontribusi ECEP yang relevan dan tahap
+  subroadmap terkait, dengan status implementasi, validasi, dan penerimaan
+  dipisahkan serta didukung bukti.
+- Setiap perubahan pada subroadmap.txt harus ditinjau terhadap ROADMAP.txt.
+  Perubahan pada subroadmap tidak boleh mengubah tujuan, prioritas, fase,
+  dependency, atau acceptance gate roadmap utama.
+- Klaim tahap ECEP selesai wajib menyertakan bukti implementasi, pengujian,
+  exact commit SHA, review, dan acceptance criteria tahap tersebut. Dokumen
+  rencana saja bukan bukti implementasi.
