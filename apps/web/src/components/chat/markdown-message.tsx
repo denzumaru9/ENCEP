@@ -23,7 +23,7 @@ const components: Components = {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-aicomp-blue underline underline-offset-2 hover:opacity-80"
+      className="text-encep-blue underline underline-offset-2 hover:opacity-80"
     >
       {children}
     </a>
@@ -38,18 +38,18 @@ const components: Components = {
       );
     }
     return (
-      <code className="bg-aicomp-border/60 text-aicomp-cyan rounded px-1 py-0.5 text-[11px] font-mono">
+      <code className="bg-encep-border/60 text-encep-cyan rounded px-1 py-0.5 text-[11px] font-mono">
         {children}
       </code>
     );
   },
   pre: ({ children }) => (
-    <pre className="bg-aicomp-bg rounded-md p-2 my-1.5 overflow-x-auto text-[11px] font-mono border border-aicomp-border">
+    <pre className="bg-encep-bg rounded-md p-2 my-1.5 overflow-x-auto text-[11px] font-mono border border-encep-border">
       {children}
     </pre>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="border-l-2 border-aicomp-blue/50 pl-2 my-1.5 text-aicomp-muted italic">
+    <blockquote className="border-l-2 border-encep-blue/50 pl-2 my-1.5 text-encep-muted italic">
       {children}
     </blockquote>
   ),
@@ -59,15 +59,15 @@ const components: Components = {
     </div>
   ),
   thead: ({ children }) => (
-    <thead className="border-b border-aicomp-border">{children}</thead>
+    <thead className="border-b border-encep-border">{children}</thead>
   ),
   th: ({ children }) => (
-    <th className="px-2 py-1 text-left font-semibold text-aicomp-muted">{children}</th>
+    <th className="px-2 py-1 text-left font-semibold text-encep-muted">{children}</th>
   ),
   td: ({ children }) => (
-    <td className="px-2 py-1 border-t border-aicomp-border/50">{children}</td>
+    <td className="px-2 py-1 border-t border-encep-border/50">{children}</td>
   ),
-  hr: () => <hr className="border-aicomp-border my-2" />,
+  hr: () => <hr className="border-encep-border my-2" />,
   strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
 };
 
