@@ -94,8 +94,10 @@ export class OwnerPasskeyService {
       select: { id: true, createdAt: true, stepUpAt: true },
     });
     if (!session) throw new Error('An active owner session is required');
-    if (session.createdAt <= recentCutoff &&
-        (!session.stepUpAt || session.stepUpAt <= recentCutoff)) {
+    const recentLogin = session.createdAt > recentCutoff && session.createdAt <= now;
+    const recentStepUp = session.stepUpAt !== null && session.stepUpAt > recentCutoff &&
+      session.stepUpAt <= now;
+    if (!recentLogin && !recentStepUp) {
       throw new Error('Recent GitHub authentication or passkey step-up is required to register a passkey');
     }
 
@@ -335,8 +337,8 @@ export class OwnerPasskeyService {
         ownerIdentity: { is: { status: 'active' } },
         ...(requireRecentAuthentication ? {
           OR: [
-            { createdAt: { gt: recentCutoff } },
-            { stepUpAt: { gt: recentCutoff } },
+            { createdAt: { gt: recentCutoff, lte: now } },
+            { stepUpAt: { gt: recentCutoff, lte: now } },
           ],
         } : {}),
       },
