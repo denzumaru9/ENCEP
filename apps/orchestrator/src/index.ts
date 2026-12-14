@@ -13,6 +13,7 @@ import { AGENT_ROLES } from '@encep/shared';
 import type { PrismaClient } from '@prisma/client';
 import { OwnerIdentityStore } from './auth/owner-identity-store.js';
 import { OwnerPasskeyHttpController } from './auth/owner-passkey-http-controller.js';
+import { OwnerGithubOAuthController } from './auth/owner-github-oauth-controller.js';
 
 async function main() {
   const config = loadConfig();
@@ -51,9 +52,27 @@ async function main() {
       })
     : null;
 
+  const ownerGithubOAuthController = config.ENCEP_GITHUB_CLIENT_ID &&
+    config.ENCEP_GITHUB_CLIENT_SECRET && config.ENCEP_OWNER_GITHUB_ID &&
+    config.ENCEP_GITHUB_CALLBACK_URL && config.ENCEP_WEB_ORIGIN &&
+    config.ENCEP_OAUTH_PKCE_SECRET
+    ? new OwnerGithubOAuthController(db, {
+        clientId: config.ENCEP_GITHUB_CLIENT_ID,
+        clientSecret: config.ENCEP_GITHUB_CLIENT_SECRET,
+        expectedOwnerGithubId: config.ENCEP_OWNER_GITHUB_ID,
+        callbackUrl: config.ENCEP_GITHUB_CALLBACK_URL,
+        webOrigin: config.ENCEP_WEB_ORIGIN,
+        pkceSecret: config.ENCEP_OAUTH_PKCE_SECRET,
+      })
+    : null;
+
   // HTTP server handles owner passkeys, hooks, health checks, and WebSocket upgrades.
   const hookHandler = hookReceiver.handler();
   const httpServer = http.createServer((req, res) => {
+    if (ownerGithubOAuthController?.handles(req.url)) {
+      void ownerGithubOAuthController.handle(req, res);
+      return;
+    }
     if (passkeyController?.handles(req.url)) {
       void passkeyController.handle(req, res);
       return;
