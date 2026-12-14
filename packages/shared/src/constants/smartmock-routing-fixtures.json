@@ -218,6 +218,82 @@
         "qa-tester"
       ],
       "source": "Cross-platform load/performance and testing mixed-domain scoring"
+    },
+    {
+      "id": "design-ui-dashboard",
+      "prompt": "Design UI dashboard",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "frontend-engineer",
+        "ux-designer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform frontend/UI design hint parity"
+    },
+    {
+      "id": "database-schema-design",
+      "prompt": "Implement database schema",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "dba-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform database/schema routing hint parity"
+    },
+    {
+      "id": "cloud-service-deployment",
+      "prompt": "Deploy cloud service",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "infra-engineer",
+        "devops-engineer",
+        "sre-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform cloud/deployment hint ordering"
+    },
+    {
+      "id": "website-creation",
+      "prompt": "Create website",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "technical-architect",
+        "frontend-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform website specialist hint ordering"
+    },
+    {
+      "id": "api-endpoint-design",
+      "prompt": "Design API endpoint",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "backend-engineer",
+        "infra-engineer",
+        "technical-architect",
+        "qa-tester"
+      ],
+      "source": "Cross-platform standalone API token and endpoint scoring"
+    },
+    {
+      "id": "backend-api-build",
+      "prompt": "Build backend API",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "backend-engineer",
+        "infra-engineer",
+        "technical-architect",
+        "qa-tester"
+      ],
+      "source": "Cross-platform build stop-word and standalone API token regression"
     }
   ],
   "notYetSpecified": [
