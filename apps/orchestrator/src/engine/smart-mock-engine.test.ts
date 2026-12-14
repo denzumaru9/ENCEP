@@ -105,6 +105,14 @@ describe('SmartMockEngine', () => {
     ]);
   });
 
+  it('does not treat the ui substring inside build as a frontend hint', () => {
+    const selected = new SmartMockEngine().selectSpecialists('Build backend API');
+
+    expect(selected).toContain('backend-engineer');
+    expect(selected).not.toContain('frontend-engineer');
+    expect(selected).not.toContain('ux-designer');
+  });
+
   it('keeps routing deterministic and valid for empty and mixed-domain prompts', () => {
     const engine = new SmartMockEngine();
     const prompts = [
