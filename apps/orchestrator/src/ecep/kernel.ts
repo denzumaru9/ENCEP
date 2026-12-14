@@ -8,11 +8,12 @@ export interface EcepModule {
   stop?(): Promise<void> | void;
 }
 
-export type KernelState = 'created' | 'initializing' | 'ready' | 'failed' | 'stopped';
+export type KernelState = 'created' | 'initializing' | 'ready' | 'stopping' | 'failed' | 'stopped';
 
 export class EcepKernel {
   private state: KernelState = 'created';
   private context?: PolicyContext;
+  private shutdownPromise?: Promise<void>;
   private readonly modules = new Map<string, EcepModule>();
   private readonly dependencies = new DependencyContainer();
   private readonly started: EcepModule[] = [];
@@ -83,16 +84,23 @@ export class EcepKernel {
       throw new Error('Cannot shut down ECEP kernel while initialization is in progress');
     }
     if (this.state === 'stopped') return;
-    let cleanupError: unknown;
-    try {
-      await this.stopStartedModules();
-    } catch (error) {
-      cleanupError = error;
-    }
-    this.context = undefined;
-    this.dependencies.clear();
-    this.state = 'stopped';
-    if (cleanupError) throw cleanupError;
+    if (this.shutdownPromise) return this.shutdownPromise;
+
+    this.state = 'stopping';
+    this.shutdownPromise = (async () => {
+      let cleanupError: unknown;
+      try {
+        await this.stopStartedModules();
+      } catch (error) {
+        cleanupError = error;
+      }
+      this.context = undefined;
+      this.dependencies.clear();
+      this.state = 'stopped';
+      if (cleanupError) throw cleanupError;
+    })();
+
+    return this.shutdownPromise;
   }
 
   private async stopStartedModules(): Promise<void> {
