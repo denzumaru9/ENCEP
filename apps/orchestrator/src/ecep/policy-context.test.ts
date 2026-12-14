@@ -171,6 +171,32 @@ describe('ECEP policy context and kernel', () => {
     expect(kernel.getState()).toBe('failed');
   });
 
+  it('shares dependency injection across modules in deterministic startup order', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    const events: string[] = [];
+    const service = dependencyToken<{ value: string }>('shared-service');
+
+    kernel.register({
+      id: 'provider',
+      start: (_context, dependencies) => {
+        events.push('provider');
+        dependencies.bind(service, { value: 'ready' });
+      },
+    });
+    kernel.register({
+      id: 'consumer',
+      start: (_context, dependencies) => {
+        events.push('consumer:' + dependencies.resolve(service).value);
+      },
+    });
+
+    await kernel.initialize();
+    expect(events).toEqual(['provider', 'consumer:ready']);
+    expect(kernel.getDependencies().resolve(service)).toEqual({ value: 'ready' });
+    await kernel.shutdown();
+  });
+
   it('rejects duplicate modules and shuts down started modules in reverse order', async () => {
     const dir = await fixture();
     const kernel = new EcepKernel(dir);
