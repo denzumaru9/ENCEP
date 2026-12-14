@@ -281,6 +281,46 @@ Batas operasional yang masih harus dijaga:
   identitas pengguna/pemilik individual. Token bersama hanya autentikasi
   koneksi, bukan bukti identitas pemilik. Integrasi autentikasi tepercaya
   harus tersedia sebelum lifecycle dipakai untuk penerimaan di runtime.
+- Integrasi identitas pemilik yang disetujui (GitHub OAuth + WebAuthn Passkey):
+  - Akun bootstrap yang diizinkan adalah pemilik repository GitHub ENCEP
+    yang telah ditetapkan melalui konfigurasi server (GitHub numeric user ID
+    sebagai allowlist), bukan username/actor dari payload klien.
+  - GitHub OAuth wajib memakai state sekali pakai, PKCE bila didukung,
+    callback HTTPS, validasi respons provider, dan client secret hanya di
+    server-side secret store. OAuth membuktikan kontrol akun GitHub, bukan
+    sendirian bukti persetujuan untuk setiap tindakan sensitif.
+  - Bootstrap owner hanya boleh berhasil sekali secara atomik ketika belum
+    ada OwnerIdentity; race kedua dan akun selain allowlist ditolak.
+  - Setelah bootstrap, registrasi/login Passkey memakai WebAuthn challenge
+    sekali pakai, origin dan RP ID yang dikonfigurasi, user verification
+    wajib, expiry, dan proteksi replay. Private credential material tidak
+    pernah dikirim ke server; server menyimpan public key dan counter/
+    metadata credential sesuai spesifikasi WebAuthn.
+  - Sesi aplikasi memakai cookie HttpOnly, Secure, SameSite yang sesuai,
+    rotasi session ID setelah autentikasi, expiry/revocation, dan CSRF
+    protection untuk endpoint berbasis cookie. WebSocket memverifikasi
+    sesi server-side saat handshake dan membentuk LifecyclePrincipal dari
+    sesi tersebut; client tidak dapat mengirim actorId/actorKind.
+  - ENCEP_ACCESS_TOKEN lama hanya boleh diperlakukan sebagai kredensial
+    koneksi legacy, tidak pernah sebagai OwnerIdentity atau project_owner.
+    NEXT_PUBLIC_ENCEP_ACCESS_TOKEN tidak boleh menjadi rahasia/identitas;
+    migrasi klien harus menghapus eksposur token bersama sebelum auth baru
+    diaktifkan. Jika auth baru belum terkonfigurasi, tindakan owner-only
+    tetap fail-closed.
+  - Owner approval memerlukan autentikasi ulang/step-up Passkey untuk
+    tindakan sensitif dan menyimpan audit actor, credential ID, waktu,
+    scope, target revision, dan commit SHA. Jangan menyimpan assertion
+    mentah atau secret.
+  - Prasyarat aktivasi: GitHub OAuth App Client ID/secret dan callback URL
+    dikonfigurasi melalui secret manager; deployment HTTPS memiliki
+    ORIGIN/RP ID yang cocok. Secret tidak boleh diminta atau dikomit.
+  - Acceptance tests: bootstrap satu-kali dan race; akun GitHub non-owner
+    ditolak; state/PKCE invalid atau replay ditolak; WebAuthn origin/RP ID,
+    challenge, signature, user-verification dan replay diuji; sesi expired
+    atau revoked ditolak pada HTTP dan WebSocket; spoof actor dari payload
+    tidak berpengaruh; passkey step-up terikat ke approval yang tepat;
+    tidak ada token/secret di bundle browser, log, atau response.
+
 - LifecycleTransitionInput tidak menerima EvidenceRecord/QualityGateResult,
   actorId, atau actorKind dari payload perintah. Service menerima
   LifecyclePrincipal sebagai argumen terpisah; pemanggil runtime wajib
