@@ -282,7 +282,8 @@ M0 source inventory is substantially complete for the Orchestrator source set, b
 - [x] Add initial runtime-neutral event TypeScript interfaces.
 - [x] Adapt Redis EventBus to the event publisher/history ports without changing its Redis behavior.
 - [x] Inject the event capability into SessionGateway without changing its Prisma session persistence or lifecycle behavior.
-- [ ] Adapt the Prisma-backed repositories and remaining auth/evidence/lifecycle services.
+- [x] Added the SessionRepository port and PrismaSessionRepository adapter; SessionGateway no longer performs direct Prisma Session queries.
+- [ ] Adapt remaining Agent/owner-auth/evidence/lifecycle repositories and services.
 - [ ] Add adapter contract tests and extract transport-independent command handlers.
 - [ ] Run monorepo validation on the exact extraction commit.
 
