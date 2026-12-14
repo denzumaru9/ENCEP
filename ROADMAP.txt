@@ -54,9 +54,12 @@ FASE AKTIF: FASE 0 — REPOSITORY STABILIZATION & AUDIT
 -----------------------------------------------------
 Branch kerja: mobile/offline-first-android-core.
 PR aktif: PR #1, "refactor(rebrand): standardize repository identity as ENCEP",
-Draft/open, belum di-merge. Commit kode yang divalidasi penuh: 1583edd295ada7a8416e5924361c702db6c99bb6.
-HEAD branch terbaru saat audit ulang: 78dbaa462194d95923dd3e11372878b92502db9a. Perubahan setelah snapshot 0b1b7c7 hanya memperbarui metadata versi Android pada apps/android/app/build.gradle dan pemeriksaan versionName pada workflow; tidak mengubah alur runtime aplikasi. CI pull_request pada exact HEAD 78dbaa462194d95923dd3e11372878b92502db9a: ENCEP Workspace Validation run 49160160531 success dan Android Offline Core run 49160160507 success. Bukti CI ini tidak membuktikan aplikasi berjalan pada perangkat nyata.
-Pemeriksaan metadata PR mengonfirmasi base branch main dan PR masih terbuka.
+Draft/open, belum di-merge. Commit kode terbaru yang diuji: b226cb66353afd1b8e9b6605e7476cb090faa729.
+Perbaikan startup pada apps/android/app/src/main/java/com/encep/app/MainActivity.java mencegah sidebar item ditambahkan dua kali ke parent; ini adalah perbaikan kandidat kuat untuk crash sebelum UI tampil, tetapi konfirmasi akhir tetap memerlukan uji perangkat nyata.
+CI pull_request pada exact commit kode b226cb66353afd1b8e9b6605e7476cb090faa729: ENCEP Workspace Validation run 49184392437 success dan Android Offline Core run 49184392433 success. Artifact signed release ID 16705706094 (encep-android-signed-release), digest ZIP sha256:c40f0235ac7a6cc77b715b1ac4344dc08ffdeb7dceca4f40f5144f8ca4631e51, tersedia dan belum kedaluwarsa.
+Log verifikasi release mengonfirmasi applicationId com.encep.app, versionCode 6, versionName Beta 0.0.0.1, signature verification berhasil, dan certificate SHA-256 cocok dengan fingerprint acuan permanen 607a743e20c527a09f99750067816ba440b8caf694a13af0735478c7e5e55aa8.
+Artifact release bukan bukti instalasi/update atau startup pada perangkat nyata. HEAD dokumentasi sebelum pembaruan status ini adalah b226cb66353afd1b8e9b6605e7476cb090faa729; commit dokumentasi yang dihasilkan harus dipisahkan dari commit kode yang diuji.
+Pemeriksaan metadata PR mengonfirmasi base branch main dan PR masih Draft/open.
 Tidak ada merge atau deploy yang dilakukan dalam pekerjaan ini.
 
 Alasan Fase 0 tetap aktif:
