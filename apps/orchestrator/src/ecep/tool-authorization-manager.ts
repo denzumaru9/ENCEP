@@ -46,7 +46,9 @@ async function requireActiveStepUp(
   principal: VerifiedToolOwnerPrincipal,
   now: Date,
 ): Promise<void> {
-  const session = await tx.ownerSession.findFirst({
+  // Conditional update acquires a row lock and closes the revoke-vs-mutation
+  // race: a concurrently revoked/expired session cannot authorize this write.
+  const session = await tx.ownerSession.updateMany({
     where: {
       id: principal.sessionId,
       ownerIdentityId: principal.actorId,
@@ -54,9 +56,9 @@ async function requireActiveStepUp(
       expiresAt: { gt: now },
       stepUpAt: { gt: new Date(now.getTime() - STEP_UP_MAX_AGE_MS), lte: now },
     },
-    select: { id: true },
+    data: { lastSeenAt: now },
   });
-  if (!session) throw new Error('A recent verified owner step-up on an active session is required');
+  if (session.count !== 1) throw new Error('A recent verified owner step-up on an active session is required');
 }
 
 function requireWorkspaceId(workspaceId: string): void {
