@@ -116,8 +116,8 @@ describe('SmartMockEngine', () => {
   it('still recognizes standalone UI and UX hints', () => {
     const engine = new SmartMockEngine();
 
-    expect(engine.selectSpecialists('Improve UI design')).toContain('frontend-engineer');
-    expect(engine.selectSpecialists('Review UX design')).toContain('ux-designer');
+    expect(engine.selectSpecialists('UI')).toContain('frontend-engineer');
+    expect(engine.selectSpecialists('UX')).toContain('ux-designer');
   });
 
   it('keeps routing deterministic and valid for empty and mixed-domain prompts', () => {
