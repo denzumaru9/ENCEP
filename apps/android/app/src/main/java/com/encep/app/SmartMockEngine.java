@@ -137,7 +137,7 @@ public final class SmartMockEngine {
         boolean broadTask = containsAny(text, "website", "web app", "aplikasi", "application",
                 "platform", "sistem", "system", "project", "proyek", "build", "buat",
                 "develop", "kembangkan", "audit", "test", "pengujian", "server",
-                "database", "api", "code", "kode");
+                "database", "code", "kode") || containsToken(text, "api");
         if (broadTask && chosen.size() < 2) {
             if (!chosen.contains("technical-architect")) chosen.add("technical-architect");
             if (chosen.size() < 2 && !chosen.contains("backend-engineer")) chosen.add("backend-engineer");
