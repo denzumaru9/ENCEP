@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Cross-platform SmartMock v1 routing parity baseline",
+  "defaultLimit": 4,
+  "expectedInvariants": [
+    "selection is deterministic",
+    "selected specialist IDs are unique",
+    "CEA is never selected as a specialist",
+    "selection contains qa-tester when the effective limit permits it",
+    "selection length never exceeds the effective limit"
+  ],
+  "cases": [
+    {
+      "id": "indonesian-security-server-audit",
+      "prompt": "Lakukan audit keamanan server",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "security-engineer",
+        "code-review-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Existing Orchestrator and Android representativeRoutingVectors tests"
+    },
+    {
+      "id": "android-mobile-app-fix",
+      "prompt": "Perbaiki aplikasi Android mobile",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "app-developer",
+        "ux-designer",
+        "technical-architect",
+        "qa-tester"
+      ],
+      "source": "Existing Orchestrator and Android representativeRoutingVectors tests"
+    }
+  ],
+  "notYetSpecified": [
+    "ambiguous prompts",
+    "misspellings and typos",
+    "mixed-domain priority beyond existing vectors",
+    "very long or repetitive prompts",
+    "cross-language tokenization and locale edge cases"
+  ]
+}
