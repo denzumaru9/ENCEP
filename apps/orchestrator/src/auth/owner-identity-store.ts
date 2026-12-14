@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
 
 export interface OwnerBootstrapInput {
@@ -130,6 +130,22 @@ export class OwnerIdentityStore {
       providerLogin: session.ownerIdentity.providerLogin,
       stepUpAt: session.stepUpAt,
     };
+  }
+
+  /** Verify the CSRF token paired with a persisted owner session. */
+  async verifyCsrfToken(sessionId: string, token: string): Promise<boolean> {
+    if (!sessionId || typeof token !== 'string' || token.length < 16 || token.length > 512) {
+      return false;
+    }
+    const session = await this.prisma.ownerSession.findFirst({
+      where: { id: sessionId, revokedAt: null, expiresAt: { gt: new Date() },
+        ownerIdentity: { is: { status: 'active' } } },
+      select: { csrfTokenHash: true },
+    });
+    if (!session || !/^[a-f0-9]{64}$/.test(session.csrfTokenHash)) return false;
+    const supplied = Buffer.from(sha256(token), 'hex');
+    const expected = Buffer.from(session.csrfTokenHash, 'hex');
+    return supplied.length === expected.length && timingSafeEqual(supplied, expected);
   }
 
   async revokeSession(token: string, now = new Date()): Promise<boolean> {
