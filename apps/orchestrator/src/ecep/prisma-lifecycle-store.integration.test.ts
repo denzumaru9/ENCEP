@@ -12,6 +12,7 @@ const workItemIds: string[] = [];
 
 afterAll(async () => {
   if (enabled && workItemIds.length) {
+    await writer.engineeringLifecycleAudit.deleteMany({ where: { workItemId: { in: workItemIds } } });
     await writer.engineeringLifecycleTransition.deleteMany({ where: { workItemId: { in: workItemIds } } });
     await writer.engineeringWorkItem.deleteMany({ where: { id: { in: workItemIds } } });
   }
@@ -55,5 +56,6 @@ describe.runIf(enabled)('PostgreSQL engineering lifecycle integration', () => {
     const recovered = await new EngineeringLifecycle(new PrismaLifecycleStore(reader), owner).get(id);
     expect(recovered.workItem).toMatchObject({ status: 'tested', revision: 2, commitSha: sha });
     expect(recovered.transitions.map((event) => event.toStatus)).toEqual(['implemented', 'tested']);
+    expect(recovered.auditRecords).toHaveLength(1);
   });
 });
