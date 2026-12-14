@@ -103,6 +103,19 @@ describe('ExecutionBroker policy boundary', () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
+  it('does not consume approval when input validation fails', async () => {
+    const { broker, verifier, execute } = setup({ risk: 'execute' });
+    const approval = {
+      id: 'approval-valid',
+      scope: 'tool:workspace.inspect:workspace:workspace-a',
+      expiresAt: new Date(Date.now() + 60_000),
+    };
+    await expect(broker.invoke(invocation({ input: { path: '' }, approval }), principal))
+      .rejects.toThrow(/schema validation/);
+    expect(verifier.verify).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it('requires independently verified scoped approval for execution tools', async () => {
     const { broker, execute, verifier } = setup({ risk: 'execute' });
     await expect(broker.invoke(invocation(), principal)).rejects.toThrow(/approval/);
