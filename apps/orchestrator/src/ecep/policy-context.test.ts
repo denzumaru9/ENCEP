@@ -197,6 +197,39 @@ describe('ECEP policy context and kernel', () => {
     await kernel.shutdown();
   });
 
+  it('rejects shutdown while initialization is in progress without racing module startup', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    const events: string[] = [];
+    let markStarted!: () => void;
+    let releaseStart!: () => void;
+    const started = new Promise<void>((resolve) => { markStarted = resolve; });
+    const startGate = new Promise<void>((resolve) => { releaseStart = resolve; });
+
+    kernel.register({
+      id: 'slow-start',
+      start: async () => {
+        events.push('start');
+        markStarted();
+        await startGate;
+      },
+      stop: () => { events.push('stop'); },
+    });
+
+    const initialization = kernel.initialize();
+    await started;
+    await expect(kernel.shutdown()).rejects.toThrow(
+      'Cannot shut down ECEP kernel while initialization is in progress',
+    );
+
+    releaseStart();
+    await initialization;
+    expect(kernel.getState()).toBe('ready');
+    await kernel.shutdown();
+    expect(events).toEqual(['start', 'stop']);
+    expect(kernel.getState()).toBe('stopped');
+  });
+
   it('rejects duplicate modules and shuts down started modules in reverse order', async () => {
     const dir = await fixture();
     const kernel = new EcepKernel(dir);
