@@ -196,3 +196,10 @@ The expanded fixture run exposed a concrete catalog-search mismatch: the shared 
 - Close semantics remain: close rejects queued sends that have not started, while the active simulation is allowed to finish. There is no in-flight cancellation API or AbortSignal contract in Phase 1, and Android's synchronous simulation has no cancellation control.
 - Queue capacity remains unspecified and currently unbounded; no backpressure or admission limit is promised. Existing adapter tests cover serialization, recovery after failure, and close-versus-queued-send behavior, not a capacity guarantee. Introducing a finite capacity or active-run cancellation would require a defined product contract and acceptance decision, so neither was invented here.
 - The exact-head shared-fixture workflow is required to pass on the resulting commit before parity is called validated. No merge, production deploy, Phase 2 implementation, or roadmap acceptance is implied.
+
+## Follow-up — 2026-12-15: DevOps metadata scoring parity
+
+- Exact-head Android CI exposed one remaining mismatch in the `database-schema-design` vector: Orchestrator selected `devops-engineer` as its third specialist, while Android did not.
+- Root cause: Orchestrator scoring includes each agent's canonical `core_responsibilities`; DevOps metadata contains the verb `Implement` in its deployment-strategy responsibility. Android's manually maintained DevOps searchable vocabulary omitted `implement`, so that legitimate metadata score was lost.
+- Android's DevOps searchable vocabulary now includes `implement`, mirroring the canonical metadata token without changing the shared fixture expectation or inventing a new routing hint.
+- Validation is pending on commit `3a16450a33351bbd597e63b9123408f51e962ee2`; exact-head CI must pass before this correction is considered validated.
