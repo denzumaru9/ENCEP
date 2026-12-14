@@ -221,18 +221,63 @@ KAPABILITAS TARGET
      menurunkan kualitas.
    - Menyimpan keputusan arsitektur, pelajaran, dan provenance; menghindari
      pembelajaran otomatis dari data yang tidak tepercaya.
+10. Autonomous Dual-Environment Tool Execution
+   - Menyediakan kemampuan bagi ECEP untuk merencanakan, menulis, dan
+     menjalankan perintah terminal, membaca hasilnya, lalu menentukan
+     langkah engineering berikutnya berdasarkan output aktual.
+   - Mendukung dua lingkungan eksekusi yang saling terhubung melalui satu
+     Execution Broker:
+     a. Local Android Runtime: menjalankan operasi lokal yang tersedia dan
+        diizinkan pada perangkat, mengakses area/file yang dapat dijangkau
+        aplikasi melalui Android API, serta melakukan diagnosis perangkat.
+        Batas sandbox Android dan izin OS harus dihormati; terminal lokal
+        bukan asumsi akses root atau akses bebas ke seluruh perangkat.
+     b. Cloud Development Runtime: menyediakan workspace/container cloud
+        untuk clone/sync repository, menjalankan shell dan toolchain,
+        memasang dependency, mengedit file, menjalankan test/lint/typecheck,
+        build APK/artefak, debugging, dan pekerjaan komputasi berat.
+   - ECEP memilih local atau cloud berdasarkan kebutuhan tugas, ketersediaan,
+     kemampuan runtime, biaya/resource, dan lokasi data; pengguna tetap
+     berinteraksi melalui satu antarmuka ENCEP.
+   - Execution Broker menyediakan kontrak tool yang seragam, pemilihan
+     runtime, pengiriman perintah, streaming stdout/stderr, exit code,
+     working directory, status proses, timeout, cancellation, dan hasil.
+   - Toolchain mencakup terminal/shell, filesystem read/write, Git, GitHub,
+     test runner, compiler/build system, log/diagnostics, dan pengelolaan
+     artefak. Tool hanya tersedia jika benar-benar terpasang dan terdaftar.
+   - Cloud workspace mendukung checkout commit/branch yang eksplisit,
+     penyimpanan artefak/log, reproduksibilitas environment, serta cleanup
+     atau retensi workspace sesuai kebijakan proyek.
+   - Local runtime dan cloud runtime menggunakan identitas, permission,
+     filesystem boundary, resource limit, audit log, dan kebijakan secret
+     masing-masing; kredensial GitHub menggunakan akses terbatas/berumur
+     pendek dan tidak ditanam sebagai secret permanen di APK.
+   - Terminal interaktif menampilkan perintah yang sedang berjalan, output
+     langsung, status, dan kontrol pause/cancel; ECEP dapat melanjutkan
+     siklus kerja dari hasil tool tanpa meminta pengguna mengetik perintah
+     teknis satu per satu.
+   - Operasi yang mengubah branch bersama, merge, release, deploy, produksi,
+     signing/secret, biaya, atau data pengguna tetap mengikuti approval
+     boundary resmi. Eksekusi rutin dalam workspace yang diizinkan tidak
+     perlu meminta persetujuan untuk setiap perintah atau baris kode.
+   - Acceptance: kedua runtime dapat dipilih dan diuji secara terpisah;
+     perintah, output, exit code, artefak, dan commit dapat ditelusuri;
+     cancellation/timeout bekerja; kegagalan satu runtime tidak merusak
+     runtime lain; dan uji permission membuktikan batas akses dipatuhi.
 
 C. PEMETAAN ECEP KE FASE RESMI
 ------------------------------
 Fase 5  — penalaran engineering, analisis masalah, perencanaan solusi.
 Fase 6  — dokumentasi teknis, knowledge retrieval, provenance dan code knowledge.
-Fase 7  — integrasi provider/tool dengan izin dan kontrak yang jelas.
+Fase 7  — integrasi provider/tool, GitHub, konektor repository, dan layanan eksternal
+           melalui kontrak serta izin yang jelas.
 Fase 22 — kolaborasi agen spesialis dan orkestrasi review.
 Fase 23 — memori engineering, keputusan arsitektur, pelajaran dan provenance.
 Fase 24 — provider model dan runtime inference yang dapat diganti.
-Fase 25 — eksekusi efisien, opsi gratis/berbiaya rendah, kontrol resource.
-Fase 26 — sandbox, permission boundary, security review dan hardening.
-Fase 27 — toolchain engineering, Git, test runner, build/lint/typecheck tools.
+Fase 25 — runtime lokal/cloud yang efisien, opsi gratis/berbiaya rendah, kontrol resource.
+Fase 26 — isolasi runtime, sandbox, permission boundary, secret handling, security review dan hardening.
+Fase 27 — toolchain engineering, terminal/shell, filesystem, Git/GitHub, test runner,
+           compiler, build/lint/typecheck tools, serta kontrol perangkat yang diizinkan.
 Fase 30 — evaluasi berkelanjutan, reliability, monitoring dan production readiness.
 
 Fase lain dapat mengadopsi ECEP bila mereka mengubah atau memelihara kode,
