@@ -1211,3 +1211,15 @@ PEMBARUAN STATUS ECEP-S4 — PR #20 (2026-12-14)
   menyatakan S4 accepted hanya berdasarkan merge atau CI.
 - Fase produk aktif tetap Fase 1 — SmartMock Engine v1. Roadmap resmi
   tetap 31 fase (Fase 0–30); tidak ada perubahan urutan atau gate.
+
+
+PENERIMAAN EKSPLISIT PEMILIK PROYEK — ECEP-S4 (2026-12-14)
+-----------------------------------------------------------
+Pemilik proyek secara eksplisit menyatakan ECEP-S4 valid dan menerima hasil
+implementasinya, lalu mengizinkan pekerjaan dilanjutkan ke tahap berikutnya.
+Dengan keputusan ini ECEP-S4 berstatus ACCEPTED. Penerimaan ini merupakan
+keputusan pemilik proyek; tidak mengubah fakta bahwa bukti CI PR #20 berlaku
+pada exact head PR yang tercatat, bukan otomatis pada setiap commit main.
+ECEP-S5 — Quality and Security Gate menjadi tahap ECEP berikutnya. Fase
+produk aktif tetap Fase 1 — SmartMock Engine v1; urutan dan acceptance gate
+31 fase resmi tidak berubah.
