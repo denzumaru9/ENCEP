@@ -60,13 +60,21 @@ export class GitHubRepositoryTreeSource implements RepositoryTreeSource {
   }
 
   async getIdentity(): Promise<RepositoryIdentity> {
+    if (this.expectedCommitSha) {
+      if (!/^[a-f0-9]{40}$/i.test(this.expectedCommitSha)) {
+        throw new Error('Expected commit SHA is invalid');
+      }
+      return {
+        repository: this.repository,
+        branch: this.branch,
+        commitSha: this.expectedCommitSha,
+      };
+    }
+
     const branchRef = this.branch.split('/').map(encodeURIComponent).join('/');
     const commit = await this.getJson<GitHubCommitResponse>(`/commits/${branchRef}`);
     if (typeof commit.sha !== 'string' || !/^[a-f0-9]{40}$/i.test(commit.sha)) {
       throw new Error('GitHub did not return a valid branch commit SHA');
-    }
-    if (this.expectedCommitSha && commit.sha !== this.expectedCommitSha) {
-      throw new Error('Branch HEAD changed; refusing to inventory a different commit');
     }
     return { repository: this.repository, branch: this.branch, commitSha: commit.sha };
   }
