@@ -229,9 +229,11 @@ Tujuan dan acceptance:
 - Rencana di luar fase aktif ditolak atau dimasukkan ke backlog.
 
 ECEP-S4 — Evidence Registry and Verification
-Status: IMPLEMENTASI DASAR DAN MESIN LIFECYCLE SUDAH DITAMBAHKAN;
-  VERIFIKASI EXACT HEAD BERJALAN; REVIEW DAN PENERIMAAN PEMILIK PROYEK
-  BELUM DIBERIKAN.
+Status: DITERIMA PEMILIK PROYEK pada 2026-12-14 setelah persetujuan
+  eksplisit atas hasil validasi S4. PR #20 telah tercatat merged pada
+  main; bukti historis tetap terikat pada exact HEAD dan run yang dicatat
+  di bawah. Catatan status lama yang menyebut penerimaan belum diberikan
+  sudah tidak berlaku.
   PR #20: https://github.com/denzumaru9/encep/pull/20
   Branch: ecep/s4-evidence-registry.
   Exact HEAD PR saat pemeriksaan 2026-12-14: 095ad7345f7b8bcc37dc19e42b33587488e4c2aa.
@@ -371,17 +373,57 @@ Acceptance:
   review dan persetujuan eksplisit pemilik proyek. PR #20 belum di-merge.
 
 ECEP-S5 — Quality and Security Gate
-Status: BELUM DIMULAI.
+Status: DITERIMA PEMILIK PROYEK pada 2026-12-14 setelah implementasi,
+  pengujian, validasi exact HEAD, dan persetujuan eksplisit pemilik proyek.
+  PR #21: https://github.com/denzumaru9/encep/pull/21
+  Branch: ecep/s5-quality-security-gate.
+  Exact HEAD tervalidasi: bc740d9f1eeaf1fdb314e9900e52264a5d449f02.
+  Bukti pada exact HEAD:
+  - ECEP-S5 run #49248162045: seluruh empat job SUCCESS.
+  - Workspace Validation run #49248161964: seluruh job SUCCESS,
+    termasuk frozen install, Prisma/migrations, TypeScript, backend tests,
+    workspace build, Android unit tests, dan debug APK.
+  - ECEP-S0 Inventory Reproduction run #49248161938: SUCCESS.
+  - Backend tests: 71 passed, 3 skipped.
+  - Dependency audit produksi: 356 dependencies; 0 info, 0 low,
+    0 moderate, 0 high, 0 critical; 0 advisories; tanpa audit actions.
+  - pnpm 9.15.0 menghasilkan workspace manifests dan pnpm-lock.yaml
+    melalui package manager nyata; frozen install lulus pada exact HEAD.
+  - Full-history Gitleaks scan SUCCESS.
+  - Isolated container boundary test SUCCESS dengan network none,
+    read-only root, non-root UID/GID, memory 256 MiB/no swap, CPU 0.5,
+    PID limit 64, tmpfs 16 MiB, dropped capabilities, no-new-privileges,
+    dan cleanup.
+  - Audit artifact ID 16732247046; SHA-256
+    33edb1668d38bab9258cbd1754ce2fd66fac200185b3f5a105614e2627cac4be.
+  - Lockfile artifact ID 16732341834; SHA-256
+    4776b2708f6e6c202ee60d5c0523fd6c776096e1de2ec27fe7531c6e14e31a81.
 Tujuan:
 - Mengorkestrasi pemeriksaan kualitas dan keamanan yang sesuai risiko.
-Pekerjaan:
-- Integrasikan test, lint, typecheck, build, dependency audit, dan review.
-- Tetapkan timeout, resource limits, cleanup, serta kebijakan secret.
-- Eksekusi kode harus terisolasi; network deny-by-default.
+Pekerjaan yang diselesaikan:
+- Workflow menjalankan dependency refresh dengan pnpm, frozen install,
+  production audit, Prisma generation, typecheck, backend tests, dan build.
+- Full-history secret scanning menggunakan Gitleaks.
+- Dependabot configuration dan repository security features/alerts/
+  security updates diaktifkan.
+- Uji boundary container terisolasi memverifikasi network deny-by-default,
+  filesystem read-only, non-root, resource limits, capability drop,
+  no-new-privileges, dan cleanup.
+- CI mempromosikan manifest/lockfile yang benar-benar dihasilkan package
+  manager ke branch PR, lalu memverifikasi ulang isi branch yang dikomit.
 Acceptance:
-- Tes membuktikan kegagalan terdeteksi dan proses dibatasi.
-- Tidak ada secret leakage atau akses di luar scope.
-- Gate menghasilkan bukti yang terikat ke SHA.
+- Kegagalan dependency/security/test terdeteksi oleh gate.
+- Secret scan dan boundary test lulus pada exact SHA.
+- Dependency audit tidak melaporkan vulnerability atau advisory.
+- Frozen install, typecheck, backend tests, dan build lulus pada exact SHA.
+- Bukti gate, audit, dan artefak dapat ditelusuri ke commit/run terkait.
+Batas:
+- Container test membuktikan baseline containment di CI, bukan integrasi
+  sandbox produksi untuk eksekusi kode pengguna di ENCEP.
+- Execution Controller dan integrasi runtime lokal/cloud tetap menjadi
+  ruang lingkup ECEP-S6.
+- PR #21 masih OPEN dan UNMERGED pada saat penerimaan S5; penerimaan tahap
+  tidak dengan sendirinya memberikan izin merge.
 
 ECEP-S6 — Authorized Execution Controller dan Dual-Environment Runtime
 Status: BELUM DIMULAI.
