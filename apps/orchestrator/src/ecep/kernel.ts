@@ -59,7 +59,8 @@ export class EcepKernel {
       this.state = 'ready';
       return this.context;
     } catch (error) {
-      this.state = 'failed';
+      // Keep the kernel in "initializing" during rollback so concurrent shutdown
+      // calls are rejected instead of starting a second cleanup pass.
       let cleanupError: unknown;
       try {
         await this.stopStartedModules();
@@ -68,6 +69,7 @@ export class EcepKernel {
       }
       this.context = undefined;
       this.dependencies.clear();
+      this.state = 'failed';
       if (cleanupError) {
         throw new AggregateError(
           [error, cleanupError],
