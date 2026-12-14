@@ -2,12 +2,12 @@ import { Server as SocketServer } from 'socket.io';
 import type { Server as HttpServer } from 'http';
 import type { AgentEvent } from '@encep/shared';
 import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
-import type { EventBus } from './event-bus.js';
 import type { SessionGateway } from './session-gateway.js';
 import { timingSafeEqual } from 'node:crypto';
 import { AGENT_ROLE_MAP } from '@encep/shared';
 import type { OwnerIdentityStore } from '../auth/owner-identity-store.js';
 import type { AgentRepository } from '../ports/agents.js';
+import type { AgentEventHistoryReader, AgentEventPublisher } from '../ports/events.js';
 
 const OWNER_SESSION_COOKIE = 'encep_owner_session';
 
@@ -29,7 +29,7 @@ export class WebSocketServer {
 
   constructor(
     httpServer: HttpServer,
-    private eventBus: EventBus,
+    private eventBus: AgentEventPublisher & AgentEventHistoryReader,
   ) {
     this.io = new SocketServer(httpServer, {
       cors: {
