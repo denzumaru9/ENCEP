@@ -179,10 +179,12 @@ Batas:
 - Tidak mengubah fase aktif atau acceptance gate roadmap utama.
 
 ECEP-S1 — Kernel and Policy Context
-Status: SEDANG DIKERJAKAN — dimulai setelah penerimaan eksplisit ECEP-S0
-  oleh pemilik proyek pada 2026-12-14. Implementasi tetap dibatasi pada
-  kernel ringan, module registry/lifecycle/error model/DI, dan pemuatan
-  konteks ROADMAP.txt, subroadmap.txt, serta command.txt.
+Status: DITERIMA PEMILIK PROYEK pada 2026-12-14 setelah verifikasi akhir,
+  CI exact HEAD berhasil, dan squash merge PR #17 ke main.
+  Merge commit: e56ea466935ec53f0e0ae4a4b870dd1764c46c86.
+  Cakupan yang diterima: kernel ringan, module registry/lifecycle/error
+  model/DI, pemuatan dan validasi konteks kebijakan, rollback startup,
+  serta penanganan shutdown bersamaan.
 Tujuan:
 - Membangun kernel ringan dan pemuatan konteks kebijakan secara deterministik.
 Pekerjaan:
@@ -197,7 +199,8 @@ Acceptance:
 - Tidak ada akses istimewa atau side effect tersembunyi.
 
 ECEP-S2 — Repository Intelligence Baseline
-Status: BELUM DIMULAI.
+Status: SEDANG DIKERJAKAN setelah penerimaan ECEP-S1 pada 2026-12-14.
+  Branch kerja: ecep/s2-repository-intelligence-baseline.
 Tujuan:
 - Menghasilkan inventaris codebase yang dapat ditelusuri.
 Pekerjaan:

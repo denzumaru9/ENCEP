@@ -54,6 +54,24 @@ jobs:
       - name: Backend unit tests
         run: pnpm --filter @encep/orchestrator test
 
+      - name: Reproduce repository inventory against exact PR head
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          ECEP_REPOSITORY: ${{ github.repository }}
+          ECEP_BRANCH: ${{ github.head_ref }}
+          ECEP_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm --filter @encep/orchestrator exec tsx src/ecep/repository-inventory-ci.ts
+
+      - name: Upload provenance-bound repository inventory
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecep-repository-inventory-${{ github.event.pull_request.head.sha }}
+          path: apps/orchestrator/ecep-inventory.json
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Build all workspace applications and packages
         run: pnpm build
 
