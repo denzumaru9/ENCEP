@@ -139,7 +139,7 @@ describe('operational engineering lifecycle', () => {
     expect(revised.workItem).toMatchObject({ status: 'planned', revision: 2, commitSha: nextSha });
     expect(revised.transitions.map((event) => event.eventType)).toEqual(['transition', 'revision_reset']);
     source.add(evidence('old-test', 'test'));
-    await expect(lifecycle.transition('work-1', input('tested', { expectedRevision: 2, commitSha: nextSha }))).rejects.toThrow(/test evidence/);
+    await expect(lifecycle.transition('work-1', input('implemented', { expectedRevision: 2, commitSha: nextSha }))).rejects.toThrow(/test evidence/);
   });
 
   it('uses optimistic revision checks to reject concurrent stale writes', async () => {
