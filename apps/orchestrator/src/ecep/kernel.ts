@@ -79,6 +79,9 @@ export class EcepKernel {
   }
 
   async shutdown(): Promise<void> {
+    if (this.state === 'initializing') {
+      throw new Error('Cannot shut down ECEP kernel while initialization is in progress');
+    }
     if (this.state === 'stopped') return;
     let cleanupError: unknown;
     try {
