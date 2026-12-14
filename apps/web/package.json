@@ -13,7 +13,7 @@
   "dependencies": {
     "@encep/shared": "workspace:*",
     "@simplewebauthn/browser": "14.2.0",
-    "animejs": "^4.5.0",
+    "animejs": "^5.0.1",
     "framer-motion": "^11.18.2",
     "immer": "^10.2.0",
     "next": "^15.5.29",
