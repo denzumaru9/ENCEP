@@ -193,7 +193,7 @@ describe('ECEP policy context and kernel', () => {
     });
 
     await expect(kernel.initialize()).rejects.toBe(startupError);
-    expect(events).toEqual(['start:first', 'start:second', 'stop:first']);
+    expect(events).toEqual(['start:first', 'start:second', 'stop:second', 'stop:first']);
     expect(kernel.getState()).toBe('failed');
     expect(() => kernel.getContext()).toThrow(/unavailable/);
     expect(() => kernel.getDependencies()).toThrow(/unavailable/);
@@ -230,5 +230,25 @@ describe('ECEP policy context and kernel', () => {
     expect(kernel.getState()).toBe('stopped');
     await expect(kernel.shutdown()).resolves.toBeUndefined();
   });
+  it('preserves startup and rollback failures when module cleanup also fails', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    const startupError = new Error('module startup failed');
+    const cleanupError = new Error('module cleanup failed');
+
+    kernel.register({
+      id: 'partially-started',
+      start: () => { throw startupError; },
+      stop: () => { throw cleanupError; },
+    });
+
+    await expect(kernel.initialize()).rejects.toMatchObject({
+      name: 'AggregateError',
+      message: 'ECEP kernel initialization failed and rollback encountered errors',
+    });
+    await expect(kernel.initialize()).rejects.toBeDefined();
+    expect(kernel.getState()).toBe('failed');
+  });
+
 
 });
