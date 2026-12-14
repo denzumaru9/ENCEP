@@ -159,6 +159,7 @@ export class EngineeringLifecycle {
   async transition(workItemId: string, input: LifecycleTransitionInput): Promise<LifecycleSnapshot> {
     const snapshot = await this.get(workItemId);
     try {
+    if (input.targetStatus !== NEXT[snapshot.workItem.status]) throw new Error('Illegal lifecycle transition: ' + snapshot.workItem.status + ' -> ' + input.targetStatus);
     if (input.targetStatus === 'validated' && !input.qualityGateId?.trim()) throw new Error('validated requires a quality gate id');
     const evidence = await this.evidenceSource.listForCommit(input.commitSha);
     const gateResults = input.targetStatus === 'validated'
