@@ -73,12 +73,13 @@ function parseActiveProductPhase(content: string): number {
 }
 
 function parseActiveEcepStage(content: string): string {
-  const match = content.match(/Tahap ECEP aktif:\s*(ECEP-S\d+)/i)
-    ?? content.match(/ECEP-S(\d+)\s+—[^\n]*\nStatus:\s*SEDANG DIKERJAKAN/i);
-  if (!match) {
-    throw new PolicyContextError('subroadmap.txt does not declare an active ECEP stage', 'INVALID_FORMAT', 'subroadmap.txt');
-  }
-  return match[1] ?? `ECEP-S${match[2]}`;
+  const explicit = content.match(/Tahap ECEP aktif:\s*(ECEP-S\d+)/i);
+  if (explicit) return explicit[1];
+
+  const section = content.match(/ECEP-S(\d+)\s+—[^\n]*\nStatus:\s*SEDANG DIKERJAKAN/i);
+  if (section) return `ECEP-S${section[1]}`;
+
+  throw new PolicyContextError('subroadmap.txt does not declare an active ECEP stage', 'INVALID_FORMAT', 'subroadmap.txt');
 }
 
 export async function loadPolicyContext(rootDirectory: string): Promise<PolicyContext> {
