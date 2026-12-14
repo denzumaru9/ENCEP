@@ -49,15 +49,29 @@ describe('GitHub repository tree source', () => {
     expect(fake.calls.some((url) => url.includes('/contents/.env'))).toBe(false);
   });
 
-  it('rejects branch movement between the expected and observed commit', async () => {
+  it('keeps the event commit pinned even if the branch advances during CI', async () => {
     const fake = fakeRequest({ branchSha: 'f'.repeat(40) });
     const source = new GitHubRepositoryTreeSource({
       repository: 'owner/repo',
-      branch: 'main',
+      branch: 'feature/branch',
       expectedCommitSha: commitSha,
       request: fake.request,
     });
-    await expect(source.getIdentity()).rejects.toThrow(/changed/);
+    const inventory = await buildRepositoryInventory(source);
+    expect(inventory.identity.commitSha).toBe(commitSha);
+    expect(fake.calls.some((url) => url.includes('/commits/feature/branch'))).toBe(false);
+  });
+
+  it('resolves a mutable branch only when no expected commit is supplied', async () => {
+    const fake = fakeRequest({ branchSha: 'f'.repeat(40) });
+    const source = new GitHubRepositoryTreeSource({
+      repository: 'owner/repo',
+      branch: 'feature/branch',
+      request: fake.request,
+    });
+    const identity = await source.getIdentity();
+    expect(identity.commitSha).toBe('f'.repeat(40));
+    expect(fake.calls.some((url) => url.includes('/commits/feature/branch'))).toBe(true);
   });
 
   it('rejects truncated GitHub tree responses', async () => {
