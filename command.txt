@@ -7,9 +7,9 @@ Tanggal: 2026-12-14
 Command  Fungsi
 -------  ---------------------------------------------------------------
 S / s    Menampilkan status terkini ENCEP, terutama status CI saat ini.
-P / p    Melanjutkan pekerjaan ENCEP secara otonom dengan fokus jalur kritis.
-F / f    Menampilkan Grafik roadmap resmi 31 fase (Fase 0–30) beserta status.
-G / g    Menampilkan laporan progres terperinci fase aktif.
+P / p    Melanjutkan pekerjaan ENCEP secara otonom dan berkelanjutan dengan fokus sesuai roadmap agar cepat selesai.
+F / f    Menampilkan Grafik roadmap resmi 31 fase (Fase 0–30) beserta status dengan legenda.
+G / g    Menampilkan laporan progres terperinci fase aktif menggunakan grafik bar dan warna sesuai legenda.
 
 KETENTUAN UMUM
 --------------
