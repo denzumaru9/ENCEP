@@ -144,7 +144,8 @@ The current inbound payload validation is in WebSocketServer. M1 must extract th
 - [x] Added `src/ports/events.ts` with transport-neutral `AgentEventPublisher` and `AgentEventHistoryReader` contracts.
 - [x] Made the existing Redis `EventBus` implement both contracts; Redis stream keys, retention limits, append-before-publish ordering, replay behavior and channel names remain unchanged.
 - [x] Changed `SessionGateway` to depend only on the event publish/status capabilities it consumes, rather than importing the concrete `EventBus` class.
-- [ ] Add Prisma session repository contract tests plus Redis adapter tests and deterministic fake-based application tests.
+- [x] Add focused unit tests for the Prisma session repository using deterministic fakes.
+- [ ] Add Redis adapter tests and deterministic fake-based application-service contract tests.
 - [x] Added `SessionRepository` and the `PrismaSessionRepository` adapter; `SessionGateway` now uses the port for all session persistence.
 - [x] Add the initial AgentRepository slice for idle-state updates and realtime status snapshots; Prisma adapter unit tests cover both operations.
 - [ ] Extract remaining Agent bootstrap/state operations plus owner-auth/evidence/lifecycle repositories and services.
@@ -155,7 +156,7 @@ The current inbound payload validation is in WebSocketServer. M1 must extract th
 - [x] Added `SessionRepository` and `PrismaSessionRepository`; SessionGateway routes Session persistence through the port.
 - [x] Added the initial `AgentRepository` and `PrismaAgentRepository` for agent idle-state updates and realtime status snapshots.
 - [x] Injected the agent repository into SessionGateway and WebSocketServer; those application services no longer issue direct Prisma Agent queries.
-- [x] Added focused unit tests for the Prisma agent adapter using deterministic fakes.
+- [x] Added focused unit tests for the Prisma agent and session adapters using deterministic fakes.
 - [ ] Add session repository tests, Redis event adapter tests, and deterministic application-service contract tests.
 - [ ] Extract Agent bootstrap/state operations plus owner-auth/evidence/lifecycle repositories and services.
 
