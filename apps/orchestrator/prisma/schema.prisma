@@ -367,6 +367,7 @@ model OwnerSession {
   expiresAt       DateTime
   revokedAt       DateTime?
   stepUpAt        DateTime?
+  authChallenges  OwnerAuthChallenge[]
 
   @@index([ownerIdentityId, expiresAt])
   @@index([expiresAt, revokedAt])
@@ -376,6 +377,8 @@ model OwnerAuthChallenge {
   id              String                     @id @default(cuid())
   ownerIdentityId String?
   ownerIdentity   OwnerIdentity?             @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
+  sessionId       String?
+  session         OwnerSession?              @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   challengeHash   String                     @unique
   purpose         OwnerAuthChallengePurpose
   expiresAt       DateTime
@@ -383,6 +386,7 @@ model OwnerAuthChallenge {
   createdAt       DateTime                   @default(now())
 
   @@index([purpose, expiresAt, consumedAt])
+  @@index([sessionId, purpose, expiresAt, consumedAt])
 }
 
 model OwnerAuthAudit {
