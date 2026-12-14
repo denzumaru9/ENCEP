@@ -18,6 +18,8 @@ function source(overrides: Partial<RepositoryTreeSource> = {}): RepositoryTreeSo
         { path: 'packages/shared/package.json', type: 'blob', sha: '6', size: 60 },
         { path: 'apps/orchestrator/package.json', type: 'blob', sha: '7', size: 70 },
         { path: '.env', type: 'blob', sha: '8', size: 80 },
+        { path: '.env.local', type: 'blob', sha: '8a', size: 81 },
+        { path: '.env.example', type: 'blob', sha: '8b', size: 82 },
         { path: 'config/credentials.json', type: 'blob', sha: '9', size: 90 },
         { path: 'README.md', type: 'blob', sha: 'a', size: 100 },
         { path: 'apps', type: 'tree', sha: 'b' },
@@ -62,6 +64,8 @@ describe('ECEP repository intelligence baseline', () => {
     });
     expect(readPaths).toEqual(['apps/orchestrator/package.json', 'packages/shared/package.json']);
     expect(inventory.files.some((file) => file.path === '.env')).toBe(false);
+    expect(inventory.files.some((file) => file.path === '.env.local')).toBe(false);
+    expect(inventory.files.some((file) => file.path === '.env.example')).toBe(true);
     expect(inventory.files.some((file) => file.path.includes('credentials'))).toBe(false);
   });
 
