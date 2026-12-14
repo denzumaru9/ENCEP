@@ -217,4 +217,9 @@ describe('SmartMockEngine', () => {
     expect(events.some((event) => event.stream === 'tool' && event.data.tool === 'mock.analysis')).toBe(true);
   });
 
+
+  it('does not treat api inside rapid as an API routing hint', () => {
+    expect(new SmartMockEngine().selectSpecialists('Rapid adjustment')).toEqual(['qa-tester']);
+  });
+
 });
