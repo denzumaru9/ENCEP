@@ -180,7 +180,6 @@ export class EngineeringLifecycle {
       actorKind: input.actorKind, reason: input.reason, evidenceIds: ids,
       ...(input.approval ? { approval: input.approval } : {}), createdAt: input.now };
     await this.store.appendTransition(workItemId, input.expectedRevision, next, event);
-    return this.get(workItemId);
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'Unknown lifecycle transition failure';
       try {
@@ -192,6 +191,7 @@ export class EngineeringLifecycle {
       }
       throw error;
     }
+    return this.get(workItemId);
   }
   async revise(workItemId: string, input: { expectedRevision: number; commitSha: string; actorId: string; actorKind: LifecycleActorKind; reason: string; now: string }): Promise<LifecycleSnapshot> {
     const snapshot = await this.get(workItemId);
@@ -209,7 +209,6 @@ export class EngineeringLifecycle {
       toStatus: 'planned', commitSha: input.commitSha.toLowerCase(), actorId: input.actorId,
       actorKind: input.actorKind, reason: input.reason, evidenceIds: [], createdAt: input.now };
     await this.store.appendTransition(workItemId, input.expectedRevision, next, event);
-    return this.get(workItemId);
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'Unknown lifecycle revision failure';
       try {
@@ -221,5 +220,6 @@ export class EngineeringLifecycle {
       }
       throw error;
     }
+    return this.get(workItemId);
   }
 }
