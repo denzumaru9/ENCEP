@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
+import type { OwnerSessionPrincipal, OwnerSessionResolver } from '../ports/owner-session.js';
 
 export interface OwnerBootstrapInput {
   providerUserId: string;
@@ -14,12 +15,6 @@ export interface OwnerSessionInput {
   csrfToken: string;
   expiresAt: Date;
   now: Date;
-}
-
-export interface OwnerSessionPrincipal {
-  ownerIdentityId: string;
-  providerUserId: string;
-  providerLogin: string;
 }
 
 function sha256(value: string): string {
@@ -37,7 +32,7 @@ function requireValue(value: string, name: string): void {
  * validate provider assertions before calling these methods. This store never
  * treats a client-supplied actor ID or the legacy shared socket token as proof.
  */
-export class OwnerIdentityStore {
+export class OwnerIdentityStore implements OwnerSessionResolver {
   constructor(private readonly prisma: PrismaClient) {}
 
   async bootstrapGithubOwner(input: OwnerBootstrapInput) {
