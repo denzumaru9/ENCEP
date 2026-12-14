@@ -128,7 +128,12 @@ function packageBoundary(path: string): string {
 }
 
 function parsePackage(path: string, content: string): PackageRecord {
-  const value: unknown = JSON.parse(content);
+  let value: unknown;
+  try {
+    value = JSON.parse(content);
+  } catch {
+    throw new Error(`Invalid package manifest: ${path}`);
+  }
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`Invalid package manifest: ${path}`);
   const manifest = value as Record<string, unknown>;
   const names = (field: string): string[] => {
