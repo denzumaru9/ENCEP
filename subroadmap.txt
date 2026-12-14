@@ -155,8 +155,11 @@ TAHAPAN SUBROADMAP
 ------------------
 
 ECEP-S0 — Scope, Architecture, and Contract Baseline
-Status: SEDANG DIKERJAKAN — baseline repository dan arsitektur dicatat pada
-  docs/ECEP_S0_ARCHITECTURE_BASELINE.md (audit commit 1837fb6deabac6458a1ff01acf59086aef54ca2f; Git tree 3236fe0f5e3ace24b337ea32a0443ca75cd93b3d); reproduksi Git API dan Git CLI, review batas modul, serta CI exact-head PR #12 telah lulus; hanya acceptance eksplisit pemilik proyek yang masih terbuka.
+Status: DITERIMA PEMILIK PROYEK pada 2026-12-14 setelah audit teknis,
+  reproduksi Git API dan Git CLI, review kontrak modul, serta verifikasi CI.
+  Baseline: docs/ECEP_S0_ARCHITECTURE_BASELINE.md; audit commit
+  1837fb6deabac6458a1ff01acf59086aef54ca2f; Git tree
+  3236fe0f5e3ace24b337ea32a0443ca75cd93b3d.
 Tujuan:
 - Menetapkan batas ECEP Core dan hubungan dengan roadmap utama.
 - Memetakan modul, dependency, alur data, dan kontrak awal.
@@ -176,7 +179,10 @@ Batas:
 - Tidak mengubah fase aktif atau acceptance gate roadmap utama.
 
 ECEP-S1 — Kernel and Policy Context
-Status: BELUM DIMULAI.
+Status: SEDANG DIKERJAKAN — dimulai setelah penerimaan eksplisit ECEP-S0
+  oleh pemilik proyek pada 2026-12-14. Implementasi tetap dibatasi pada
+  kernel ringan, module registry/lifecycle/error model/DI, dan pemuatan
+  konteks ROADMAP.txt, subroadmap.txt, serta command.txt.
 Tujuan:
 - Membangun kernel ringan dan pemuatan konteks kebijakan secara deterministik.
 Pekerjaan:
@@ -357,16 +363,16 @@ ATURAN PERUBAHAN SUBROADMAP
 - Jangan menandai milestone diterima hanya berdasarkan dokumen atau CI.
 - Jangan membuat target angka tanpa baseline terukur.
 
-POSISI AWAL
------------
-- ROADMAP utama: Fase 0 — Repository Stabilization & Audit (sesuai snapshot
-  roadmap; validitas harus diperiksa kembali sebelum pekerjaan berikutnya).
-- Tahap ECEP aktif: ECEP-S0 — Scope, Architecture, and Contract Baseline.
-- Status ECEP-S0: baseline audit/arsitektur telah didokumentasikan pada
-  docs/ECEP_S0_ARCHITECTURE_BASELINE.md; validasi reproduksi independen,
-  review acceptance, dan CI pada exact commit dokumen akhir masih terbuka.
-- ECEP-S1 belum boleh dimulai sampai acceptance ECEP-S0 diverifikasi.
-- Implementasi ECEP Core belum diklaim selesai.
+POSISI OPERASIONAL
+------------------
+- Roadmap produk resmi: Fase 1 — SmartMock Engine v1 (tetap menjadi fase
+  aktif; pekerjaan ECEP tidak menggantikan atau menggeser fase produk).
+- Tahap ECEP aktif: ECEP-S1 — Kernel and Policy Context.
+- ECEP-S0 diterima eksplisit oleh pemilik proyek pada 2026-12-14 setelah
+  bukti teknis dan CI ditinjau.
+- ECEP-S1 dimulai berdasarkan dependency ECEP-S0 yang telah terpenuhi.
+- Implementasi ECEP Core belum diklaim selesai; setiap komponen harus
+  dibedakan antara direncanakan, diimplementasikan, diuji, dan diterima.
 
 
 KETETAPAN DEFINITIF — ECEP SEPANJANG SIKLUS HIDUP ENCEP (2026-12-14)
