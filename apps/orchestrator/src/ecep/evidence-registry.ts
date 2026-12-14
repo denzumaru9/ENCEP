@@ -85,12 +85,12 @@ export function isEvidenceFresh(
   if (!SHA.test(targetCommitSha)) throw new Error('Target must reference a full commit SHA');
   const observed = parseTime(record.observedAt, 'Evidence observedAt');
   const evaluated = parseTime(evaluatedAt, 'Evaluation time');
+  if (maxAgeMs !== undefined && (!Number.isFinite(maxAgeMs) || maxAgeMs < 0)) {
+    throw new Error('Maximum evidence age must be a non-negative number');
+  }
   if (record.commitSha.toLowerCase() !== targetCommitSha.toLowerCase()) return false;
   if (observed > evaluated) return false;
-  if (maxAgeMs !== undefined) {
-    if (!Number.isFinite(maxAgeMs) || maxAgeMs < 0) throw new Error('Maximum evidence age must be a non-negative number');
-    if (evaluated - observed > maxAgeMs) return false;
-  }
+  if (maxAgeMs !== undefined && evaluated - observed > maxAgeMs) return false;
   return true;
 }
 
@@ -120,7 +120,8 @@ export function evaluateQualityGate(
   const relevant = records.filter((record) => gate.requiredKinds.includes(record.kind));
   const fresh = relevant.filter((record) => isEvidenceFresh(record, targetCommitSha, evaluatedAt, maxAgeMs));
   const staleEvidenceIds = relevant.filter((record) => !isEvidenceFresh(record, targetCommitSha, evaluatedAt, maxAgeMs)).map((record) => record.id).sort();
-  const missingKinds = gate.requiredKinds.filter((kind) => !fresh.some((record) => record.kind === kind));
+  const passing = fresh.filter((record) => record.outcome === 'passed');
+  const missingKinds = gate.requiredKinds.filter((kind) => !passing.some((record) => record.kind === kind));
   const failedEvidenceIds = fresh.filter((record) => record.outcome === 'failed').map((record) => record.id).sort();
   const warningEvidenceIds = fresh.filter((record) => record.outcome === 'warning').map((record) => record.id).sort();
   const status: QualityGateStatus = failedEvidenceIds.length > 0
