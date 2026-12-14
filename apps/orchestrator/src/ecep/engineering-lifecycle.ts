@@ -1,13 +1,7 @@
 import type { EvidenceRecord, QualityGateResult } from './evidence-registry.js';
+import { isEvidenceFresh, validateEvidenceRecord } from './evidence-registry.js';
 
-export const ENGINEERING_STATUSES = [
-  'planned',
-  'implemented',
-  'tested',
-  'validated',
-  'accepted',
-] as const;
-
+export const ENGINEERING_STATUSES = ['planned', 'implemented', 'tested', 'validated', 'accepted'] as const;
 export type EngineeringStatus = (typeof ENGINEERING_STATUSES)[number];
 export type LifecycleActorKind = 'system' | 'contributor' | 'project_owner';
 
@@ -19,7 +13,6 @@ export interface EngineeringWorkItem {
   commitSha?: string;
   updatedAt: string;
 }
-
 export interface LifecycleApproval {
   id: string;
   workItemId: string;
@@ -29,11 +22,11 @@ export interface LifecycleApproval {
   approvedBy: string;
   approvedAt: string;
 }
-
 export interface LifecycleTransition {
   id: string;
   workItemId: string;
   revision: number;
+  eventType: 'transition' | 'revision_reset';
   fromStatus: EngineeringStatus;
   toStatus: EngineeringStatus;
   commitSha: string;
@@ -41,15 +34,13 @@ export interface LifecycleTransition {
   actorKind: LifecycleActorKind;
   reason: string;
   evidenceIds: string[];
-  approvalId?: string;
+  approval?: LifecycleApproval;
   createdAt: string;
 }
-
 export interface LifecycleSnapshot {
   workItem: EngineeringWorkItem;
   transitions: LifecycleTransition[];
 }
-
 export interface LifecycleTransitionInput {
   expectedRevision: number;
   targetStatus: EngineeringStatus;
@@ -62,137 +53,123 @@ export interface LifecycleTransitionInput {
   approval?: LifecycleApproval;
   now: string;
 }
-
 export interface LifecycleStore {
+  createWorkItem(item: EngineeringWorkItem): Promise<void>;
   getSnapshot(workItemId: string): Promise<LifecycleSnapshot | null>;
-  /** Must compare the expected revision and append the transition atomically. */
-  appendTransition(
-    workItemId: string,
-    expectedRevision: number,
-    next: EngineeringWorkItem,
-    transition: LifecycleTransition,
-  ): Promise<void>;
+  /** Must compare expectedRevision and append the event atomically. */
+  appendTransition(workItemId: string, expectedRevision: number, next: EngineeringWorkItem, event: LifecycleTransition): Promise<void>;
 }
-
+export interface LifecycleAuthorizer {
+  isProjectOwner(actorId: string): Promise<boolean>;
+}
 const FULL_SHA = /^[a-f0-9]{40}$/i;
 const NEXT: Record<EngineeringStatus, EngineeringStatus | null> = {
-  planned: 'implemented',
-  implemented: 'tested',
-  tested: 'validated',
-  validated: 'accepted',
-  accepted: null,
+  planned: 'implemented', implemented: 'tested', tested: 'validated', validated: 'accepted', accepted: null,
 };
-
 function requireText(value: string, label: string): void {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new Error(label + ' must not be empty');
-  }
+  if (typeof value !== 'string' || value.trim().length === 0) throw new Error(label + ' must not be empty');
 }
-
-function isFreshPassingEvidence(
-  evidence: EvidenceRecord[],
-  kind: EvidenceRecord['kind'],
-  commitSha: string,
-  now: string,
-): EvidenceRecord[] {
-  return evidence.filter((item) =>
-    item.kind === kind &&
-    item.outcome === 'passed' &&
-    item.commitSha.toLowerCase() === commitSha.toLowerCase() &&
-    Date.parse(item.observedAt) <= Date.parse(now));
+function validTime(value: string, label: string): number {
+  const parsed = Date.parse(value);
+  if (!Number.isFinite(parsed)) throw new Error(label + ' must be valid');
+  return parsed;
 }
-
-export function validateLifecycleTransition(
-  current: EngineeringWorkItem,
-  input: LifecycleTransitionInput,
-): void {
+function passingEvidence(evidence: EvidenceRecord[], kind: EvidenceRecord['kind'], sha: string, now: string): EvidenceRecord[] {
+  return evidence.filter((item) => {
+    validateEvidenceRecord(item);
+    return item.kind === kind && item.outcome === 'passed' && isEvidenceFresh(item, sha, now);
+  });
+}
+export function validateLifecycleTransition(current: EngineeringWorkItem, input: LifecycleTransitionInput): void {
   requireText(current.id, 'Work item id');
   requireText(input.actorId, 'Actor id');
   requireText(input.reason, 'Transition reason');
-  if (!Number.isInteger(input.expectedRevision) || input.expectedRevision !== current.revision) {
-    throw new Error('Work item revision conflict');
-  }
+  if (!Number.isInteger(input.expectedRevision) || input.expectedRevision !== current.revision) throw new Error('Work item revision conflict');
   if (!FULL_SHA.test(input.commitSha)) throw new Error('Transition requires a full commit SHA');
-  if (!Number.isFinite(Date.parse(input.now))) throw new Error('Transition time must be valid');
-  if (input.targetStatus !== NEXT[current.status]) {
-    throw new Error('Illegal lifecycle transition: ' + current.status + ' -> ' + input.targetStatus);
-  }
-
+  const now = validTime(input.now, 'Transition time');
+  if (input.targetStatus !== NEXT[current.status]) throw new Error('Illegal lifecycle transition: ' + current.status + ' -> ' + input.targetStatus);
   if (current.status !== 'planned' && current.commitSha?.toLowerCase() !== input.commitSha.toLowerCase()) {
     throw new Error('Commit changed; create a new work item revision before continuing lifecycle');
   }
-
-  if (input.targetStatus === 'implemented' &&
-      isFreshPassingEvidence(input.evidence, 'diff', input.commitSha, input.now).length === 0) {
-    throw new Error('implemented requires passing diff evidence for the target commit');
+  if (input.targetStatus === 'implemented' && passingEvidence(input.evidence, 'diff', input.commitSha, input.now).length === 0) {
+    throw new Error('implemented requires fresh passing diff evidence for the target commit');
   }
-  if (input.targetStatus === 'tested' &&
-      isFreshPassingEvidence(input.evidence, 'test', input.commitSha, input.now).length === 0) {
-    throw new Error('tested requires passing test evidence for the target commit');
+  if (input.targetStatus === 'tested' && passingEvidence(input.evidence, 'test', input.commitSha, input.now).length === 0) {
+    throw new Error('tested requires fresh passing test evidence for the target commit');
   }
   if (input.targetStatus === 'validated') {
-    const passingGate = (input.gateResults ?? []).some((gate) =>
-      gate.status === 'passed' &&
+    const gates = input.gateResults ?? [];
+    const passingGate = gates.some((gate) => gate.status === 'passed' &&
       gate.commitSha.toLowerCase() === input.commitSha.toLowerCase() &&
-      Date.parse(gate.evaluatedAt) <= Date.parse(input.now));
-    if (!passingGate) throw new Error('validated requires a passing quality gate for the target commit');
-    if (isFreshPassingEvidence(input.evidence, 'review', input.commitSha, input.now).length === 0) {
-      throw new Error('validated requires passing review evidence for the target commit');
+      validTime(gate.evaluatedAt, 'Quality gate evaluation time') <= now &&
+      gate.evidenceIds.every((id) => input.evidence.some((record) => record.id === id && isEvidenceFresh(record, input.commitSha, input.now))));
+    if (!passingGate) throw new Error('validated requires a fresh passing quality gate for the target commit');
+    const reviews = passingEvidence(input.evidence, 'review', input.commitSha, input.now);
+    if (reviews.length === 0 || !reviews.some((review) => gates.some((gate) => gate.status === 'passed' && gate.commitSha.toLowerCase() === input.commitSha.toLowerCase() && gate.evidenceIds.includes(review.id)))) {
+      throw new Error('validated requires passing review evidence included in the passing gate');
     }
   }
   if (input.targetStatus === 'accepted') {
     const approval = input.approval;
-    if (input.actorKind !== 'project_owner' || !approval ||
-        approval.action !== 'accept' ||
-        approval.workItemId !== current.id ||
-        approval.revision !== current.revision ||
-        approval.commitSha.toLowerCase() !== input.commitSha.toLowerCase() ||
-        approval.approvedBy !== input.actorId ||
-        !Number.isFinite(Date.parse(approval.approvedAt)) ||
-        Date.parse(approval.approvedAt) > Date.parse(input.now)) {
+    if (input.actorKind !== 'project_owner' || !approval || !FULL_SHA.test(approval.commitSha) ||
+      approval.action !== 'accept' || approval.workItemId !== current.id ||
+      approval.revision !== current.revision || approval.commitSha.toLowerCase() !== input.commitSha.toLowerCase() ||
+      approval.approvedBy !== input.actorId || !approval.id.trim() ||
+      validTime(approval.approvedAt, 'Approval time') > now) {
       throw new Error('accepted requires explicit project-owner approval bound to this item, revision, and commit');
     }
   }
 }
-
 export class EngineeringLifecycle {
-  constructor(private readonly store: LifecycleStore) {}
-
+  constructor(private readonly store: LifecycleStore, private readonly authorizer: LifecycleAuthorizer) {}
+  async create(item: { id: string; title: string; now: string }): Promise<LifecycleSnapshot> {
+    requireText(item.id, 'Work item id'); requireText(item.title, 'Work item title');
+    validTime(item.now, 'Creation time');
+    const workItem: EngineeringWorkItem = { ...item, status: 'planned', revision: 0, updatedAt: item.now };
+    await this.store.createWorkItem(workItem);
+    return this.get(item.id);
+  }
   async get(workItemId: string): Promise<LifecycleSnapshot> {
     const snapshot = await this.store.getSnapshot(workItemId);
     if (!snapshot) throw new Error('Unknown work item: ' + workItemId);
     return snapshot;
   }
-
   async transition(workItemId: string, input: LifecycleTransitionInput): Promise<LifecycleSnapshot> {
     const snapshot = await this.get(workItemId);
     validateLifecycleTransition(snapshot.workItem, input);
-
-    const next: EngineeringWorkItem = {
-      ...snapshot.workItem,
-      status: input.targetStatus,
-      revision: snapshot.workItem.revision + 1,
-      commitSha: input.commitSha.toLowerCase(),
-      updatedAt: input.now,
-    };
-    const transition: LifecycleTransition = {
-      id: [workItemId, next.revision, input.targetStatus].join(':'),
-      workItemId,
-      revision: next.revision,
-      fromStatus: snapshot.workItem.status,
-      toStatus: input.targetStatus,
-      commitSha: input.commitSha.toLowerCase(),
-      actorId: input.actorId,
-      actorKind: input.actorKind,
-      reason: input.reason,
-      evidenceIds: input.evidence
-        .filter((item) => item.commitSha.toLowerCase() === input.commitSha.toLowerCase())
-        .map((item) => item.id)
-        .sort(),
-      ...(input.approval ? { approvalId: input.approval.id } : {}),
-      createdAt: input.now,
-    };
-    await this.store.appendTransition(workItemId, input.expectedRevision, next, transition);
+    if (input.targetStatus === 'accepted' && !(await this.authorizer.isProjectOwner(input.actorId))) {
+      throw new Error('Actor is not authorized as project owner');
+    }
+    const next: EngineeringWorkItem = { ...snapshot.workItem, status: input.targetStatus,
+      revision: snapshot.workItem.revision + 1, commitSha: input.commitSha.toLowerCase(), updatedAt: input.now };
+    const requiredEvidence = input.targetStatus === 'implemented' ? ['diff'] :
+      input.targetStatus === 'tested' ? ['test'] : input.targetStatus === 'validated' ? ['review'] : [];
+    const ids = input.evidence.filter((item) => item.commitSha.toLowerCase() === input.commitSha.toLowerCase() &&
+      (requiredEvidence.length === 0 || requiredEvidence.includes(item.kind)) &&
+      item.outcome === 'passed' && isEvidenceFresh(item, input.commitSha, input.now)).map((item) => item.id).sort();
+    const event: LifecycleTransition = { id: [workItemId, next.revision, input.targetStatus].join(':'),
+      workItemId, revision: next.revision, eventType: 'transition', fromStatus: snapshot.workItem.status,
+      toStatus: input.targetStatus, commitSha: input.commitSha.toLowerCase(), actorId: input.actorId,
+      actorKind: input.actorKind, reason: input.reason, evidenceIds: ids,
+      ...(input.approval ? { approval: input.approval } : {}), createdAt: input.now };
+    await this.store.appendTransition(workItemId, input.expectedRevision, next, event);
+    return this.get(workItemId);
+  }
+  async revise(workItemId: string, input: { expectedRevision: number; commitSha: string; actorId: string; actorKind: LifecycleActorKind; reason: string; now: string }): Promise<LifecycleSnapshot> {
+    const snapshot = await this.get(workItemId);
+    requireText(input.actorId, 'Actor id'); requireText(input.reason, 'Revision reason');
+    if (input.expectedRevision !== snapshot.workItem.revision) throw new Error('Work item revision conflict');
+    if (!FULL_SHA.test(input.commitSha) || input.commitSha.toLowerCase() === snapshot.workItem.commitSha?.toLowerCase()) {
+      throw new Error('Revision reset requires a different full commit SHA');
+    }
+    validTime(input.now, 'Revision time');
+    const next: EngineeringWorkItem = { ...snapshot.workItem, status: 'planned', revision: snapshot.workItem.revision + 1,
+      commitSha: input.commitSha.toLowerCase(), updatedAt: input.now };
+    const event: LifecycleTransition = { id: [workItemId, next.revision, 'revision_reset'].join(':'),
+      workItemId, revision: next.revision, eventType: 'revision_reset', fromStatus: snapshot.workItem.status,
+      toStatus: 'planned', commitSha: input.commitSha.toLowerCase(), actorId: input.actorId,
+      actorKind: input.actorKind, reason: input.reason, evidenceIds: [], createdAt: input.now };
+    await this.store.appendTransition(workItemId, input.expectedRevision, next, event);
     return this.get(workItemId);
   }
 }
