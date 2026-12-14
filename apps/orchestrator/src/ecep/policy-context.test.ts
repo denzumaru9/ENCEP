@@ -98,6 +98,28 @@ describe('ECEP policy context and kernel', () => {
     });
   });
 
+  it('rejects conflicting or multiple active ECEP stage declarations', async () => {
+    const conflicting = await fixture({
+      'ROADMAP.txt': roadmap,
+      'subroadmap.txt': subroadmap.replace('ECEP-S1 — Kernel and Policy Context', 'ECEP-S2 — Kernel and Policy Context'),
+      'command.txt': command,
+    });
+    await expect(loadPolicyContext(conflicting)).rejects.toMatchObject({
+      code: 'CONFLICT',
+      document: 'subroadmap.txt',
+    });
+
+    const multiple = await fixture({
+      'ROADMAP.txt': roadmap,
+      'subroadmap.txt': subroadmap + '\nECEP-S2 — Repository Intelligence Baseline\nStatus: SEDANG DIKERJAKAN\n',
+      'command.txt': command,
+    });
+    await expect(loadPolicyContext(multiple)).rejects.toMatchObject({
+      code: 'CONFLICT',
+      document: 'subroadmap.txt',
+    });
+  });
+
   it('rejects policy context without an active ECEP stage', async () => {
     const dir = await fixture({
       'ROADMAP.txt': roadmap,
