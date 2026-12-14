@@ -24,6 +24,10 @@ public class SmartMockEngineTest {
                 "\\{\\s*\"id\"\\s*:\\s*\"([^\"]+)\".*?\"prompt\"\\s*:\\s*\"([^\"]*)\".*?\"targetAgent\"\\s*:\\s*(null|\"([^\"]*)\").*?\"limit\"\\s*:\\s*(\\d+).*?\"expected\"\\s*:\\s*\\[(.*?)\\]",
                 Pattern.DOTALL);
         Matcher cases = casePattern.matcher(json);
+        Matcher fixtureIds = Pattern.compile("\\\"id\\\"\\s*:").matcher(json);
+        int declaredFixtureCount = 0;
+        while (fixtureIds.find()) declaredFixtureCount++;
+
         SmartMockEngine engine = new SmartMockEngine();
         int count = 0;
 
@@ -50,7 +54,9 @@ public class SmartMockEngineTest {
             count++;
         }
 
-        assertTrue("at least one shared routing fixture must be exercised", count > 0);
+        assertTrue("at least one shared routing fixture must be exercised", declaredFixtureCount > 0);
+        assertEquals("every declared shared routing fixture must be parsed and exercised",
+                declaredFixtureCount, count);
     }
 
     @Test public void routesSecurityRequestToSecurityAndQa() {
