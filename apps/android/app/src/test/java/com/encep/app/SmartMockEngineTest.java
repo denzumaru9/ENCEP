@@ -5,9 +5,45 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import static org.junit.Assert.*;
 
 public class SmartMockEngineTest {
+    @Test public void matchesRepositoryWideSharedRoutingFixtures() throws Exception {
+        InputStream stream = getClass().getClassLoader().getResourceAsStream("smartmock-routing-fixtures.json");
+        assertNotNull("shared SmartMock routing fixture resource must be present", stream);
+        String json;
+        try (InputStream input = stream) {
+            json = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+
+        Pattern casePattern = Pattern.compile(
+                "\\{\\s*\"id\"\\s*:\\s*\"([^\"]+)\".*?\"prompt\"\\s*:\\s*\"([^\"]*)\".*?\"targetAgent\"\\s*:\\s*(null|\"([^\"]*)\").*?\"limit\"\\s*:\\s*(\\d+).*?\"expected\"\\s*:\\s*\\[(.*?)\\]",
+                Pattern.DOTALL);
+        Matcher cases = casePattern.matcher(json);
+        SmartMockEngine engine = new SmartMockEngine();
+        int count = 0;
+
+        while (cases.find()) {
+            String id = cases.group(1);
+            String prompt = cases.group(2);
+            String target = "null".equals(cases.group(3)) ? null : cases.group(4);
+            int limit = Integer.parseInt(cases.group(5));
+            Matcher ids = Pattern.compile("\"([^\"]+)\"").matcher(cases.group(6));
+            java.util.ArrayList<String> expected = new java.util.ArrayList<>();
+            while (ids.find()) expected.add(ids.group(1));
+
+            assertEquals("shared fixture " + id, expected,
+                    engine.selectSpecialists(prompt, target, limit));
+            count++;
+        }
+
+        assertTrue("at least one shared routing fixture must be exercised", count > 0);
+    }
+
     @Test public void routesSecurityRequestToSecurityAndQa() {
         List<String> selected = new SmartMockEngine().selectSpecialists("Lakukan audit keamanan server");
         assertTrue(selected.contains("security-engineer"));
