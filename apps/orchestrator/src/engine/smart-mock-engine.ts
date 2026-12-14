@@ -60,7 +60,7 @@ export class SmartMockEngine {
       return { id: agent.id, score: score + (hintedIds.has(agent.id) ? 10 : 0) };
     }).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
 
-    const broadTask = /website|web app|aplikasi|application|platform|sistem|system|project|proyek|build|buat|develop|kembangkan|audit|test|pengujian|server|database|api|code|kode/i.test(prompt);
+    const broadTask = /website|web app|aplikasi|application|platform|sistem|system|project|proyek|build|buat|develop|kembangkan|audit|test|pengujian|server|database|\\bapi\\b|code|kode/i.test(prompt);
     const chosen = [...hintedIds].slice(0, Math.max(1, safeLimit - 1));
     for (const item of scored) {
       if (chosen.length >= Math.max(1, safeLimit - 1)) break;
