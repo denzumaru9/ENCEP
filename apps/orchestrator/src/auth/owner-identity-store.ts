@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
-import type { OwnerSessionPrincipal, OwnerSessionResolver } from '../ports/owner-session.js';
+import type { OwnerIdentityStatusReader, OwnerSessionPrincipal, OwnerSessionResolver } from '../ports/owner-session.js';
 
 export interface OwnerBootstrapInput {
   providerUserId: string;
@@ -32,7 +32,7 @@ function requireValue(value: string, name: string): void {
  * validate provider assertions before calling these methods. This store never
  * treats a client-supplied actor ID or the legacy shared socket token as proof.
  */
-export class OwnerIdentityStore implements OwnerSessionResolver {
+export class OwnerIdentityStore implements OwnerSessionResolver, OwnerIdentityStatusReader {
   constructor(private readonly prisma: PrismaClient) {}
 
   async bootstrapGithubOwner(input: OwnerBootstrapInput) {
@@ -74,6 +74,15 @@ export class OwnerIdentityStore implements OwnerSessionResolver {
       } });
       throw error;
     }
+  }
+
+  async isActiveOwnerIdentity(ownerIdentityId: string): Promise<boolean> {
+    if (!ownerIdentityId) return false;
+    const identity = await this.prisma.ownerIdentity.findFirst({
+      where: { id: ownerIdentityId, singletonKey: 'primary', status: 'active' },
+      select: { id: true },
+    });
+    return identity !== null;
   }
 
   async getOwner() {
