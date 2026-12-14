@@ -95,7 +95,6 @@ export function buildEngineeringPlan(
   }
 
   const ids = new Set<string>();
-  const requirements = new Set<string>();
   const checks = new Set<string>();
   const graph: Record<string, string[]> = {};
 
@@ -106,9 +105,7 @@ export function buildEngineeringPlan(
     assertText(item.title, 'Work item title');
     assertText(item.roadmapRationale, 'Roadmap rationale');
     if (ids.has(item.id)) throw new Error('Duplicate work item id: ' + item.id);
-    if (requirements.has(item.requirementId)) throw new Error('Duplicate requirement id: ' + item.requirementId);
     ids.add(item.id);
-    requirements.add(item.requirementId);
 
     if (!Number.isInteger(item.roadmapPhase) || item.roadmapPhase < 0 || item.roadmapPhase > 30) {
       throw new Error('Work item phase must be an integer from 0 through 30');
@@ -156,6 +153,10 @@ export function buildEngineeringPlan(
   const traceability: EngineeringPlan['traceability'] = [];
   for (const item of proposals) {
     const inPhase = item.roadmapPhase === context.activePhase;
+    const hasOutOfPhaseDependency = item.dependencies.some((dependency) =>
+      proposals.find((candidate) => candidate.id === dependency)?.roadmapPhase !== context.activePhase,
+    );
+    const canPlan = inPhase && !hasOutOfPhaseDependency;
     const result: PlannedWorkItem = {
       ...item,
       scope: {
@@ -167,8 +168,12 @@ export function buildEngineeringPlan(
       risks: item.risks.map((risk) => ({ ...risk })),
       testPlan: [...item.testPlan],
       acceptanceChecks: item.acceptanceChecks.map((check) => ({ ...check })),
-      status: inPhase ? 'planned' : 'backlog',
-      ...(!inPhase ? { statusReason: 'Roadmap phase is not the currently active phase' } : {}),
+      status: canPlan ? 'planned' : 'backlog',
+      ...(!inPhase
+        ? { statusReason: 'Roadmap phase is not the currently active phase' }
+        : hasOutOfPhaseDependency
+          ? { statusReason: 'A dependency is outside the currently active roadmap phase' }
+          : {}),
     };
     (inPhase ? planned : backlog).push(result);
     traceability.push({
