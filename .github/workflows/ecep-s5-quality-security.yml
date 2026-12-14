@@ -39,7 +39,15 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Audit production dependencies
-        run: pnpm audit --prod --audit-level high
+        id: dependency_audit
+        shell: bash
+        run: |
+          set +e
+          pnpm audit --prod --audit-level high --json > dependency-audit.json
+          audit_status=$?
+          echo "audit_status=$audit_status" >> "$GITHUB_OUTPUT"
+          echo "Dependency audit exit code: $audit_status"
+          exit 0
 
       - name: Typecheck
         run: pnpm typecheck
@@ -49,3 +57,26 @@ jobs:
 
       - name: Build workspace
         run: pnpm build
+
+      - name: Upload dependency audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecep-s5-dependency-audit-${{ github.sha }}
+          path: dependency-audit.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Enforce dependency audit gate
+        if: always()
+        env:
+          AUDIT_STATUS: ${{ steps.dependency_audit.outputs.audit_status }}
+        run: |
+          if [ -z "$AUDIT_STATUS" ]; then
+            echo "Dependency audit did not produce a status."
+            exit 1
+          fi
+          if [ "$AUDIT_STATUS" != "0" ]; then
+            echo "Dependency audit failed; see the uploaded JSON evidence artifact."
+            exit 1
+          fi
