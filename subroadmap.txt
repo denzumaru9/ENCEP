@@ -944,3 +944,38 @@ PR #25 direkonstruksi agar berbasis main (base commit
 89cf8e94d0db531833d7f6b6d04a2720ba8667d1) dan diff hanya berisi perubahan
 S6 serta dokumen status. Branch tidak lagi menyalin ulang dependency/workflow
 S5. PR #25 tetap OPEN dan UNMERGED; acceptance S6 belum diberikan.
+
+
+ECEP-S6 — UPDATE VALIDASI DAN AUTHORIZATION MANAGER (2026-12-14)
+-----------------------------------------------------------------
+Exact HEAD tervalidasi: 483ec6976969b791112e1a1ea7a967431dbf6081.
+Workflow:
+- ECEP-S0 #49265566217: SUCCESS.
+- ENCEP Workspace Validation #49265565814: 4/4 SUCCESS.
+- ECEP-S5 Quality and Security Gate #49265565823: 4/4 SUCCESS.
+Workspace Validation menerapkan migration PostgreSQL, generate Prisma,
+typecheck, backend tests, inventory reproduction, workspace build, Android
+unit tests/debug APK, dan frozen pnpm lockfile. Backend tests: 16 files,
+105 tests passed. S5 gate mencakup frozen install, dependency audit,
+typecheck/tests/build, Gitleaks full-history, CI container boundary, serta
+promosi dan verifikasi lockfile hasil pnpm.
+
+Implementasi baru:
+- ToolAuthorizationManager internal untuk grant/revoke workspace dan
+  penerbitan approval tool sensitif, dengan audit database.
+- Setiap mutasi melakukan conditional update pada OwnerSession untuk
+  memverifikasi sesi belum dicabut/kedaluwarsa dan stepUpAt masih segar.
+  Conditional update mengunci baris sesi dan mengurangi race dengan revoke.
+- Workspace grant sekarang wajib punya capability non-empty dan expiry
+  eksplisit maksimum 30 hari.
+- Approval memiliki scope tool/workspace, expiry dua menit, dan single-use.
+- Broker memeriksa adapter serta schema input sebelum approval dikonsumsi.
+
+Batas:
+- OAuth/WebAuthn step-up ceremony yang mengisi stepUpAt belum tersedia;
+  manager fail-closed.
+- Owner API/UI untuk grant dan approval belum tersedia.
+- Broker server wiring, runtime Cloud/Local Android, executor shell/
+  filesystem, terminal streaming, job persistence/recovery, dan production
+  sandbox belum tersedia.
+- PR #25 tetap OPEN/UNMERGED dan ECEP-S6 belum diterima.

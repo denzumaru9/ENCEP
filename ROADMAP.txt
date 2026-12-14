@@ -1295,3 +1295,43 @@ dengan capability array kosong; resolver juga menolak grant kosong; broker
 memvalidasi ketersediaan adapter dan schema input sebelum mengonsumsi
 approval single-use, sehingga request invalid tidak membakar approval.
 Status CI di atas tidak berlaku otomatis untuk commit yang lebih baru.
+
+
+KOREKSI ECEP-S6 — TOOL AUTHORIZATION MANAGER DAN VALIDASI (2026-12-14)
+--------------------------------------------------------------------------
+Exact HEAD tervalidasi: 483ec6976969b791112e1a1ea7a967431dbf6081.
+PR #25 berbasis main dan tetap OPEN/UNMERGED.
+- ECEP-S0 Inventory Reproduction run #49265566217: SUCCESS.
+- ENCEP Workspace Validation run #49265565814: 4/4 job SUCCESS.
+- ECEP-S5 Quality and Security Gate run #49265565823: 4/4 job SUCCESS.
+- Workspace Validation berhasil menerapkan migration PostgreSQL, generate
+  Prisma Client, TypeScript validation, backend tests, inventory reproduction,
+  workspace build, Android unit tests/debug APK, serta lockfile pnpm frozen.
+- Backend test suite pada exact HEAD: 16 test files, 105 tests passed.
+- S5 gate juga berhasil pada dependency refresh/frozen install/audit,
+  typecheck, backend tests/build, full-history secret scan, isolated CI
+  container boundary, dan promotion lockfile hasil pnpm.
+
+Tambahan yang divalidasi:
+- ToolAuthorizationManager internal untuk grant/revoke dan approval issuance.
+- Mutasi mensyaratkan session ID owner yang diverifikasi; status session,
+  expiry, revocation, dan stepUpAt terbaru diverifikasi ulang secara atomik
+  melalui conditional database update sebelum mutasi.
+- Workspace grant mewajibkan capability non-empty dan expiry wajib maksimum
+  30 hari; resolver menolak grant kosong, expired, revoked, owner/workspace
+  nonaktif.
+- Approval untuk tool sensitif terikat ke owner/workspace/tool, berlaku
+  dua menit, single-use, dan tercatat pada audit database.
+- Broker memvalidasi adapter dan input schema sebelum approval dikonsumsi.
+
+Batas yang belum selesai:
+- Belum ada OAuth/WebAuthn step-up ceremony yang mengisi stepUpAt; manager
+  fail-closed dan belum dapat digunakan melalui UI.
+- Belum ada owner-facing grant/approval API atau UI.
+- Broker belum dihubungkan ke server request/event path.
+- Belum ada Cloud Development Runtime, Local Android Runtime, executor
+  shell/process/filesystem, streaming terminal, durable job recovery,
+  atau production sandbox integration.
+- CI container boundary tetap hanya bukti runner CI.
+Fase produk aktif tetap Fase 1 — SmartMock Engine v1; roadmap resmi tetap
+31 fase (Fase 0–30). ECEP-S6 belum diterima dan tidak ada merge/deploy.
