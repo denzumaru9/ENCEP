@@ -25,10 +25,13 @@ function words(value: string): string[] {
  */
 export class SmartMockEngine {
   selectSpecialists(prompt: string, targetAgent?: string, limit = 4): string[] {
+    // Keep the public limit predictable for zero, negative, fractional, or
+    // non-finite inputs before using it in routing and Array.slice().
+    const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 4;
     const available = AGENT_CONFIGS.filter((agent) => agent.id !== 'cea');
     if (targetAgent && targetAgent !== 'cea') {
       const selected = available.find((agent) => agent.id === targetAgent);
-      if (selected) return [selected.id, ...(selected.id === 'qa-tester' ? [] : ['qa-tester'])].slice(0, limit);
+      if (selected) return [selected.id, ...(selected.id === 'qa-tester' ? [] : ['qa-tester'])].slice(0, safeLimit);
     }
 
     const promptWords = new Set(words(prompt));
@@ -58,14 +61,14 @@ export class SmartMockEngine {
     }).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
 
     const broadTask = /website|web app|aplikasi|application|platform|sistem|system|project|proyek|build|buat|develop|kembangkan|audit|test|pengujian|server|database|api|code|kode/i.test(prompt);
-    const chosen = [...hintedIds].slice(0, Math.max(1, limit - 1));
+    const chosen = [...hintedIds].slice(0, Math.max(1, safeLimit - 1));
     for (const item of scored) {
-      if (chosen.length >= Math.max(1, limit - 1)) break;
+      if (chosen.length >= Math.max(1, safeLimit - 1)) break;
       if (item.score > 0 && !chosen.includes(item.id)) chosen.push(item.id);
     }
     if (broadTask && chosen.length < 2) chosen.push('technical-architect', 'backend-engineer');
     if (!chosen.includes('qa-tester')) chosen.push('qa-tester');
-    return [...new Set(chosen)].slice(0, limit);
+    return [...new Set(chosen)].slice(0, safeLimit);
   }
 
   async execute(
