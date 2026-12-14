@@ -253,9 +253,10 @@ Implementasi tambahan S4.1–S4.7:
   mencegah stale write; transisi ilegal ditolak.
 - S4.2 Persistence: EngineeringWorkItem, EngineeringLifecycleTransition,
   dan migration PostgreSQL/Prisma.
-- S4.3 Evidence/gate: implemented memerlukan diff passed; tested memerlukan
-  test passed; validated memerlukan passing Quality Gate pada exact SHA dan
-  review evidence yang menjadi bagian gate.
+- S4.3 Evidence/gate: lifecycle mengambil evidence dan Quality Gate langsung
+  dari EvidenceRegistry tepercaya, bukan dari payload pemanggil; implemented
+  memerlukan diff passed, tested memerlukan test passed, dan validated
+  memerlukan passing Quality Gate exact-SHA serta review evidence di dalam gate.
 - S4.4 Approval: accepted memerlukan LifecycleApproval yang terikat ke
   work item, revision, commit SHA, waktu, dan actor project_owner; keputusan
   otorisasi diverifikasi melalui LifecycleAuthorizer yang wajib diinjeksi.
@@ -276,6 +277,9 @@ Batas operasional yang masih harus dijaga:
   identitas pemilik yang terautentikasi. Jangan menggunakan actorKind dari
   input pengguna sebagai bukti identitas. Integrasi autentikasi tepercaya
   harus tersedia sebelum lifecycle dipakai untuk penerimaan di runtime.
+- LifecycleTransitionInput tidak menerima EvidenceRecord/QualityGateResult
+  dari pemanggil; service membaca keduanya melalui LifecycleEvidenceSource
+  yang diinjeksi dan harus dihubungkan ke EvidenceRegistry/Prisma store.
 - Riwayat transisi/audit disimpan melalui adapter PostgreSQL; akses database
   dan migrasi production tetap mengikuti otorisasi perubahan produksi.
 Acceptance:
