@@ -86,6 +86,30 @@ describe('ECEP policy context and kernel', () => {
     await expect(loadPolicyContext(dir)).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 
+  it('rejects command policy that contradicts roadmap authority', async () => {
+    const dir = await fixture({
+      'ROADMAP.txt': roadmap,
+      'subroadmap.txt': subroadmap,
+      'command.txt': command.replace('ROADMAP.txt adalah sumber kebenaran.', 'command.txt overrides ROADMAP.txt.'),
+    });
+    await expect(loadPolicyContext(dir)).rejects.toMatchObject({
+      code: 'CONFLICT',
+      document: 'command.txt',
+    });
+  });
+
+  it('rejects policy context without an active ECEP stage', async () => {
+    const dir = await fixture({
+      'ROADMAP.txt': roadmap,
+      'subroadmap.txt': subroadmap.replace('Status: SEDANG DIKERJAKAN', 'Status: BELUM DIMULAI'),
+      'command.txt': command,
+    });
+    await expect(loadPolicyContext(dir)).rejects.toMatchObject({
+      code: 'INVALID_FORMAT',
+      document: 'subroadmap.txt',
+    });
+  });
+
   it('does not start modules when required policy context is invalid', async () => {
     const dir = await fixture({ 'ROADMAP.txt': roadmap, 'subroadmap.txt': subroadmap, 'command.txt': 'missing authority marker' });
     const kernel = new EcepKernel(dir);
