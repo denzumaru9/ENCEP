@@ -30,11 +30,28 @@ export class WebSocketServer {
   constructor(
     httpServer: HttpServer,
     private eventBus: EventBus,
+    private readonly ownerWebOrigin?: string,
   ) {
+    const allowedOrigins: Array<string | RegExp> = [
+      'http://localhost:3000',
+      'http://localhost:3001',
+      /^https:\/\/.*\.app\.github\.dev$/,
+      ...(ownerWebOrigin ? [ownerWebOrigin] : []),
+    ];
     this.io = new SocketServer(httpServer, {
       cors: {
-        origin: ['http://localhost:3000', 'http://localhost:3001', /^https:\/\/.*\.app\.github\.dev$/],
+        origin: allowedOrigins,
         methods: ['GET', 'POST'],
+      },
+      // Browsers can open cross-origin WebSockets without CORS preflight.
+      // Bind owner-cookie handshakes to the configured HTTPS app origin.
+      allowRequest: (request, callback) => {
+        const ownerToken = readCookie(request.headers.cookie, OWNER_SESSION_COOKIE);
+        if (ownerToken) {
+          callback(null, Boolean(ownerWebOrigin && request.headers.origin === ownerWebOrigin));
+          return;
+        }
+        callback(null, true);
       },
       maxHttpBufferSize: 1024 * 1024,
     });
