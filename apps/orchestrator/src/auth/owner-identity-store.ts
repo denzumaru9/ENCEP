@@ -136,6 +136,12 @@ export class OwnerIdentityStore {
     now: Date;
   }): Promise<void> {
     requireValue(input.challenge, 'Challenge');
+    if (input.purpose !== 'oauth' && !input.ownerIdentityId) {
+      throw new Error('Owner identity is required for passkey and step-up challenges');
+    }
+    if (input.purpose === 'oauth' && input.ownerIdentityId) {
+      throw new Error('OAuth state challenges must not be bound to an existing owner session');
+    }
     if (input.expiresAt.getTime() <= input.now.getTime()) throw new Error('Challenge expiry must be in the future');
     await this.prisma.ownerAuthChallenge.create({ data: {
       ownerIdentityId: input.ownerIdentityId,
@@ -147,10 +153,20 @@ export class OwnerIdentityStore {
   }
 
   /** Atomic one-time consume prevents challenge replay across concurrent requests. */
-  async consumeChallenge(challenge: string, purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up', now = new Date()): Promise<boolean> {
+  async consumeChallenge(
+    challenge: string,
+    purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up',
+    now = new Date(),
+    ownerIdentityId?: string,
+  ): Promise<boolean> {
     if (!challenge) return false;
+    if (purpose !== 'oauth' && !ownerIdentityId) return false;
+    if (purpose === 'oauth' && ownerIdentityId) return false;
     const result = await this.prisma.ownerAuthChallenge.updateMany({
-      where: { challengeHash: sha256(challenge), purpose, consumedAt: null, expiresAt: { gt: now } },
+      where: {
+        challengeHash: sha256(challenge), purpose, ownerIdentityId: ownerIdentityId ?? null,
+        consumedAt: null, expiresAt: { gt: now },
+      },
       data: { consumedAt: now },
     });
     return result.count === 1;
