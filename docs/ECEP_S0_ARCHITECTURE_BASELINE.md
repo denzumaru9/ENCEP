@@ -15,8 +15,10 @@ This baseline is a supporting engineering artifact for Fase 0. It does not
 create a new product phase, change the 31-phase sequence, or authorize merge,
 release, deployment, production changes, or autonomous code execution.
 
-The active branch is a Draft/open PR #1 against `main`. The PR head at audit
-time is the commit above. No merge or deployment is part of this work.
+At the historical audit time, the active branch was a Draft/open PR #1 against
+`main`, with the PR head recorded above. PR #1 was subsequently merged after
+owner acceptance of Fase 0; this paragraph records the audit-time state only.
+No merge or deployment was part of the baseline audit.
 
 ECEP Core should be a lightweight engineering foundation, not a second
 assistant and not an autonomous privileged process. It must consume explicit
@@ -192,17 +194,42 @@ Not in scope now:
   tied to its own previously recorded code SHA; it is not transferred to a
   future ECEP code commit.
 
-## 9. ECEP-S0 acceptance checklist
+## 9. Subsequent evidence reconciliation
+
+The following checks were performed after the original audit snapshot; they do
+not change the historical inventory anchor above:
+
+- The recursive Git tree for the exact audit commit
+  `1837fb6deabac6458a1ff01acf59086aef54ca2f` was independently queried again.
+  It returned 126 tracked files, with the same area counts: apps 78,
+  packages 19, docs 10, .github 2, and root 17. The tree response was not
+  truncated. This independently reproduces the recorded API inventory; the
+  local-clone shell commands above have not been executed in this review.
+- The current `main` snapshot has since grown to 129 tracked files. That newer
+  count must not be substituted for the historical audit-commit inventory.
+- The later PR #3–#8 changes are validation/test/documentation work and do not
+  retroactively alter the contents of the recorded audit commit.
+- PR #9 workspace validation on pre-reconciliation head
+  `e00998539facaa30ea86dfb9afbe1e1f56148d13` completed successfully, including
+  TypeScript validation, backend tests, workspace builds, Android unit tests,
+  and debug APK build. This result applies only to that exact head. The
+  reconciliation edit itself requires a fresh run on its resulting SHA.
+- The original CI run identifiers in section 8 remain historical evidence at
+  audit time; their old pending status is not the current CI status.
+
+## 10. ECEP-S0 acceptance checklist
 
 | Criterion | Evidence | Status |
 |---|---|---|
-| Repository map is reproducible | Exact Git tree SHA and local reproduction commands above | Documented; independent reproduction pending |
+| Repository map is reproducible | Exact Git tree SHA; recursive Git tree independently re-queried with matching 126-file and area counts | API reproduction confirmed; local-clone command reproduction pending |
 | Module responsibility/input/output/dependency/permission/test contracts defined | Section 5 | Documented |
 | No unjustified duplication | Existing component reuse map in section 3; no ECEP implementation duplicated | Documented; review pending |
 | Baseline tied to exact commit | Branch head and tree SHA above | Recorded |
-| Current CI evidence inspected | Exact-head workflow runs in section 8 | Workspace passed; Android run pending |
+| Current CI evidence inspected | Historical runs in section 8 plus subsequent exact-head PR #9 runs in section 9 | Historical status reconciled; fresh CI required after this document edit |
 
-**ECEP-S0 is not yet accepted.** Acceptance requires independent review of
-this baseline, confirmation that the inventory reproduces, and a final check
-of the relevant CI on the commit containing this document. Until then,
-ECEP-S1 implementation remains blocked by the subroadmap dependency rule.
+**ECEP-S0 is not yet accepted.** The exact audit-commit inventory has now
+been independently reproduced through the Git tree API, but local-clone
+reproduction and owner/independent acceptance review remain open. The relevant
+CI must also pass on the exact commit containing this reconciliation. Until
+all open acceptance items are verified and accepted, ECEP-S1 implementation
+remains blocked by the subroadmap dependency rule.
