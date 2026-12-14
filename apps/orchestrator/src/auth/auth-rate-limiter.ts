@@ -30,3 +30,17 @@ export class RedisAuthRateLimit implements AuthRateLimit {
     return Number(result[0]) <= limit;
   }
 }
+
+export async function checkAuthRateLimit(
+  limiter: AuthRateLimit | undefined,
+  request: { socket?: { remoteAddress?: string } },
+  scope: string,
+  limit: number,
+  windowMs: number,
+): Promise<boolean> {
+  if (!limiter) return true;
+  // Do not trust X-Forwarded-For: the reverse proxy must preserve the TCP peer
+  // address or supply a future explicitly trusted-proxy integration.
+  const address = request.socket?.remoteAddress ?? 'unknown-peer';
+  return limiter.consume(scope, address, limit, windowMs);
+}
