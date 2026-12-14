@@ -11,6 +11,7 @@ import { WebSocketServer } from './services/websocket-server.js';
 import { createAdapter } from './adapters/index.js';
 import { AGENT_ROLES } from '@encep/shared';
 import type { PrismaClient } from '@prisma/client';
+import { OwnerIdentityStore } from './auth/owner-identity-store.js';
 
 async function main() {
   const config = loadConfig();
@@ -61,6 +62,7 @@ async function main() {
   const wsServer = new WebSocketServer(httpServer, eventBus);
   wsServer.setSessionGateway(sessionGateway);
   wsServer.setDb(db);
+  wsServer.setOwnerIdentityStore(new OwnerIdentityStore(db));
 
   // Recover sessions left ACTIVE by an unclean shutdown. They can be resumed on demand.
   await db.session.updateMany({ where: { status: 'ACTIVE' }, data: { status: 'IDLE' } });
