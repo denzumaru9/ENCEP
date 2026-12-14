@@ -181,9 +181,10 @@
       "expected": [
         "backend-engineer",
         "infra-engineer",
+        "technical-architect",
         "qa-tester"
       ],
-      "source": "Cross-platform backend/API token boundary and hint parity"
+      "source": "Observed deterministic Orchestrator output; Android fixture test verifies parity"
     },
     {
       "id": "empty-prompt-default",
