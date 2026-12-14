@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
-  "name": "encep-dashboard",
+  "name": "encep",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-14",
   "compatibility_flags": ["nodejs_compat"],
