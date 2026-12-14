@@ -48,7 +48,7 @@ describe('ECEP planning and change traceability', () => {
   });
 
   it('keeps active-phase work in backlog when a dependency belongs to another phase', () => {
-    const dependency = proposal({ id: 'phase-two-prerequisite', requirementId: 'phase-two-req', roadmapPhase: 2 });
+    const dependency = proposal({ id: 'phase-two-prerequisite', requirementId: 'phase-two-req', roadmapPhase: 2, acceptanceChecks: [{ id: 'phase-two-check', description: 'Phase two prerequisite is verified' }] });
     const active = proposal({ id: 'phase-one-work', requirementId: 'phase-one-req', dependencies: ['phase-two-prerequisite'] });
     const plan = buildEngineeringPlan(context, [active, dependency]);
     expect(plan.planned).toHaveLength(0);
@@ -76,7 +76,7 @@ describe('ECEP planning and change traceability', () => {
   it('rejects missing dependencies, cycles, and duplicate work item ids', () => {
     expect(() => buildEngineeringPlan(context, [proposal({ dependencies: ['missing'] })])).toThrow(/Unknown dependency/);
     const first = proposal({ id: 'first', dependencies: ['second'] });
-    const second = proposal({ id: 'second', requirementId: 'second-req', dependencies: ['first'] });
+    const second = proposal({ id: 'second', requirementId: 'second-req', dependencies: ['first'], acceptanceChecks: [{ id: 'second-check', description: 'Second work item is verified' }] });
     expect(() => buildEngineeringPlan(context, [first, second])).toThrow(/dependency cycle/);
     expect(() => buildEngineeringPlan(context, [proposal(), proposal({ requirementId: 'other' })])).toThrow(/Duplicate work item id/);
   });
