@@ -4,7 +4,7 @@ import type { AgentEvent } from '@encep/shared';
 import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 import type { SessionGateway } from './session-gateway.js';
 import { timingSafeEqual } from 'node:crypto';
-import { validateChatMessage } from './realtime-command-validation.js';
+import { createRealtimeChatCommandHandler } from './realtime-chat-command-handlers.js';
 import { createRealtimeSessionCommandHandlers } from './realtime-session-command-handlers.js';
 import type { OwnerSessionResolver } from '../ports/owner-session.js';
 import type { AgentRepository } from '../ports/agents.js';
@@ -131,44 +131,15 @@ export class WebSocketServer {
         }
       }
 
-      // Handle user chat messages — route to SessionGateway
-      socket.on('chat:message', async (data: {
-        content: string;
-        sessionId?: string;
-        projectName?: string;
-        targetAgent?: string;
-      }) => {
-        const validation = validateChatMessage(data);
-        if (!validation.ok) {
-          socket.emit('chat:error', { message: validation.error });
-          return;
-        }
-        data = validation.value;
-        console.log(`[WS] Chat message (session: ${data.sessionId ?? 'new'}, project: ${data.projectName ?? 'default'}): ${data.content.slice(0, 80)}`);
-
-        // Broadcast user message to all clients immediately
-        this.io.emit('chat:user-message', data);
-
-        if (!this.sessionGateway) {
-          socket.emit('chat:error', { message: 'Session gateway not available' });
-          return;
-        }
-
-        try {
-          if (data.sessionId) {
-            // Send to existing session
-            await this.sessionGateway.sendMessage(data.sessionId, data.content, data.targetAgent);
-          } else {
-  // Create a new session
-  const projectName = data.projectName ?? 'default';
-  const sessionId = await this.sessionGateway.createSession(projectName, data.content, data.targetAgent);
-  socket.emit('session:created', { sessionId, projectName });
-}
-        } catch (err) {
-          console.error('[WS] Error routing message:', err);
-          socket.emit('chat:error', { message: 'Failed to process message' });
-        }
+      // Chat command orchestration is independent of the Socket.IO transport.
+      const chatCommand = createRealtimeChatCommandHandler({
+        getSessionGateway: () => this.sessionGateway,
+        broadcast: (event, payload) => { this.io.emit(event, payload); },
+        emit: (event, payload) => { socket.emit(event, payload); },
+        onMessage: (data) => console.log(`[WS] Chat message (session: ${data.sessionId ?? 'new'}, project: ${data.projectName ?? 'default'}): ${data.content.slice(0, 80)}`),
+        onError: (context, error) => console.error(`[WS] Error ${context}:`, error),
       });
+      socket.on('chat:message', (input: unknown) => chatCommand.handle(input));
 
       // Session management commands are orchestrated outside the Socket.IO transport.
       const sessionCommands = createRealtimeSessionCommandHandlers({
