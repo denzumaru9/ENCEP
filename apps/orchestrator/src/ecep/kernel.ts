@@ -1,0 +1,101 @@
+import type { PolicyContext } from './policy-context.js';
+import { loadPolicyContext } from './policy-context.js';
+import { DependencyContainer } from './dependency-container.js';
+
+export interface EcepModule {
+  id: string;
+  start(context: PolicyContext, dependencies: DependencyContainer): Promise<void> | void;
+  stop?(): Promise<void> | void;
+}
+
+export type KernelState = 'created' | 'initializing' | 'ready' | 'failed' | 'stopped';
+
+export class EcepKernel {
+  private state: KernelState = 'created';
+  private context?: PolicyContext;
+  private readonly modules = new Map<string, EcepModule>();
+  private readonly dependencies = new DependencyContainer();
+  private readonly started: EcepModule[] = [];
+
+  constructor(private readonly repositoryRoot: string) {}
+
+  getState(): KernelState {
+    return this.state;
+  }
+
+  getDependencies(): DependencyContainer {
+    if (this.state !== 'ready') {
+      throw new Error('ECEP dependency container is unavailable until initialization succeeds');
+    }
+    return this.dependencies;
+  }
+
+  getContext(): PolicyContext {
+    if (this.state !== 'ready' || !this.context) {
+      throw new Error('ECEP kernel context is unavailable until initialization succeeds');
+    }
+    return this.context;
+  }
+
+  register(module: EcepModule): void {
+    if (this.state !== 'created') throw new Error('Modules can only be registered before initialization');
+    if (!module.id.trim()) throw new Error('Module id must not be empty');
+    if (this.modules.has(module.id)) throw new Error('Duplicate ECEP module: ' + module.id);
+    this.modules.set(module.id, module);
+  }
+
+  async initialize(): Promise<PolicyContext> {
+    if (this.state !== 'created') throw new Error('Cannot initialize ECEP kernel from state ' + this.state);
+    this.state = 'initializing';
+    try {
+      // Fail closed: no module starts until all mandatory policy documents validate.
+      this.context = await loadPolicyContext(this.repositoryRoot);
+      for (const module of this.modules.values()) {
+        await module.start(this.context, this.dependencies);
+        this.started.push(module);
+      }
+      this.state = 'ready';
+      return this.context;
+    } catch (error) {
+      this.state = 'failed';
+      try {
+        await this.stopStartedModules();
+      } catch {
+        // Preserve the initialization error; cleanup failures must not hide it.
+      }
+      this.context = undefined;
+      this.dependencies.clear();
+      throw error;
+    }
+  }
+
+  async shutdown(): Promise<void> {
+    if (this.state === 'stopped') return;
+    let cleanupError: unknown;
+    try {
+      await this.stopStartedModules();
+    } catch (error) {
+      cleanupError = error;
+    }
+    this.context = undefined;
+    this.dependencies.clear();
+    this.state = 'stopped';
+    if (cleanupError) throw cleanupError;
+  }
+
+  private async stopStartedModules(): Promise<void> {
+    const errors: unknown[] = [];
+    for (const module of [...this.started].reverse()) {
+      try {
+        await module.stop?.();
+      } catch (error) {
+        errors.push(error);
+      } finally {
+        this.started.pop();
+      }
+    }
+    if (errors.length > 0) {
+      throw new AggregateError(errors, 'One or more ECEP modules failed to stop');
+    }
+  }
+}

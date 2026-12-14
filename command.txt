@@ -1,6 +1,9 @@
 DAFTAR COMMAND RESMI ENCEP
 ============================
 
+Versi: 1.0
+Tanggal: 2026-12-14
+
 Command  Fungsi
 -------  ---------------------------------------------------------------
 S / s    Menampilkan status terkini ENCEP, terutama status CI saat ini.
