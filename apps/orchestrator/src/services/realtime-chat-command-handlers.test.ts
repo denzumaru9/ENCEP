@@ -61,15 +61,6 @@ describe('realtime chat command handler', () => {
 
   it('reports gateway failures without leaking internal error details', async () => {
     const onError = vi.fn();
-    const handler = createRealtimeChatCommandHandler({
-      getSessionGateway: () => ({
-        sendMessage: async () => { throw new Error('private detail'); },
-        createSession: async () => 'unused',
-      }),
-      broadcast: vi.fn(),
-      emit: vi.fn(),
-      onError,
-    });
     const emit = vi.fn();
     const guarded = createRealtimeChatCommandHandler({
       getSessionGateway: () => ({
@@ -83,6 +74,5 @@ describe('realtime chat command handler', () => {
     await guarded.handle({ content: 'hello', sessionId: 'session-1' });
     expect(emit).toHaveBeenCalledWith('chat:error', { message: 'Failed to process message' });
     expect(onError).toHaveBeenCalledWith('routing chat message', expect.any(Error));
-    expect(handler).toBeDefined();
   });
 });
