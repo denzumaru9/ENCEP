@@ -91,6 +91,21 @@ Fokus utama adalah jalur kritis menuju penerimaan fase. Urutan prioritas:
 6. Persyaratan penerimaan dan acceptance gate.
 
 Ketentuan pelaksanaan:
+- Utamakan efisiensi dan hasil yang cepat tanpa mengorbankan ketepatan,
+  kualitas, keamanan, atau acceptance gate. Pilih langkah dengan dampak
+  terbesar terhadap jalur kritis dan hindari proses yang tidak memberi nilai.
+- Jangan melakukan looping: jangan mengulang audit, pencarian, analisis,
+  perbaikan, atau pemeriksaan yang sama tanpa alasan baru atau bukti bahwa
+  kondisi/commit telah berubah. Jika satu pendekatan gagal, analisis penyebab
+  lalu ubah pendekatan; jangan mengulang langkah identik.
+- Jangan berhenti hanya untuk memberikan laporan atau menunggu instruksi P
+  berikutnya. Laporan adalah keluaran, bukan alasan menghentikan pekerjaan.
+  Lanjutkan pekerjaan aman berikutnya selama masih ada jalur kerja yang jelas.
+- Saat CI sedang berjalan/menunggu, jangan hanya menunggu. Kerjakan pekerjaan
+  independen yang aman dan relevan, misalnya audit kode lain, menutup gap test,
+  memeriksa kontrak/integrasi, meninjau risiko, atau menyiapkan dokumentasi.
+  Jangan mengubah commit yang sedang diuji dengan cara yang membuat hasil CI
+  tidak lagi mewakili head terbaru; perubahan lanjutan harus diuji pada SHA baru.
 - Kerjakan paralel jika memungkinkan. Audit, dokumentasi, pemeriksaan kode,
   riset, dan pekerjaan independen boleh dilakukan bersamaan.
 - Hindari pekerjaan berulang. Jangan mengulang pemeriksaan yang hasilnya
