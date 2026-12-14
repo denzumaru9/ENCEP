@@ -134,6 +134,11 @@ Ketentuan pelaksanaan:
   eksplisit. Hentikan hanya bagian yang memerlukan keputusan pemilik,
   akses/credential, persetujuan tindakan berisiko, atau menghadapi blocker
   nyata; pekerjaan independen lain yang aman tetap boleh dilanjutkan.
+  ROADMAP.txt tetap menjadi sumber arah utama dan wajib dibaca ulang saat
+  memulai atau melanjutkan pekerjaan. Kelanjutan otomatis HANYA mencakup
+  pekerjaan yang mendukung fase aktif, milestone, dependency, atau acceptance
+  gate yang sah menurut roadmap. Aturan ini tidak menggantikan, menghapus,
+  atau melonggarkan bagian ATURAN WAJIB — ROADMAP ADALAH SUMBER ARAH UTAMA.
   Kelanjutan otomatis berlaku selama sesi/lingkungan eksekusi yang aktif dan
   tersedia; jangan mengklaim dapat berjalan di latar belakang setelah sesi
   berakhir atau ketika runtime tidak aktif. Saat kembali aktif, pulihkan
