@@ -48,6 +48,19 @@
         "qa-tester"
       ],
       "source": "Orchestrator e.commerce hint regex; regression vector for Android literal matching"
+    },
+    {
+      "id": "ci-cd-pipeline",
+      "prompt": "Atur CI/CD pipeline",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "infra-engineer",
+        "devops-engineer",
+        "sre-engineer",
+        "qa-tester"
+      ],
+      "source": "Orchestrator ci.cd hint regex; regression vector for Android literal matching"
     }
   ],
   "notYetSpecified": [
