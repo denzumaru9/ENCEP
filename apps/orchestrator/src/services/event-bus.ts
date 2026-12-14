@@ -1,18 +1,18 @@
 import type Redis from 'ioredis';
 import type { AgentEvent } from '@encep/shared';
 import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
+import type { AgentEventHistoryReader, AgentEventPublisher } from '../ports/events.js';
 
-export class EventBus {
+export class EventBus implements AgentEventPublisher, AgentEventHistoryReader {
   constructor(
     private publisher: Redis,
     private subscriber: Redis,
   ) {}
 
-  /** Dual-write: publish to Pub/Sub + append to Stream */
+  /** Dual-write: append to durable streams before live Pub/Sub notification. */
   async publish(event: AgentEvent): Promise<void> {
     const payload = JSON.stringify(event);
 
-    // Write to persistent Redis Stream
     await this.publisher.xadd(
       REDIS_STREAMS.EVENTS,
       'MAXLEN', '~', 10000,
@@ -20,7 +20,6 @@ export class EventBus {
       'data', payload,
     );
 
-    // Also write to per-agent stream
     await this.publisher.xadd(
       REDIS_STREAMS.agentEvents(event.agentId),
       'MAXLEN', '~', 2000,
@@ -28,12 +27,11 @@ export class EventBus {
       'data', payload,
     );
 
-    // Publish to Pub/Sub for real-time subscribers
     await this.publisher.publish(REDIS_CHANNELS.EVENTS, payload);
     await this.publisher.publish(REDIS_CHANNELS.agentEvents(event.agentId), payload);
   }
 
-  /** Publish agent status update */
+  /** Publish agent status update. */
   async publishStatus(agentId: string, status: string): Promise<void> {
     await this.publisher.publish(
       REDIS_CHANNELS.agentStatus(agentId),
@@ -41,7 +39,7 @@ export class EventBus {
     );
   }
 
-  /** Subscribe to real-time events */
+  /** Subscribe to real-time events. */
   async subscribe(
     channel: string,
     callback: (event: AgentEvent) => void,
@@ -52,13 +50,13 @@ export class EventBus {
         try {
           callback(JSON.parse(message));
         } catch {
-          // Ignore non-JSON messages
+          // Ignore non-JSON messages.
         }
       }
     });
   }
 
-  /** Read event history from Stream for replay on reconnect */
+  /** Read event history from Stream for replay on reconnect. */
   async getHistory(
     streamKey: string,
     lastId: string = '0',

@@ -46,10 +46,11 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
     expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(outcomes.filter((result) => result.status === 'rejected')).toHaveLength(1);
     const winner = outcomes.find((result): result is PromiseFulfilledResult<Awaited<ReturnType<typeof first.bootstrapGithubOwner>>> => result.status === 'fulfilled')!;
-    ownerId = winner.value.id;
+    const createdOwnerId = winner.value.id;
+    ownerId = createdOwnerId;
 
     const challenge = 'challenge-' + randomUUID();
-    await first.createChallenge({ ownerIdentityId: ownerId, challenge, purpose: 'passkey_registration',
+    await first.createChallenge({ ownerIdentityId: createdOwnerId, challenge, purpose: 'passkey_registration',
       expiresAt: new Date(now.getTime() + 60_000), now });
     const consumed = await Promise.all([
       first.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000)),
@@ -59,7 +60,7 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
 
     const token = 'session-' + randomUUID();
     const csrfToken = 'csrf-' + randomUUID();
-    await first.createSession({ ownerIdentityId: ownerId, token, csrfToken,
+    await first.createSession({ ownerIdentityId: createdOwnerId, token, csrfToken,
       expiresAt: new Date(now.getTime() + 60_000), now });
     expect(await competing.resolveSession(token, new Date(now.getTime() + 2_000))).toMatchObject({
       ownerIdentityId: ownerId, providerUserId, providerLogin: 'verified-owner',

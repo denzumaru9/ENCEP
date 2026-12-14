@@ -2,12 +2,13 @@ import { Server as SocketServer } from 'socket.io';
 import type { Server as HttpServer } from 'http';
 import type { AgentEvent } from '@encep/shared';
 import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
-import type { EventBus } from './event-bus.js';
 import type { SessionGateway } from './session-gateway.js';
-import type { PrismaClient } from '@prisma/client';
 import { timingSafeEqual } from 'node:crypto';
-import { AGENT_ROLE_MAP } from '@encep/shared';
-import type { OwnerIdentityStore } from '../auth/owner-identity-store.js';
+import { createRealtimeChatCommandHandler } from './realtime-chat-command-handlers.js';
+import { createRealtimeSessionCommandHandlers } from './realtime-session-command-handlers.js';
+import type { OwnerSessionResolver } from '../ports/owner-session.js';
+import type { AgentRepository } from '../ports/agents.js';
+import type { AgentEventHistoryReader, AgentEventPublisher } from '../ports/events.js';
 
 const OWNER_SESSION_COOKIE = 'encep_owner_session';
 
@@ -24,12 +25,12 @@ function readCookie(header: string | undefined, name: string): string | null {
 export class WebSocketServer {
   private io: SocketServer;
   private sessionGateway: SessionGateway | null = null;
-  private db: PrismaClient | null = null;
-  private ownerIdentityStore: OwnerIdentityStore | null = null;
+  private agentRepository: AgentRepository | null = null;
+  private ownerIdentityStore: OwnerSessionResolver | null = null;
 
   constructor(
     httpServer: HttpServer,
-    private eventBus: EventBus,
+    private eventBus: AgentEventPublisher & AgentEventHistoryReader,
   ) {
     this.io = new SocketServer(httpServer, {
       cors: {
@@ -89,13 +90,13 @@ export class WebSocketServer {
   }
 
   /** Attach durable owner identity/session resolver before accepting authenticated sockets. */
-  setOwnerIdentityStore(store: OwnerIdentityStore): void {
+  setOwnerIdentityStore(store: OwnerSessionResolver): void {
     this.ownerIdentityStore = store;
   }
 
-  /** Attach DB for sending agent status snapshots on connect */
-  setDb(db: PrismaClient): void {
-    this.db = db;
+  /** Attach agent status reader for sending snapshots on connect. */
+  setAgentRepository(repository: AgentRepository): void {
+    this.agentRepository = repository;
   }
 
   private setupHandlers(): void {
@@ -111,11 +112,9 @@ export class WebSocketServer {
       }
 
       // Send current agent statuses from DB so the UI is immediately up-to-date
-      if (this.db) {
+      if (this.agentRepository) {
         try {
-          const agents = await this.db.agent.findMany({
-            select: { configId: true, status: true },
-          });
+          const agents = await this.agentRepository.listStatusSnapshots();
           socket.emit('agent:status-snapshot', agents);
         } catch {
           // Best effort
@@ -132,112 +131,26 @@ export class WebSocketServer {
         }
       }
 
-      // Handle user chat messages — route to SessionGateway
-      socket.on('chat:message', async (data: {
-        content: string;
-        sessionId?: string;
-        projectName?: string;
-        targetAgent?: string;
-      }) => {
-        if (!data || typeof data.content !== 'string' || !data.content.trim() || data.content.length > 10000) {
-          socket.emit('chat:error', { message: 'Message must contain 1–10000 characters' });
-          return;
-        }
-        if (data.sessionId !== undefined && (typeof data.sessionId !== 'string' || !data.sessionId.trim())) {
-          socket.emit('chat:error', { message: 'Invalid session ID' });
-          return;
-        }
-        if (data.projectName !== undefined && (typeof data.projectName !== 'string' || data.projectName.length > 120)) {
-          socket.emit('chat:error', { message: 'Project name must be 120 characters or fewer' });
-          return;
-        }
-        if (data.targetAgent && !AGENT_ROLE_MAP.has(data.targetAgent)) {
-          socket.emit('chat:error', { message: 'Unknown target agent' });
-          return;
-        }
-        console.log(`[WS] Chat message (session: ${data.sessionId ?? 'new'}, project: ${data.projectName ?? 'default'}): ${data.content.slice(0, 80)}`);
+      // Chat command orchestration is independent of the Socket.IO transport.
+      const chatCommand = createRealtimeChatCommandHandler({
+        getSessionGateway: () => this.sessionGateway,
+        broadcast: (event, payload) => { this.io.emit(event, payload); },
+        emit: (event, payload) => { socket.emit(event, payload); },
+        onMessage: (data) => console.log(`[WS] Chat message (session: ${data.sessionId ?? 'new'}, project: ${data.projectName ?? 'default'}): ${data.content.slice(0, 80)}`),
+        onError: (context, error) => console.error(`[WS] Error ${context}:`, error),
+      });
+      socket.on('chat:message', (input: unknown) => chatCommand.handle(input));
 
-        // Broadcast user message to all clients immediately
-        this.io.emit('chat:user-message', data);
-
-        if (!this.sessionGateway) {
-          socket.emit('chat:error', { message: 'Session gateway not available' });
-          return;
-        }
-
-        try {
-          if (data.sessionId) {
-            // Send to existing session
-            await this.sessionGateway.sendMessage(data.sessionId, data.content, data.targetAgent);
-          } else {
-  // Create a new session
-  const projectName = data.projectName ?? 'default';
-  const sessionId = await this.sessionGateway.createSession(projectName, data.content, data.targetAgent);
-  socket.emit('session:created', { sessionId, projectName });
-}
-        } catch (err) {
-          console.error('[WS] Error routing message:', err);
-          socket.emit('chat:error', { message: 'Failed to process message' });
-        }
+      // Session management commands are orchestrated outside the Socket.IO transport.
+      const sessionCommands = createRealtimeSessionCommandHandlers({
+        getSessionGateway: () => this.sessionGateway,
+        emit: (event, payload) => { socket.emit(event, payload); },
+        onError: (context, error) => console.error(`[WS] Error ${context}:`, error),
       });
 
-      // Session management events
-      socket.on('session:create', async (data: { projectName: string; message?: string }) => {
-        if (!data || typeof data.projectName !== 'string' || !data.projectName.trim() || data.projectName.length > 120 || (data.message !== undefined && (typeof data.message !== 'string' || data.message.length > 10000))) {
-          socket.emit('chat:error', { message: 'Project name must contain 1–120 characters' });
-          return;
-        }
-        if (!this.sessionGateway) {
-          socket.emit('chat:error', { message: 'Session gateway not available' });
-          return;
-        }
-        try {
-          const sessionId = await this.sessionGateway.createSession(data.projectName, data.message ?? 'Hello');
-          socket.emit('session:created', { sessionId, projectName: data.projectName });
-        } catch (err) {
-          console.error('[WS] Error creating session:', err);
-          socket.emit('chat:error', { message: 'Failed to create session' });
-        }
-      });
-
-      socket.on('session:switch', async (data: { sessionId: string }) => {
-        if (!data || typeof data.sessionId !== 'string' || !data.sessionId.trim()) {
-          socket.emit('chat:error', { message: 'A valid session ID is required' });
-          return;
-        }
-        if (!this.sessionGateway) {
-          socket.emit('chat:error', { message: 'Session gateway not available' });
-          return;
-        }
-        try {
-          if (await this.sessionGateway.hasStoredSession(data.sessionId)) {
-            socket.emit('session:switched', { sessionId: data.sessionId });
-          } else {
-            socket.emit('chat:error', { message: `Session ${data.sessionId} not found` });
-          }
-        } catch (err) {
-          console.error('[WS] Error switching session:', err);
-          socket.emit('chat:error', { message: 'Failed to switch session' });
-        }
-      });
-
-      socket.on('session:stop', async (data: { sessionId: string }) => {
-        if (!data || typeof data.sessionId !== 'string' || !data.sessionId.trim()) {
-          socket.emit('chat:error', { message: 'A valid session ID is required' });
-          return;
-        }
-        if (!this.sessionGateway) {
-          socket.emit('chat:error', { message: 'Session gateway not available' });
-          return;
-        }
-        try {
-          await this.sessionGateway.stopSession(data.sessionId);
-          socket.emit('session:stopped', { sessionId: data.sessionId });
-        } catch (err) {
-          console.error('[WS] Error stopping session:', err);
-          socket.emit('chat:error', { message: `Failed to stop session ${data.sessionId}` });
-        }
-      });
+      socket.on('session:create', (input: unknown) => sessionCommands.create(input));
+      socket.on('session:switch', (input: unknown) => sessionCommands.switch(input));
+      socket.on('session:stop', (input: unknown) => sessionCommands.stop(input));
 
       socket.on('session:list', async () => {
         if (!this.sessionGateway) {

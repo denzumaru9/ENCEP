@@ -5,7 +5,7 @@
   "description": "ENCEP Offline-first AI Assistant — mock-powered virtual AI office with 21 specialist agents",
   "scripts": {
     "dev": "turbo dev",
-    "build": "turbo build",
+    "build": "pnpm --filter @encep/orchestrator db:generate && turbo build",
     "lint": "turbo lint",
     "clean": "turbo clean",
     "db:generate": "turbo db:generate",

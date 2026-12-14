@@ -5,12 +5,13 @@ import { getDb, disconnectDb } from './services/db-service.js';
 import { getRedisPublisher, getRedisSubscriber, disconnectRedis } from './services/redis-service.js';
 import { EventBus } from './services/event-bus.js';
 import { SessionGateway } from './services/session-gateway.js';
+import { PrismaSessionRepository } from './repositories/prisma-session-repository.js';
+import { PrismaAgentRepository } from './repositories/prisma-agent-repository.js';
 import { HookReceiver } from './services/hook-receiver.js';
 import { FileWatcher } from './services/file-watcher.js';
 import { WebSocketServer } from './services/websocket-server.js';
 import { createAdapter } from './adapters/index.js';
 import { AGENT_ROLES } from '@encep/shared';
-import type { PrismaClient } from '@prisma/client';
 import { OwnerIdentityStore } from './auth/owner-identity-store.js';
 
 async function main() {
@@ -35,9 +36,11 @@ async function main() {
   // Build service graph
   const eventBus = new EventBus(redisPub, redisSub);
   const adapter = await createAdapter(config.ENCEP_ADAPTER);
-  const sessionGateway = new SessionGateway(adapter, eventBus, db);
+  const sessionRepository = new PrismaSessionRepository(db);
+  const agentRepository = new PrismaAgentRepository(db);
+  const sessionGateway = new SessionGateway(adapter, eventBus, sessionRepository, agentRepository);
   const hookReceiver = new HookReceiver(eventBus, hookSecret);
-  hookReceiver.setDb(db);
+  hookReceiver.setAgentRepository(agentRepository);
   const fileWatcher = new FileWatcher(eventBus);
 
   // HTTP server handles both hooks (POST /hooks/event) and WebSocket upgrades
@@ -61,14 +64,14 @@ async function main() {
 
   const wsServer = new WebSocketServer(httpServer, eventBus);
   wsServer.setSessionGateway(sessionGateway);
-  wsServer.setDb(db);
+  wsServer.setAgentRepository(agentRepository);
   wsServer.setOwnerIdentityStore(new OwnerIdentityStore(db));
 
   // Recover sessions left ACTIVE by an unclean shutdown. They can be resumed on demand.
-  await db.session.updateMany({ where: { status: 'ACTIVE' }, data: { status: 'IDLE' } });
+  await sessionRepository.recoverActiveSessions();
 
   // Seed agent metadata (for UI display)
-  await seedAgentMetadata(db);
+  await seedAgentMetadata(agentRepository);
 
   await new Promise<void>((resolve, reject) => {
     const onError = (error: Error) => {
@@ -116,25 +119,18 @@ async function main() {
 }
 
 /** Seed all agent metadata in DB so UI can display them from boot */
-async function seedAgentMetadata(db: PrismaClient) {
+async function seedAgentMetadata(agentRepository: PrismaAgentRepository) {
   // Reset all agents to OFFLINE on boot
-  await db.agent.updateMany({
-    data: { status: 'OFFLINE', sessionId: null, taskId: null },
-  });
+  await agentRepository.resetAllOffline();
 
   // Upsert all MVP agents as IDLE
   const mvpAgents = AGENT_ROLES.filter(r => r.mvpActive);
   for (const role of mvpAgents) {
-    await db.agent.upsert({
-      where: { configId: role.id },
-      update: { status: 'IDLE' },
-      create: {
-        configId: role.id,
-        name: role.name,
-        role: role.role,
-        icon: role.icon,
-        status: 'IDLE',
-      },
+    await agentRepository.upsertMetadata({
+      configId: role.id,
+      name: role.name,
+      role: role.role,
+      icon: role.icon,
     });
   }
   console.log(`[ENCEP] ${mvpAgents.length} agents seeded`);

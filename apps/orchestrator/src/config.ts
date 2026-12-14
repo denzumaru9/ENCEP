@@ -38,7 +38,7 @@ const envSchema = z.object({
   ENCEP_ADAPTER: z.enum(['claude', 'mock']).default('mock'),
   ENCEP_MAX_CONCURRENT_AGENTS: z.coerce.number().default(10),
   ENCEP_TOKEN_BUDGET_DAILY: z.coerce.number().default(1_000_000),
-  ENCEP_ORCHESTRATOR_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  ENCEP_ORCHESTRATOR_PORT: z.coerce.number().int().min(1).max(65535).default(Number(process.env.PORT) || 4000),
   ENCEP_HOOK_SECRET: z.string().min(32).optional(),
   ENCEP_ACCESS_TOKEN: z.string().min(16).optional(),
 });
