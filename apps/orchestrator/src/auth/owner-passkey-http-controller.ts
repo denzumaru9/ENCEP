@@ -5,6 +5,7 @@ import type {
   RegistrationResponseJSON,
 } from '@simplewebauthn/server';
 import { OwnerIdentityStore } from './owner-identity-store.js';
+import { checkAuthRateLimit, type AuthRateLimit } from './auth-rate-limiter.js';
 import { OwnerPasskeyService, type WebAuthnRelyingParty } from './owner-passkey-service.js';
 
 const SESSION_COOKIE = 'encep_owner_session';
@@ -75,7 +76,7 @@ export class OwnerPasskeyHttpController {
   private readonly passkeys: OwnerPasskeyService;
   private readonly origin: string;
 
-  constructor(prisma: PrismaClient, relyingParty: WebAuthnRelyingParty) {
+  constructor(prisma: PrismaClient, relyingParty: WebAuthnRelyingParty, private readonly rateLimit?: AuthRateLimit) {
     this.identityStore = new OwnerIdentityStore(prisma);
     this.passkeys = new OwnerPasskeyService(prisma, relyingParty);
     this.origin = relyingParty.origin;
@@ -100,6 +101,16 @@ export class OwnerPasskeyHttpController {
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'POST');
       sendJson(res, 405, { error: 'Method not allowed' });
+      return;
+    }
+    try {
+      const allowed = await checkAuthRateLimit(this.rateLimit, req, `passkey:${path}`, 12, 5 * 60 * 1000);
+      if (!allowed) {
+        sendJson(res, 429, { error: 'Too many passkey requests; retry later' });
+        return;
+      }
+    } catch {
+      sendJson(res, 503, { error: 'Authentication protection is temporarily unavailable' });
       return;
     }
     if (req.headers.origin !== this.origin) {
