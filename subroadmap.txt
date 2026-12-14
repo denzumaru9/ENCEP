@@ -1224,3 +1224,58 @@ Batas aktual:
   persetujuan eksplisit untuk PR tersebut.
 Fase produk aktif tetap Fase 1 — SmartMock Engine v1. Roadmap resmi tetap
 tepat 31 fase (Fase 0–30); ECEP tetap program lintas fase.
+
+ERRATA TERBARU — OWNER AUTH UI DAN EXACT-HEAD VALIDATION (2026-12-14)
+-------------------------------------------------------------------------
+Status implementasi terbaru pada PR #25:
+- GET /auth/session memberikan status sesi minimal tanpa mengungkap token.
+- UI OwnerAuthControls terpasang pada TopBar: sign-in GitHub, status owner,
+  registrasi passkey, step-up, dan logout. Browser memakai
+  @simplewebauthn/browser 14.2.0.
+- UI hanya aktif bila NEXT_PUBLIC_ORCHESTRATOR_URL memiliki origin yang
+  sama dengan halaman browser. Deployment harus menyediakan HTTPS
+  same-origin reverse proxy untuk /auth/* dan WebSocket; split-origin
+  localhost:3000 -> localhost:4000 sengaja tidak dianggap konfigurasi auth
+  yang valid.
+- UI membaca CSRF cookie non-HttpOnly lalu mengirim X-CSRF-Token; session
+  cookie tetap HttpOnly.
+- Perbaikan TypeScript pada tipe opsi WebAuthn browser telah diverifikasi
+  oleh pipeline setelah kegagalan awal pada cast API options.
+
+Exact HEAD yang tervalidasi: 2fddc691c95667fd5ebd2fe9d74ccb396ce41e42.
+PR #25 tetap OPEN/UNMERGED, base main.
+CI pada exact HEAD:
+- ENCEP Workspace Validation #49297594532: SUCCESS.
+  Android unit tests/debug APK, frozen install, Prisma generation,
+  PostgreSQL migrations, TypeScript, backend tests, inventory, dan
+  seluruh workspace build lulus.
+- ECEP-S5 Quality and Security Gate #49297594636: SUCCESS.
+  Secret scan, isolated CI container boundary, production dependency audit,
+  frozen install, typecheck/tests/build, lockfile promotion, dan verifikasi
+  ulang exact branch contents lulus.
+- ECEP-S0 Inventory Reproduction #49297594584: SUCCESS.
+Bukti di atas berlaku untuk exact SHA tersebut, bukan otomatis untuk commit
+berikutnya.
+
+Batas yang tetap terbuka:
+- OAuth App, owner numeric ID, client secret, PKCE secret, callback HTTPS,
+  RP configuration, dan reverse proxy belum dikonfigurasi atau diuji live.
+- UI/HTTP belum diuji melalui browser E2E; autentikasi tidak dinyatakan
+  operasional deployment hanya karena build dan unit tests sukses.
+- Tidak ada rate limiting khusus OAuth/passkey.
+- Passkey mendukung registrasi dan step-up setelah OAuth, bukan login
+  passkey mandiri.
+- Owner grant/approval management API/UI dan wiring Execution Broker ke
+  server belum tersedia.
+- Cloud Development Runtime, Local Android Runtime, executor
+  shell/process/filesystem, streaming terminal, durable job lifecycle/
+  recovery, dan production sandbox integration belum tersedia.
+- NEXT_PUBLIC_ENCEP_ACCESS_TOKEN masih merupakan jalur kompatibilitas
+  WebSocket lama; belum boleh dianggap sebagai autentikasi owner dan
+  migrasinya masih terbuka.
+- CI container-boundary hanya membuktikan isolasi job CI, bukan sandbox
+  runtime produksi; cancellation adapter masih cooperative.
+- ECEP-S6 belum diterima pemilik proyek. PR #25 tidak boleh di-merge tanpa
+  persetujuan eksplisit untuk PR tersebut.
+Fase produk aktif tetap Fase 1 — SmartMock Engine v1; roadmap resmi tetap
+31 fase (Fase 0–30), ECEP tetap program lintas fase.
