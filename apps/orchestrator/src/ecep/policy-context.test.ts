@@ -242,11 +242,19 @@ describe('ECEP policy context and kernel', () => {
       stop: () => { throw cleanupError; },
     });
 
-    await expect(kernel.initialize()).rejects.toMatchObject({
-      name: 'AggregateError',
-      message: 'ECEP kernel initialization failed and rollback encountered errors',
-    });
-    await expect(kernel.initialize()).rejects.toBeDefined();
+    let initializationError: unknown;
+    try {
+      await kernel.initialize();
+    } catch (error) {
+      initializationError = error;
+    }
+
+    expect(initializationError).toBeInstanceOf(AggregateError);
+    const aggregate = initializationError as AggregateError;
+    expect(aggregate.message).toBe('ECEP kernel initialization failed and rollback encountered errors');
+    expect(aggregate.errors[0]).toBe(startupError);
+    expect(aggregate.errors[1]).toBeInstanceOf(AggregateError);
+    expect((aggregate.errors[1] as AggregateError).errors).toContain(cleanupError);
     expect(kernel.getState()).toBe('failed');
   });
 
