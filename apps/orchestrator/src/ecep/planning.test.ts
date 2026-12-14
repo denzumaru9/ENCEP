@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildEngineeringPlan, type PlanningContext, type WorkItemProposal } from './planning.js';
+import { buildEngineeringPlan, linkChangesToPlan, type PlanningContext, type WorkItemProposal } from './planning.js';
 
 const context: PlanningContext = {
   activePhase: 1,
@@ -85,6 +85,40 @@ describe('ECEP planning and change traceability', () => {
     expect(() => buildEngineeringPlan({ ...context, roadmapCommitSha: 'main' }, [proposal()])).toThrow(/full commit SHA/);
     expect(() => buildEngineeringPlan(context, [proposal({ acceptanceChecks: [] })])).toThrow(/requires risks/);
     expect(() => buildEngineeringPlan({ ...context, activePhase: 31 }, [proposal()])).toThrow(/0 through 30/);
+  });
+
+  it('links exact-commit diffs to planned files and acceptance checks', () => {
+    const plan = buildEngineeringPlan(context, [proposal()]);
+    const linked = linkChangesToPlan(plan, [{
+      workItemId: 'smartmock-audit',
+      commitSha: 'b'.repeat(40),
+      changedFiles: ['apps/orchestrator/src/smartmock.ts'],
+      acceptanceCheckIds: ['smartmock-contract-map'],
+    }]);
+    expect(linked[0].commitSha).toBe('b'.repeat(40));
+    expect(linked[0].changedFiles).toEqual(['apps/orchestrator/src/smartmock.ts']);
+  });
+
+  it('rejects diff evidence outside planned scope or with stale/missing identifiers', () => {
+    const plan = buildEngineeringPlan(context, [proposal()]);
+    expect(() => linkChangesToPlan(plan, [{
+      workItemId: 'smartmock-audit',
+      commitSha: 'b'.repeat(40),
+      changedFiles: ['apps/android/MainActivity.kt'],
+      acceptanceCheckIds: ['smartmock-contract-map'],
+    }])).toThrow(/outside the planned file scope/);
+    expect(() => linkChangesToPlan(plan, [{
+      workItemId: 'smartmock-audit',
+      commitSha: 'short',
+      changedFiles: ['apps/orchestrator/src/smartmock.ts'],
+      acceptanceCheckIds: ['smartmock-contract-map'],
+    }])).toThrow(/full commit SHA/);
+    expect(() => linkChangesToPlan(plan, [{
+      workItemId: 'smartmock-audit',
+      commitSha: 'b'.repeat(40),
+      changedFiles: ['apps/orchestrator/src/smartmock.ts'],
+      acceptanceCheckIds: ['unknown-check'],
+    }])).toThrow(/missing or unknown acceptance checks/);
   });
 
   it('does not generate patches or modify repository files', () => {
