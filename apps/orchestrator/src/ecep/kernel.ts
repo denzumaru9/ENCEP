@@ -40,12 +40,12 @@ export class EcepKernel {
   register(module: EcepModule): void {
     if (this.state !== 'created') throw new Error('Modules can only be registered before initialization');
     if (!module.id.trim()) throw new Error('Module id must not be empty');
-    if (this.modules.has(module.id)) throw new Error(\`Duplicate ECEP module: \${module.id}\`);
+    if (this.modules.has(module.id)) throw new Error('Duplicate ECEP module: ' + module.id);
     this.modules.set(module.id, module);
   }
 
   async initialize(): Promise<PolicyContext> {
-    if (this.state !== 'created') throw new Error(\`Cannot initialize ECEP kernel from state \${this.state}\`);
+    if (this.state !== 'created') throw new Error('Cannot initialize ECEP kernel from state ' + this.state);
     this.state = 'initializing';
     try {
       // Fail closed: no module starts until all mandatory policy documents validate.
