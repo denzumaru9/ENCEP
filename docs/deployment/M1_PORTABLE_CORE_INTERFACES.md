@@ -155,8 +155,10 @@ The current inbound payload validation is in WebSocketServer. M1 must extract th
 ## Implementation slice 2 — session and agent persistence ports
 
 - [x] Added `SessionRepository` and `PrismaSessionRepository`; SessionGateway routes Session persistence through the port.
+- [x] Routed startup recovery of sessions left ACTIVE after unclean shutdown through SessionRepository.
 - [x] Added the initial `AgentRepository` and `PrismaAgentRepository` for agent idle-state updates and realtime status snapshots.
 - [x] Injected the agent repository into SessionGateway and WebSocketServer; those application services no longer issue direct Prisma Agent queries.
+- [x] Added OwnerSessionResolver port; WebSocketServer now depends on the resolver capability rather than the concrete Prisma-backed owner store.
 - [x] Routed startup agent reset and metadata seeding through the same repository port.
 - [x] Routed hook-driven agent lifecycle status upserts through AgentRepository; HookReceiver no longer imports Prisma or accepts a PrismaClient.
 - [x] Changed WebSocketServer and HookReceiver to consume event capabilities rather than the concrete Redis EventBus class.
