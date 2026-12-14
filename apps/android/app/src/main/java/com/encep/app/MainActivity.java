@@ -43,13 +43,20 @@ public class MainActivity extends Activity {
     private LinearLayout sidebar;
 
     private View buildScreen() {
+        // Fixed screen shell: header and composer stay outside the scrollable body.
+        LinearLayout screen = new LinearLayout(this);
+        screen.setOrientation(LinearLayout.VERTICAL);
+        screen.setPadding(dp(16), dp(12), dp(16), dp(8));
+        screen.setBackgroundColor(0xFF000000);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(12), dp(16), dp(20));
-        root.setBackgroundColor(0xFF000000);
-        scroll.addView(root);
+        scroll.setClipToPadding(false);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(0, dp(10), 0, dp(12));
+        body.setBackgroundColor(0xFF000000);
+        scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -69,14 +76,14 @@ public class MainActivity extends Activity {
         TextView mode = text("OFFLINE NODE", 9, 0xFF7D9286, false);
         mode.setPadding(dp(9), 0, 0, 0);
         header.addView(mode);
-        root.addView(header);
+        screen.addView(header);
 
         sidebar = new LinearLayout(this);
         sidebar.setOrientation(LinearLayout.VERTICAL);
         sidebar.setVisibility(View.GONE);
         LinearLayout.LayoutParams sidebarP = new LinearLayout.LayoutParams(-1, -2);
         sidebarP.topMargin = dp(10);
-        root.addView(sidebar, sidebarP);
+        body.addView(sidebar, sidebarP);
         menu.setOnClickListener(v -> {
             boolean open = sidebar.getVisibility() != View.VISIBLE;
             sidebar.setVisibility(open ? View.VISIBLE : View.GONE);
@@ -102,7 +109,7 @@ public class MainActivity extends Activity {
         sidebar.addView(sidebarItem("▤  Workspace", () -> {
             sidebar.setVisibility(View.GONE);
             menu.setText("☰");
-            scroll.post(() -> scroll.smoothScrollTo(0, taskInput.getTop()));
+            scroll.post(() -> scroll.smoothScrollTo(0, taskInput.getTop() + sidebar.getTop()));
         }));
         sidebar.addView(sidebarItem("✓  Tugas", () -> {
             sidebar.setVisibility(View.GONE);
@@ -136,13 +143,16 @@ public class MainActivity extends Activity {
         taskList.setOrientation(LinearLayout.VERTICAL);
         sidebar.addView(taskList);
 
-        root.addView(sectionTitle("COMMUNICATION", ""));
-        root.addView(text("Percakapan langsung dengan ENCEP · lokal/offline.", 11, 0xFF91A69A, false));
+        LinearLayout.LayoutParams bodyScrollParams = new LinearLayout.LayoutParams(-1, 0, 1f);
+        screen.addView(scroll, bodyScrollParams);
+
+        body.addView(sectionTitle("COMMUNICATION", ""));
+        body.addView(text("Percakapan langsung dengan ENCEP · lokal/offline.", 11, 0xFF91A69A, false));
         messageList = new LinearLayout(this);
         messageList.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams listP = new LinearLayout.LayoutParams(-1, -2);
         listP.topMargin = dp(12);
-        root.addView(messageList, listP);
+        body.addView(messageList, listP);
         attachmentPreview = new LinearLayout(this);
         attachmentPreview.setOrientation(LinearLayout.HORIZONTAL);
         attachmentPreview.setVisibility(View.GONE);
@@ -151,7 +161,7 @@ public class MainActivity extends Activity {
         Button removeAttachment = button("✕");
         removeAttachment.setOnClickListener(v -> clearPendingImage());
         attachmentPreview.addView(removeAttachment, new LinearLayout.LayoutParams(dp(44), dp(38)));
-        root.addView(attachmentPreview);
+        screen.addView(attachmentPreview);
 
         LinearLayout composer = new LinearLayout(this);
         composer.setOrientation(LinearLayout.HORIZONTAL);
@@ -172,13 +182,13 @@ public class MainActivity extends Activity {
         sendP.leftMargin = dp(7);
         composer.addView(sendMessageButton, sendP);
         sendMessageButton.setOnClickListener(v -> sendMessage());
-        root.addView(composer);
+        screen.addView(composer);
 
         TextView footer = text("ENCEP  /  OFFLINE-FIRST NODE", 9, 0xFF718477, true);
         footer.setGravity(Gravity.CENTER);
         footer.setPadding(0, dp(20), 0, 0);
-        root.addView(footer);
-        return scroll;
+        body.addView(footer);
+        return screen;
     }
 
     private View sidebarItem(String label, Runnable action) {
