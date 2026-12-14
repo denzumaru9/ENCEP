@@ -79,9 +79,9 @@ Source: `apps/orchestrator/src/ecep/repository-intelligence.ts`.
 - Exposes stale detection for repository, branch, commit, or tree changes.
 
 The GitHub provider is implemented in
-`apps/orchestrator/src/ecep/github-repository-tree-source.ts`. It resolves
-branch identity, pins the expected commit SHA, rejects truncated trees, and
-reads only package.json manifests through read-only GitHub API requests.
+`apps/orchestrator/src/ecep/github-repository-tree-source.ts`. It records the event branch and pins the immutable expected commit SHA,
+remains stable if that branch advances during CI, rejects truncated trees,
+and reads only package.json manifests through read-only GitHub API requests.
 The CI runner reproduces the inventory on the exact PR head using the
 workflow's contents:read token; it emits provenance and aggregate counts,
 not file contents. No shell execution or repository write access is granted.
@@ -115,7 +115,7 @@ S2 acceptance requires all of the following:
 The historical `ECEP-S0 Inventory Reproduction` workflow verifies a separate
 older S0 audit commit and is not counted as S2 evidence. A dedicated
 workspace-validation step now invokes the S2 GitHub provider against the
-exact pull-request head SHA, rejects a moved branch or truncated tree, and
+exact pull-request head SHA, pins the immutable event commit even if the branch later advances, and rejects a truncated tree, and
 writes a provenance-bound `ecep-inventory.json` artifact containing file
 metadata and aggregate data (never file contents), and uploads it for 14 days.
 This exact-head step and artifact must be verified on the final PR head before
