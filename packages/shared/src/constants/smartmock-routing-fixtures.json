@@ -85,6 +85,32 @@
         "qa-tester"
       ],
       "source": "Existing unknown-target fallback behavior tests in Android and Orchestrator"
+    },
+    {
+      "id": "ci-cd-spaced",
+      "prompt": "Atur CI CD pipeline",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "infra-engineer",
+        "devops-engineer",
+        "sre-engineer",
+        "qa-tester"
+      ],
+      "source": "Orchestrator ci.cd regex accepts whitespace separator; Android literal parity regression"
+    },
+    {
+      "id": "ecommerce-spaced",
+      "prompt": "Buat e commerce",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "technical-architect",
+        "frontend-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Orchestrator e.commerce regex accepts whitespace separator; Android literal parity regression"
     }
   ],
   "notYetSpecified": [
