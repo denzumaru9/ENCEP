@@ -100,6 +100,7 @@ export class OwnerGithubOAuthController {
     private readonly config: OwnerGithubOAuthConfig,
     private readonly clock: () => Date = () => new Date(),
     private readonly request: typeof fetch = fetch,
+    private readonly rateLimit?: AuthRateLimit,
   ) {
     if (!config.clientId.trim() || !config.clientSecret.trim() ||
         !/^\d+$/.test(config.expectedOwnerGithubId) || config.pkceSecret.length < 32) {
