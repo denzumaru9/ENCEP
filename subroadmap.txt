@@ -369,8 +369,9 @@ Acceptance:
 - Konflik revision bersamaan tidak menghasilkan dua transisi pada revision
   yang sama; penolakan tercatat dalam audit.
 - Implementasi, tes, validasi, dan acceptance tetap merupakan status berbeda.
-- CI harus lulus pada exact HEAD terbaru; acceptance S4 tetap menunggu
-  review dan persetujuan eksplisit pemilik proyek. PR #20 belum di-merge.
+- CI harus lulus pada exact HEAD yang dinilai; acceptance S4 telah diberikan
+  secara eksplisit oleh pemilik proyek pada 2026-12-14 dan PR #20 telah
+  di-merge ke main. Bukti historis tetap terikat pada SHA/run yang dicatat.
 
 ECEP-S5 — Quality and Security Gate
 Status: DITERIMA PEMILIK PROYEK pada 2026-12-14 setelah implementasi,
@@ -422,11 +423,40 @@ Batas:
   sandbox produksi untuk eksekusi kode pengguna di ENCEP.
 - Execution Controller dan integrasi runtime lokal/cloud tetap menjadi
   ruang lingkup ECEP-S6.
-- PR #21 masih OPEN dan UNMERGED pada saat penerimaan S5; penerimaan tahap
-  tidak dengan sendirinya memberikan izin merge.
+- Penerimaan S5 diberikan secara eksplisit dan PR #21 telah squash-merged
+  ke main pada commit 89cf8e94d0db531833d7f6b6d04a2720ba8667d1.
+  Penerimaan tahap tidak dengan sendirinya memberikan izin merge untuk PR lain.
 
 ECEP-S6 — Authorized Execution Controller dan Dual-Environment Runtime
-Status: BELUM DIMULAI.
+Status: SEDANG DIKERJAKAN pada PR #25 (OPEN, UNMERGED); belum diterima.
+Branch: ecep/s6-tool-registry-foundation; base: main.
+HEAD terakhir yang diperiksa: d2e0712ab6126070a7cf12cfdb84c65d7ee6831b.
+CI pada exact HEAD tersebut: ECEP-S0 run #49269133921 SUCCESS;
+Workspace Validation run #49269133584 SUCCESS;
+ECEP-S5 Quality/Security run #49269133567 dan #49269127772 SUCCESS.
+Implementasi yang tersedia:
+- Typed Tool Registry dan policy-enforcing Execution Broker: validasi schema,
+  workspace/runtime/capability checks, scoped approval, provenance,
+  timeout ceiling, dan cooperative cancellation.
+- Persisted workspace grants dan single-use execution approvals; resolver
+  mengambil capability dari grant aktif di database dan menolak grant
+  kosong, kedaluwarsa, dicabut, owner nonaktif, atau project nonaktif.
+- Authorization manager mengikat mutasi grant/approval pada owner session
+  aktif dengan step-up terbaru, mencatat audit, dan memvalidasi ulang sesi
+  melalui conditional database update.
+- Challenge passkey/step-up terikat owner dan dikonsumsi secara atomik;
+  session resolution memeriksa ulang status sesi saat refresh untuk menutup
+  race terhadap revocation/expiry.
+- Dependensi @simplewebauthn/server dan browser versi exact 14.2.0 tersedia.
+Batas yang belum selesai:
+- OAuth callback/PKCE dan WebAuthn ceremony/cryptographic verification,
+  issuance stepUpAt, HTTP owner grant/approval API, dan UI belum tersedia.
+- Broker belum terhubung ke request/event path server.
+- Cloud Development Runtime, Local Android Runtime, executor shell/process/
+  filesystem, streaming terminal, durable job lifecycle/recovery, dan
+  integrasi sandbox produksi belum tersedia.
+- Cancellation masih cooperative; adapter wajib menghormati AbortSignal.
+- Uji container CI bukan bukti isolasi runtime produksi.
 Tujuan:
 - Mengatur eksekusi tool engineering melalui terminal lokal Android dan
   terminal cloud/server dengan satu kontrak dan satu orkestrasi ECEP.
@@ -544,7 +574,8 @@ POSISI OPERASIONAL
 ------------------
 - Roadmap produk resmi: Fase 1 — SmartMock Engine v1 (tetap menjadi fase
   aktif; pekerjaan ECEP tidak menggantikan atau menggeser fase produk).
-- Tahap ECEP aktif: ECEP-S4 — Evidence Registry and Verification.
+- Tahap ECEP aktif: ECEP-S6 — Authorized Execution Controller dan
+  Dual-Environment Runtime. ECEP-S4 dan ECEP-S5 telah diterima.
 - ECEP-S0 diterima eksplisit oleh pemilik proyek pada 2026-12-14 setelah
   bukti teknis dan CI ditinjau.
 - ECEP-S1 sampai ECEP-S3 telah diterima sesuai bukti dan persetujuan pemilik proyek. ECEP-S4 berjalan setelah dependency sebelumnya terpenuhi.
