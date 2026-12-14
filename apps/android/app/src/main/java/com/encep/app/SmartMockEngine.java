@@ -19,7 +19,7 @@ public final class SmartMockEngine {
     private static final Set<String> STOP_WORDS = new HashSet<>(Arrays.asList(
             "yang", "dan", "atau", "untuk", "dengan", "dari", "pada", "dalam",
             "buat", "tolong", "saya", "kami", "kita", "the", "and", "for",
-            "with", "from", "this", "that", "your", "you", "please", "complete", "lengkap"
+            "with", "from", "this", "that", "your", "you", "please", "complete", "lengkap", "build"
     ));
 
     private static final class Specialist {
