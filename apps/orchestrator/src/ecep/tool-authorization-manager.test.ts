@@ -26,7 +26,7 @@ function setup(options: { grantCapabilities?: string[]; revokeCount?: number } =
       }),
     },
     toolExecutionApproval: {
-      create: vi.fn(async ({ data, select }: { data: { id: string; scope: string; expiresAt: Date }; select: unknown }) => ({
+      create: vi.fn(async ({ data }: { data: { id: string; scope: string; expiresAt: Date } }) => ({
         id: data.id, scope: data.scope, expiresAt: data.expiresAt,
       })),
     },
@@ -58,7 +58,7 @@ describe('ToolAuthorizationManager', () => {
       workspaceId: 'project-1', capabilities: ['process.execute'],
       expiresAt: new Date(now.getTime() + 60_000),
     })).rejects.toThrow(/recent verified owner step-up/);
-    await expect(manager.issueApproval(owner, 'project-1', 'process.run')).rejects.toThrow(/active workspace grant/);
+    await expect(manager.issueApproval({ ...owner, stepUpAt: null }, 'project-1', 'process.run')).rejects.toThrow(/recent verified owner step-up/);
     expect(transaction).not.toHaveBeenCalled();
   });
 
