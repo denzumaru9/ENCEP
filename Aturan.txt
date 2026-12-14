@@ -1,0 +1,9 @@
+ATURAN KERJA ENCEP
+==================
+
+1. Hentikan audit tambahan yang tidak menghalangi aplikasi berjalan.
+2. Tetapkan satu target konkret: ENCEP bisa dibangun dan dijalankan.
+3. Perbaiki error yang benar-benar memblokir target tersebut.
+4. Jalankan satu rangkaian build dan pengujian yang relevan, bukan audit berulang.
+5. Jika ada kegagalan, perbaiki penyebabnya langsung. Jangan kembali mengulang seluruh pemeriksaan.
+6. Setelah target tercapai, nyatakan selesai dan lanjut ke tahap berikutnya.
