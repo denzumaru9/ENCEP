@@ -1,8 +1,8 @@
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { loadPolicyContext, PolicyContextError } from './policy-context.js';
+import { loadPolicyContext } from './policy-context.js';
 import { EcepKernel } from './kernel.js';
 import { DependencyContainer, dependencyToken } from './dependency-container.js';
 
@@ -16,7 +16,8 @@ const subroadmap = `ENCEP SUBROADMAP
 Versi: 1.0
 
 Roadmap produk resmi: Fase 1
-Tahap ECEP aktif: ECEP-S1
+ECEP-S1 — Kernel and Policy Context
+Status: SEDANG DIKERJAKAN
 `;
 const command = `ENCEP COMMAND
 Versi: 1.0
@@ -66,7 +67,7 @@ describe('ECEP policy context and kernel', () => {
 
   it('fails closed when a required document is missing', async () => {
     const dir = await fixture({ 'ROADMAP.txt': roadmap, 'subroadmap.txt': subroadmap });
-    await expect(loadPolicyContext(dir)).rejects.toMatchObject<Partial<PolicyContextError>>({
+    await expect(loadPolicyContext(dir)).rejects.toMatchObject({
       code: 'MISSING_DOCUMENT',
       document: 'command.txt',
     });
