@@ -197,7 +197,7 @@ export class ToolAuthorizationManager {
         },
       });
       if (!grant || grant.revokedAt || grant.project.status !== 'ACTIVE' ||
-          (grant.expiresAt && grant.expiresAt.getTime() <= now.getTime())) {
+          grant.expiresAt.getTime() <= now.getTime()) {
         throw new Error('An active workspace grant is required');
       }
       if (!definition.requiredCapabilities.every(capability => grant.capabilities.includes(capability))) {
