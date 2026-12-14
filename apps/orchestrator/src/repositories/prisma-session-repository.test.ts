@@ -62,4 +62,17 @@ describe('PrismaSessionRepository', () => {
       data: { status: 'IDLE' },
     });
   });
+
+  it('recovers sessions left active by an unclean shutdown', async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 2 });
+    const repository = new PrismaSessionRepository({
+      session: { updateMany },
+    } as unknown as Pick<PrismaClient, 'session'>);
+
+    await expect(repository.recoverActiveSessions()).resolves.toBe(2);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { status: 'ACTIVE' },
+      data: { status: 'IDLE' },
+    });
+  });
 });
