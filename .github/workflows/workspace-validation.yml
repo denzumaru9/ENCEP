@@ -20,8 +20,23 @@ jobs:
     name: Dependencies, TypeScript, backend tests, web build
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: encep
+          POSTGRES_PASSWORD: encep
+          POSTGRES_DB: encep_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U encep -d encep_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       DATABASE_URL: postgresql://encep:encep@localhost:5432/encep_ci
+      ECEP_RUN_POSTGRES_INTEGRATION: "1"
       REDIS_URL: redis://localhost:6379
       ENCEP_ADAPTER: mock
       ENCEP_HOOK_SECRET: ci-only-hook-secret
@@ -47,6 +62,9 @@ jobs:
 
       - name: Generate Prisma client
         run: pnpm --filter @encep/orchestrator db:generate
+
+      - name: Apply PostgreSQL migrations
+        run: pnpm --filter @encep/orchestrator exec prisma migrate deploy
 
       - name: TypeScript validation
         run: pnpm typecheck
@@ -74,6 +92,86 @@ jobs:
 
       - name: Build all workspace applications and packages
         run: pnpm build
+
+  webauthn-dependency-resolution:
+    name: Resolve trusted WebAuthn packages and produce pnpm lockfile
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Resolve official SimpleWebAuthn packages with pnpm
+        run: |
+          pnpm add --filter @encep/orchestrator --save-exact --lockfile-only --ignore-scripts @simplewebauthn/server
+          pnpm add --filter @encep/web --save-exact --lockfile-only --ignore-scripts @simplewebauthn/browser
+
+      - name: Verify generated lockfile is frozen-install compatible
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Upload package manifests and generated lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: encep-webauthn-pnpm-resolution-${{ github.event.pull_request.head.sha }}
+          path: |
+            apps/orchestrator/package.json
+            apps/web/package.json
+            pnpm-lock.yaml
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-webauthn-dependencies:
+    name: Commit pnpm-resolved WebAuthn dependencies
+    needs: webauthn-dependency-resolution
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+
+      - name: Download pnpm-generated dependency files
+        uses: actions/download-artifact@v4
+        with:
+          name: encep-webauthn-pnpm-resolution-${{ github.event.pull_request.head.sha }}
+          path: /tmp/encep-webauthn-resolution
+
+      - name: Apply and commit generated manifests and lockfile
+        env:
+          PR_BRANCH: ${{ github.head_ref }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          cp /tmp/encep-webauthn-resolution/apps/orchestrator/package.json apps/orchestrator/package.json
+          cp /tmp/encep-webauthn-resolution/apps/web/package.json apps/web/package.json
+          cp /tmp/encep-webauthn-resolution/pnpm-lock.yaml pnpm-lock.yaml
+          if git diff --quiet; then
+            echo "Generated dependency files already match the branch."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/orchestrator/package.json apps/web/package.json pnpm-lock.yaml
+          git commit -m "build(auth): add pnpm-resolved WebAuthn dependencies"
+          git push origin "HEAD:$PR_BRANCH"
 
   android:
     name: Android unit tests and debug APK

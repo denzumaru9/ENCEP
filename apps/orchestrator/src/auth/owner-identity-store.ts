@@ -1,0 +1,154 @@
+import { createHash, randomUUID } from 'node:crypto';
+import type { PrismaClient } from '@prisma/client';
+
+export interface OwnerBootstrapInput {
+  providerUserId: string;
+  providerLogin: string;
+  expectedOwnerGithubId: string;
+  now: Date;
+}
+
+export interface OwnerSessionInput {
+  ownerIdentityId: string;
+  token: string;
+  csrfToken: string;
+  expiresAt: Date;
+  now: Date;
+}
+
+export interface OwnerSessionPrincipal {
+  ownerIdentityId: string;
+  providerUserId: string;
+  providerLogin: string;
+}
+
+function sha256(value: string): string {
+  return createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
+function requireValue(value: string, name: string): void {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new Error(name + ' is required');
+  }
+}
+
+/**
+ * Persistence boundary for owner identity. OAuth and WebAuthn handlers must
+ * validate provider assertions before calling these methods. This store never
+ * treats a client-supplied actor ID or the legacy shared socket token as proof.
+ */
+export class OwnerIdentityStore {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async bootstrapGithubOwner(input: OwnerBootstrapInput) {
+    requireValue(input.providerUserId, 'GitHub user ID');
+    requireValue(input.providerLogin, 'GitHub login');
+    requireValue(input.expectedOwnerGithubId, 'Configured owner GitHub ID');
+    if (!/^\d+$/.test(input.providerUserId) || !/^\d+$/.test(input.expectedOwnerGithubId)) {
+      throw new Error('GitHub user IDs must be numeric provider IDs');
+    }
+    if (input.providerUserId !== input.expectedOwnerGithubId) {
+      await this.prisma.ownerAuthAudit.create({ data: {
+        id: randomUUID(), providerUserId: input.providerUserId, action: 'owner_bootstrap',
+        outcome: 'rejected', reason: 'GitHub account is not the configured repository owner', createdAt: input.now,
+      } });
+      throw new Error('GitHub account is not authorized to bootstrap the ENCEP owner');
+    }
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const existing = await tx.ownerIdentity.findUnique({ where: { singletonKey: 'primary' } });
+        if (existing) throw new Error('Owner identity has already been initialized');
+        const identity = await tx.ownerIdentity.create({ data: {
+          singletonKey: 'primary', provider: 'github', providerUserId: input.providerUserId,
+          providerLogin: input.providerLogin, status: 'active', verifiedAt: input.now,
+          createdAt: input.now, updatedAt: input.now,
+        } });
+        await tx.ownerAuthAudit.create({ data: {
+          id: randomUUID(), ownerIdentityId: identity.id, providerUserId: input.providerUserId,
+          action: 'owner_bootstrap', outcome: 'success', reason: 'First owner identity initialized from verified GitHub OAuth',
+          createdAt: input.now,
+        } });
+        return identity;
+      });
+    } catch (error) {
+      await this.prisma.ownerAuthAudit.create({ data: {
+        id: randomUUID(), providerUserId: input.providerUserId, action: 'owner_bootstrap',
+        outcome: 'rejected', reason: 'Owner bootstrap rejected: identity already initialized or concurrent bootstrap won',
+        createdAt: input.now,
+      } });
+      throw error;
+    }
+  }
+
+  async getOwner() {
+    return this.prisma.ownerIdentity.findUnique({ where: { singletonKey: 'primary' } });
+  }
+
+  async createSession(input: OwnerSessionInput): Promise<void> {
+    requireValue(input.token, 'Session token');
+    requireValue(input.csrfToken, 'CSRF token');
+    if (input.expiresAt.getTime() <= input.now.getTime()) throw new Error('Session expiry must be in the future');
+    await this.prisma.ownerSession.create({ data: {
+      ownerIdentityId: input.ownerIdentityId,
+      tokenHash: sha256(input.token),
+      csrfTokenHash: sha256(input.csrfToken),
+      expiresAt: input.expiresAt,
+      createdAt: input.now,
+      lastSeenAt: input.now,
+    } });
+  }
+
+  async resolveSession(token: string, now = new Date()): Promise<OwnerSessionPrincipal | null> {
+    if (!token) return null;
+    const session = await this.prisma.ownerSession.findUnique({
+      where: { tokenHash: sha256(token) },
+      include: { ownerIdentity: true },
+    });
+    if (!session || session.revokedAt || session.expiresAt.getTime() <= now.getTime() ||
+      session.ownerIdentity.status !== 'active') return null;
+    await this.prisma.ownerSession.update({ where: { id: session.id }, data: { lastSeenAt: now } });
+    return {
+      ownerIdentityId: session.ownerIdentity.id,
+      providerUserId: session.ownerIdentity.providerUserId,
+      providerLogin: session.ownerIdentity.providerLogin,
+    };
+  }
+
+  async revokeSession(token: string, now = new Date()): Promise<boolean> {
+    if (!token) return false;
+    const result = await this.prisma.ownerSession.updateMany({
+      where: { tokenHash: sha256(token), revokedAt: null },
+      data: { revokedAt: now },
+    });
+    return result.count === 1;
+  }
+
+  async createChallenge(input: {
+    ownerIdentityId?: string;
+    challenge: string;
+    purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up';
+    expiresAt: Date;
+    now: Date;
+  }): Promise<void> {
+    requireValue(input.challenge, 'Challenge');
+    if (input.expiresAt.getTime() <= input.now.getTime()) throw new Error('Challenge expiry must be in the future');
+    await this.prisma.ownerAuthChallenge.create({ data: {
+      ownerIdentityId: input.ownerIdentityId,
+      challengeHash: sha256(input.challenge),
+      purpose: input.purpose,
+      expiresAt: input.expiresAt,
+      createdAt: input.now,
+    } });
+  }
+
+  /** Atomic one-time consume prevents challenge replay across concurrent requests. */
+  async consumeChallenge(challenge: string, purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up', now = new Date()): Promise<boolean> {
+    if (!challenge) return false;
+    const result = await this.prisma.ownerAuthChallenge.updateMany({
+      where: { challengeHash: sha256(challenge), purpose, consumedAt: null, expiresAt: { gt: now } },
+      data: { consumedAt: now },
+    });
+    return result.count === 1;
+  }
+}

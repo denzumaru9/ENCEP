@@ -171,3 +171,231 @@ enum ProjectStatus {
   COMPLETED
   ARCHIVED
 }
+
+
+enum EvidenceKind {
+  diff
+  test
+  build
+  ci
+  review
+  benchmark
+  artifact
+  security
+}
+
+enum EvidenceOutcome {
+  passed
+  failed
+  warning
+  informational
+}
+
+enum QualityGateStatus {
+  passed
+  failed
+  blocked
+}
+
+enum EngineeringStatus {
+  planned
+  implemented
+  tested
+  validated
+  accepted
+}
+
+enum LifecycleActorKind {
+  system
+  contributor
+  project_owner
+}
+
+enum LifecycleEventType {
+  transition
+  revision_reset
+}
+
+enum LifecycleAuditOutcome {
+  rejected
+}
+
+model EvidenceRecord {
+  id         String          @id
+  kind       EvidenceKind
+  outcome    EvidenceOutcome
+  commitSha  String
+  source     String
+  observedAt DateTime
+  summary    String
+  artifactRef String?
+  createdAt  DateTime        @default(now())
+
+  @@index([commitSha, observedAt])
+  @@index([kind, commitSha])
+}
+
+model QualityGateResult {
+  id                String            @id @default(cuid())
+  gateId            String
+  commitSha         String
+  status            QualityGateStatus
+  evaluatedAt       DateTime
+  evidenceIds       String[]
+  missingKinds      EvidenceKind[]
+  staleEvidenceIds  String[]
+  failedEvidenceIds String[]
+  warningEvidenceIds String[]
+
+  @@index([gateId, commitSha, evaluatedAt])
+}
+
+
+model EngineeringWorkItem {
+  id          String                         @id
+  title       String
+  status      EngineeringStatus              @default(planned)
+  revision    Int                            @default(0)
+  commitSha   String?
+  updatedAt   DateTime                       @updatedAt
+  transitions EngineeringLifecycleTransition[]
+  auditRecords EngineeringLifecycleAudit[]
+
+  @@index([status, updatedAt])
+}
+
+model EngineeringLifecycleTransition {
+  id         String             @id
+  workItemId String
+  workItem   EngineeringWorkItem @relation(fields: [workItemId], references: [id], onDelete: Restrict)
+  revision   Int
+  eventType  LifecycleEventType
+  fromStatus EngineeringStatus
+  toStatus   EngineeringStatus
+  commitSha  String
+  actorId    String
+  actorKind  LifecycleActorKind
+  reason     String
+  evidenceIds String[]
+  approval   Json?
+  createdAt  DateTime           @default(now())
+
+  @@unique([workItemId, revision])
+  @@index([workItemId, createdAt])
+  @@index([commitSha, toStatus])
+}
+
+
+model EngineeringLifecycleAudit {
+  id               String             @id
+  workItemId       String
+  workItem         EngineeringWorkItem @relation(fields: [workItemId], references: [id], onDelete: Restrict)
+  expectedRevision Int
+  requestedStatus  EngineeringStatus
+  commitSha        String
+  actorId          String
+  actorKind        LifecycleActorKind
+  outcome          LifecycleAuditOutcome
+  reason           String
+  createdAt        DateTime           @default(now())
+
+  @@index([workItemId, createdAt])
+  @@index([commitSha, requestedStatus])
+}
+
+enum OwnerIdentityStatus {
+  active
+  disabled
+}
+
+enum OwnerAuthChallengePurpose {
+  oauth
+  passkey_registration
+  passkey_authentication
+  step_up
+}
+
+enum OwnerAuthAuditOutcome {
+  success
+  rejected
+  revoked
+}
+
+model OwnerIdentity {
+  id             String              @id @default(cuid())
+  singletonKey   String              @unique @default("primary")
+  provider       String              @default("github")
+  providerUserId String              @unique
+  providerLogin  String
+  status         OwnerIdentityStatus @default(active)
+  verifiedAt     DateTime
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  passkeys       OwnerPasskey[]
+  sessions       OwnerSession[]
+  challenges     OwnerAuthChallenge[]
+  auditRecords   OwnerAuthAudit[]
+}
+
+model OwnerPasskey {
+  id             String        @id @default(cuid())
+  ownerIdentityId String
+  ownerIdentity  OwnerIdentity @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
+  credentialId   String        @unique
+  publicKey      Bytes
+  signCount      BigInt        @default(0)
+  transports     String[]
+  deviceType     String?
+  backedUp       Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  lastUsedAt     DateTime?
+
+  @@index([ownerIdentityId, createdAt])
+}
+
+model OwnerSession {
+  id              String        @id @default(cuid())
+  ownerIdentityId String
+  ownerIdentity   OwnerIdentity @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
+  tokenHash       String        @unique
+  csrfTokenHash   String
+  createdAt       DateTime      @default(now())
+  lastSeenAt      DateTime      @default(now())
+  expiresAt       DateTime
+  revokedAt       DateTime?
+  stepUpAt        DateTime?
+
+  @@index([ownerIdentityId, expiresAt])
+  @@index([expiresAt, revokedAt])
+}
+
+model OwnerAuthChallenge {
+  id              String                     @id @default(cuid())
+  ownerIdentityId String?
+  ownerIdentity   OwnerIdentity?             @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
+  challengeHash   String                     @unique
+  purpose         OwnerAuthChallengePurpose
+  expiresAt       DateTime
+  consumedAt      DateTime?
+  createdAt       DateTime                   @default(now())
+
+  @@index([purpose, expiresAt, consumedAt])
+}
+
+model OwnerAuthAudit {
+  id              String                 @id @default(cuid())
+  ownerIdentityId String?
+  ownerIdentity   OwnerIdentity?         @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
+  providerUserId  String?
+  credentialId   String?
+  action          String
+  outcome         OwnerAuthAuditOutcome
+  reason          String
+  requestId       String?
+  createdAt       DateTime               @default(now())
+
+  @@index([ownerIdentityId, createdAt])
+  @@index([providerUserId, createdAt])
+  @@index([action, outcome, createdAt])
+}
+

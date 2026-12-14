@@ -7,11 +7,25 @@ import type { SessionGateway } from './session-gateway.js';
 import type { PrismaClient } from '@prisma/client';
 import { timingSafeEqual } from 'node:crypto';
 import { AGENT_ROLE_MAP } from '@encep/shared';
+import type { OwnerIdentityStore } from '../auth/owner-identity-store.js';
+
+const OWNER_SESSION_COOKIE = 'encep_owner_session';
+
+function readCookie(header: string | undefined, name: string): string | null {
+  if (!header) return null;
+  for (const part of header.split(';')) {
+    const separator = part.indexOf('=');
+    if (separator < 0 || part.slice(0, separator).trim() !== name) continue;
+    try { return decodeURIComponent(part.slice(separator + 1).trim()); } catch { return null; }
+  }
+  return null;
+}
 
 export class WebSocketServer {
   private io: SocketServer;
   private sessionGateway: SessionGateway | null = null;
   private db: PrismaClient | null = null;
+  private ownerIdentityStore: OwnerIdentityStore | null = null;
 
   constructor(
     httpServer: HttpServer,
@@ -26,18 +40,45 @@ export class WebSocketServer {
     });
 
     const accessToken = process.env.ENCEP_ACCESS_TOKEN;
-    if (accessToken) {
-      this.io.use((socket, next) => {
-        const supplied = String(socket.handshake.auth?.token ?? '');
-        const expectedBuffer = Buffer.from(accessToken);
-        const suppliedBuffer = Buffer.from(supplied);
-        if (suppliedBuffer.length !== expectedBuffer.length || !timingSafeEqual(suppliedBuffer, expectedBuffer)) {
-          next(new Error('Unauthorized'));
+    this.io.use(async (socket, next) => {
+      try {
+        const ownerToken = readCookie(socket.request.headers.cookie, OWNER_SESSION_COOKIE);
+        if (ownerToken) {
+          if (!this.ownerIdentityStore) {
+            next(new Error('Owner authentication is unavailable'));
+            return;
+          }
+          const principal = await this.ownerIdentityStore.resolveSession(ownerToken);
+          if (!principal) {
+            next(new Error('Owner session is invalid or expired'));
+            return;
+          }
+          socket.data.ownerPrincipal = {
+            actorId: principal.ownerIdentityId,
+            actorKind: 'project_owner' as const,
+            providerUserId: principal.providerUserId,
+          };
+          next();
           return;
         }
+
+        // The legacy shared token may still open ordinary sessions, but never
+        // creates an owner principal or authorizes owner-only operations.
+        if (accessToken) {
+          const supplied = String(socket.handshake.auth?.token ?? '');
+          const expectedBuffer = Buffer.from(accessToken);
+          const suppliedBuffer = Buffer.from(supplied);
+          if (suppliedBuffer.length !== expectedBuffer.length || !timingSafeEqual(suppliedBuffer, expectedBuffer)) {
+            next(new Error('Unauthorized'));
+            return;
+          }
+        }
+        socket.data.ownerPrincipal = null;
         next();
-      });
-    }
+      } catch {
+        next(new Error('Authentication failed'));
+      }
+    });
 
     this.setupHandlers();
   }
@@ -45,6 +86,11 @@ export class WebSocketServer {
   /** Attach session gateway for routing chat messages */
   setSessionGateway(sg: SessionGateway): void {
     this.sessionGateway = sg;
+  }
+
+  /** Attach durable owner identity/session resolver before accepting authenticated sockets. */
+  setOwnerIdentityStore(store: OwnerIdentityStore): void {
+    this.ownerIdentityStore = store;
   }
 
   /** Attach DB for sending agent status snapshots on connect */

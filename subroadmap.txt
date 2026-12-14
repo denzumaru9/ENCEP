@@ -213,36 +213,162 @@ Tujuan dan acceptance:
 - Provider GitHub mengunci immutable event commit dan menolak tree terpotong.
 
 ECEP-S3 — Planning and Change Traceability
-Status: SEDANG DIKERJAKAN setelah penerimaan ECEP-S2 pada 2026-12-14.
-  Branch kerja: ecep/s3-planning-change-traceability.
-  Keterkaitan roadmap produk: Fase 1 — SmartMock Engine v1, milestone awal
-  butir 4 (menyusun acceptance checks dari tujuan Fase 1) dan butir 5
-  (mengimplementasikan hanya gap yang terbukti berada dalam scope).
-  Scope S3 dibatasi pada planning/traceability; patch generation otomatis
-  tetap tidak diaktifkan.
-Tujuan:
+Status: DITERIMA PEMILIK PROYEK pada 2026-12-14 setelah CI exact HEAD
+  berhasil dan persetujuan eksplisit pemilik proyek.
+  PR #19: https://github.com/denzumaru9/encep/pull/19
+  Squash merge commit: 3ea650cc80461a4ffdd5c311394363c5652b95be.
+  Cakupan diterima: roadmap-bound EngineeringPlan, WorkItem, dependency
+  graph, scope boundary, risk record, test plan, acceptance checks,
+  requirement-to-change traceability, exact-SHA diff linkage, dan backlog
+  routing untuk pekerjaan di luar fase aktif.
+  Batas: patch generation otomatis tetap tidak diaktifkan.
+Tujuan dan acceptance:
 - Menghubungkan kebutuhan, rencana, diff, dan acceptance checks.
-Pekerjaan:
-- Definisikan WorkItem, dependency graph, scope boundary, risk record,
-  dan requirement-to-change traceability.
-- Hasilkan rencana; patch generation belum otomatis diaktifkan.
-Acceptance:
 - Setiap rencana memiliki alasan roadmap, file scope, risiko, dependency,
   test plan, dan acceptance checks.
 - Rencana di luar fase aktif ditolak atau dimasukkan ke backlog.
 
 ECEP-S4 — Evidence Registry and Verification
-Status: BELUM DIMULAI.
+Status: IMPLEMENTASI DASAR DAN MESIN LIFECYCLE SUDAH DITAMBAHKAN;
+  VERIFIKASI EXACT HEAD BERJALAN; REVIEW DAN PENERIMAAN PEMILIK PROYEK
+  BELUM DIBERIKAN.
+  PR #20: https://github.com/denzumaru9/encep/pull/20
+  Branch: ecep/s4-evidence-registry.
+  Exact HEAD PR saat pemeriksaan 2026-12-14: 095ad7345f7b8bcc37dc19e42b33587488e4c2aa.
+  Bukti verifikasi pada exact HEAD tersebut:
+  - ENCEP Workspace Validation run #270 (49238541519): success; keempat job
+    selesai, termasuk frozen pnpm install, PostgreSQL migrations, TypeScript,
+    backend tests, inventory reproduction, workspace build, Android unit
+    tests, debug APK build, dan publikasi dependency manifest/lockfile.
+  - ECEP-S0 Inventory Reproduction run #98 (49238541281): success; job
+    reproduksi Git CLI selesai setelah workflow approval tersedia.
+  - Dependensi @simplewebauthn/server dan @simplewebauthn/browser versi
+    exact 14.2.0 di-resolve dengan pnpm 9.15.0; frozen install berhasil.
+  - Seluruh bukti di atas terikat pada exact HEAD yang tercantum; wajib
+    menjalankan ulang CI bila branch bergerak ke SHA baru.
 Tujuan:
-- Menyimpan dan mengevaluasi bukti engineering.
-Pekerjaan:
-- Definisikan EvidenceRecord dan QualityGateResult.
-- Hubungkan hasil test/build/CI/review ke exact commit SHA.
-- Tentukan aturan freshness dan invalidation.
+- Menyimpan dan mengevaluasi bukti engineering secara tahan restart.
+- Menegakkan lifecycle planned -> implemented -> tested -> validated ->
+  accepted sebagai state machine yang memvalidasi setiap perpindahan.
+Implementasi tambahan S4.1–S4.7:
+- S4.1 State machine: hanya transisi berurutan yang sah; revision compare
+  mencegah stale write; transisi ilegal ditolak.
+- S4.2 Persistence: EngineeringWorkItem, EngineeringLifecycleTransition,
+  dan migration PostgreSQL/Prisma.
+- S4.3 Evidence/gate: lifecycle mengambil evidence dan Quality Gate langsung
+  dari EvidenceRegistry tepercaya, bukan dari payload pemanggil; implemented
+  memerlukan diff passed, tested memerlukan test passed, dan validated
+  memerlukan passing Quality Gate exact-SHA serta review evidence di dalam gate.
+- S4.4 Approval: accepted memerlukan LifecycleApproval yang terikat ke
+  work item, revision, commit SHA, waktu, dan actor project_owner; keputusan
+  otorisasi diverifikasi melalui LifecycleAuthorizer yang wajib diinjeksi.
+- S4.5 Invalidation: perubahan commit dilakukan melalui revision_reset,
+  mengembalikan status ke planned, dan mempertahankan riwayat revision lama.
+  Bukti dari SHA lama tidak dapat meloloskan revision baru.
+- S4.6 Durability/concurrency/audit: transaksi database melakukan
+  compare-and-swap revision dan append transition secara atomik; audit
+  percobaan transisi yang ditolak disimpan; riwayat dibaca ulang lintas
+  PrismaClient independen.
+- S4.7 Tests: unit tests untuk jalur sah/tidak sah, bukti stale/failed,
+  approval, revision reset, optimistic concurrency, dan PostgreSQL
+  integration untuk restart recovery serta concurrent writes.
+Batas operasional yang masih harus dijaga:
+- Mesin lifecycle dan adapter Prisma tersedia sebagai service; belum
+  diklaim terhubung ke endpoint/runtime aplikasi ENCEP.
+- accepted fail-closed jika LifecycleAuthorizer tidak dihubungkan ke
+  identitas pemilik yang terautentikasi. actorId maupun actorKind dari payload
+  klien tidak boleh dianggap identitas tepercaya; keduanya harus diturunkan
+  dari principal yang diverifikasi di server. ENCEP saat ini memakai satu
+  ENCEP_ACCESS_TOKEN bersama untuk koneksi WebSocket dan belum memiliki
+  identitas pengguna/pemilik individual. Token bersama hanya autentikasi
+  koneksi, bukan bukti identitas pemilik. Integrasi autentikasi tepercaya
+  harus tersedia sebelum lifecycle dipakai untuk penerimaan di runtime.
+- Implementasi fondasi owner-auth pada branch PR #20 (belum merupakan autentikasi produksi):
+  - Prisma schema dan migration untuk OwnerIdentity (singleton primary),
+    OwnerPasskey (public key/counter), OwnerSession (token hash/CSRF hash,
+    expiry/revocation/step-up), OwnerAuthChallenge (hash, purpose, expiry,
+    atomic consume), dan OwnerAuthAudit.
+  - OwnerIdentityStore memvalidasi numeric GitHub ID terhadap konfigurasi
+    allowlist yang diberikan server, menolak akun lain, dan menggunakan
+    unique singleton key + transaksi untuk bootstrap satu kali.
+  - Session store hanya menyimpan SHA-256 token hash, memeriksa status
+    owner/expiry/revocation, serta mendukung revoke dan challenge one-time.
+  - WebSocket dapat membentuk owner principal dari cookie sesi server-side
+    melalui OwnerIdentityStore. Token bersama legacy hanya dapat membuka
+    koneksi biasa dan tidak pernah membentuk owner principal.
+  - OwnerLifecycleAuthorizer memeriksa OwnerIdentity primary yang aktif.
+  - PostgreSQL integration test mencakup bootstrap race, non-owner rejection,
+    challenge replay, hashed session, resolve dan revoke.
+  - BELUM ADA GitHub OAuth HTTP flow, PKCE callback, WebAuthn ceremony/
+    cryptographic verification, issuance cookie, CSRF validation endpoint,
+    atau step-up approval endpoint. Karena itu tidak ada sesi owner yang
+    dapat dibuat melalui UI dan pemilik belum terverifikasi di runtime.
+  - Run #98 yang sebelumnya tercatat action_required telah selesai success
+    pada exact HEAD di atas; catatan lama yang menyebut approval tertunda
+    tidak lagi berlaku.
+  - NEXT_PUBLIC_ENCEP_ACCESS_TOKEN masih digunakan klien legacy dan harus
+    dihapus melalui migrasi terencana sebelum mengaktifkan auth wajib.
+
+- Integrasi identitas pemilik yang disetujui (GitHub OAuth + WebAuthn Passkey):
+  - Akun bootstrap yang diizinkan adalah pemilik repository GitHub ENCEP
+    yang telah ditetapkan melalui konfigurasi server (GitHub numeric user ID
+    sebagai allowlist), bukan username/actor dari payload klien.
+  - GitHub OAuth wajib memakai state sekali pakai, PKCE bila didukung,
+    callback HTTPS, validasi respons provider, dan client secret hanya di
+    server-side secret store. OAuth membuktikan kontrol akun GitHub, bukan
+    sendirian bukti persetujuan untuk setiap tindakan sensitif.
+  - Bootstrap owner hanya boleh berhasil sekali secara atomik ketika belum
+    ada OwnerIdentity; race kedua dan akun selain allowlist ditolak.
+  - Setelah bootstrap, registrasi/login Passkey memakai WebAuthn challenge
+    sekali pakai, origin dan RP ID yang dikonfigurasi, user verification
+    wajib, expiry, dan proteksi replay. Private credential material tidak
+    pernah dikirim ke server; server menyimpan public key dan counter/
+    metadata credential sesuai spesifikasi WebAuthn.
+  - Sesi aplikasi memakai cookie HttpOnly, Secure, SameSite yang sesuai,
+    rotasi session ID setelah autentikasi, expiry/revocation, dan CSRF
+    protection untuk endpoint berbasis cookie. WebSocket memverifikasi
+    sesi server-side saat handshake dan membentuk LifecyclePrincipal dari
+    sesi tersebut; client tidak dapat mengirim actorId/actorKind.
+  - ENCEP_ACCESS_TOKEN lama hanya boleh diperlakukan sebagai kredensial
+    koneksi legacy, tidak pernah sebagai OwnerIdentity atau project_owner.
+    NEXT_PUBLIC_ENCEP_ACCESS_TOKEN tidak boleh menjadi rahasia/identitas;
+    migrasi klien harus menghapus eksposur token bersama sebelum auth baru
+    diaktifkan. Jika auth baru belum terkonfigurasi, tindakan owner-only
+    tetap fail-closed.
+  - Owner approval memerlukan autentikasi ulang/step-up Passkey untuk
+    tindakan sensitif dan menyimpan audit actor, credential ID, waktu,
+    scope, target revision, dan commit SHA. Jangan menyimpan assertion
+    mentah atau secret.
+  - Prasyarat aktivasi: GitHub OAuth App Client ID/secret dan callback URL
+    dikonfigurasi melalui secret manager; deployment HTTPS memiliki
+    ORIGIN/RP ID yang cocok. Secret tidak boleh diminta atau dikomit.
+  - Acceptance tests: bootstrap satu-kali dan race; akun GitHub non-owner
+    ditolak; state/PKCE invalid atau replay ditolak; WebAuthn origin/RP ID,
+    challenge, signature, user-verification dan replay diuji; sesi expired
+    atau revoked ditolak pada HTTP dan WebSocket; spoof actor dari payload
+    tidak berpengaruh; passkey step-up terikat ke approval yang tepat;
+    tidak ada token/secret di bundle browser, log, atau response.
+
+- LifecycleTransitionInput tidak menerima EvidenceRecord/QualityGateResult,
+  actorId, atau actorKind dari payload perintah. Service menerima
+  LifecyclePrincipal sebagai argumen terpisah; pemanggil runtime wajib
+  membentuknya hanya dari principal server yang telah diverifikasi. Evidence
+  dan Quality Gate dibaca melalui LifecycleEvidenceSource tepercaya yang
+  harus dihubungkan ke EvidenceRegistry/Prisma store.
+- Riwayat transisi/audit disimpan melalui adapter PostgreSQL; akses database
+  dan migrasi production tetap mengikuti otorisasi perubahan produksi.
 Acceptance:
 - Bukti dari SHA lama tidak dapat dianggap sebagai validasi SHA terbaru.
-- Status planned, implemented, tested, validated, dan accepted terpisah.
-- Kegagalan atau bukti yang hilang ditampilkan secara eksplisit.
+- EvidenceRecord, QualityGateResult, WorkItem, transition, dan audit tetap
+  tersedia setelah proses dimulai ulang.
+- Migration dapat diterapkan pada PostgreSQL dan integration tests nyata lulus.
+- Semua transisi ilegal ditolak; accepted hanya dapat dilakukan dengan
+  approval pemilik proyek yang diverifikasi melalui authorizer tepercaya.
+- Konflik revision bersamaan tidak menghasilkan dua transisi pada revision
+  yang sama; penolakan tercatat dalam audit.
+- Implementasi, tes, validasi, dan acceptance tetap merupakan status berbeda.
+- CI harus lulus pada exact HEAD terbaru; acceptance S4 tetap menunggu
+  review dan persetujuan eksplisit pemilik proyek. PR #20 belum di-merge.
 
 ECEP-S5 — Quality and Security Gate
 Status: BELUM DIMULAI.
@@ -376,10 +502,10 @@ POSISI OPERASIONAL
 ------------------
 - Roadmap produk resmi: Fase 1 — SmartMock Engine v1 (tetap menjadi fase
   aktif; pekerjaan ECEP tidak menggantikan atau menggeser fase produk).
-- Tahap ECEP aktif: ECEP-S1 — Kernel and Policy Context.
+- Tahap ECEP aktif: ECEP-S4 — Evidence Registry and Verification.
 - ECEP-S0 diterima eksplisit oleh pemilik proyek pada 2026-12-14 setelah
   bukti teknis dan CI ditinjau.
-- ECEP-S1 dimulai berdasarkan dependency ECEP-S0 yang telah terpenuhi.
+- ECEP-S1 sampai ECEP-S3 telah diterima sesuai bukti dan persetujuan pemilik proyek. ECEP-S4 berjalan setelah dependency sebelumnya terpenuhi.
 - Implementasi ECEP Core belum diklaim selesai; setiap komponen harus
   dibedakan antara direncanakan, diimplementasikan, diuji, dan diterima.
 
@@ -499,3 +625,20 @@ bertentangan dalam dokumen ini.
      penerimaan setiap fase.
    - Jika dokumen lain atau redaksi lama bertentangan, ketetapan terbaru
      ini yang berlaku dan dokumen terkait harus diselaraskan.
+
+ERRATA STATUS OPERASIONAL — PENYELARASAN DENGAN ROADMAP RESMI (2026-12-14)
+----------------------------------------------------------------------------
+Catatan ini mengoreksi redaksi historis pada bagian sebelumnya yang masih
+menyebut Fase 0 sebagai fase aktif. Redaksi tersebut sudah tidak berlaku.
+
+- Fase 0 — Repository Stabilization & Audit: DITERIMA pemilik proyek.
+- Fase 1 — SmartMock Engine v1: FASE PRODUK AKTIF; implementasi, integrasi,
+  cakupan tes, dan acceptance gate masih perlu dituntaskan.
+- ECEP-S4 — Evidence Registry and Verification: tahap program ECEP yang
+  sedang dikerjakan; implementasi fondasi dan CI pada PR #20 telah berhasil,
+  tetapi penerimaan pemilik proyek belum diberikan.
+- Fase aktif produk selalu mengikuti bagian STATUS ROADMAP pada ROADMAP.txt
+  terbaru. Subroadmap ECEP tidak dapat mengganti atau menggeser fase produk.
+- Perubahan status ini hanya memperbaiki konsistensi dokumentasi; tidak
+  mengubah nama, urutan, scope, dependency, atau acceptance gate fase resmi.
+
