@@ -35,8 +35,8 @@ function responseRecorder() {
   };
 }
 
-function request(method: string, url: string) {
-  return { method, url, headers: {} } as unknown as IncomingMessage;
+function request(method: string, url: string, headers: Record<string, string> = {}) {
+  return { method, url, headers } as unknown as IncomingMessage;
 }
 
 describe('OwnerGithubOAuthController', () => {
@@ -71,6 +71,7 @@ describe('OwnerGithubOAuthController', () => {
     expect(location.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/);
     const state = location.searchParams.get('state')!;
     expect(state).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect((res.headers()['Set-Cookie'] as string[])[0]).toContain('HttpOnly; Secure; SameSite=Lax; Max-Age=600');
     expect(create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         challengeHash: expect.stringMatching(/^[a-f0-9]{64}$/),
@@ -122,6 +123,7 @@ describe('OwnerGithubOAuthController', () => {
 
     await controller.handle(request(
       'GET', '/auth/github/callback?code=provider-code&state=' + state,
+      { cookie: 'encep_oauth_state=' + state },
     ), res.response);
 
     expect(prisma.ownerAuthChallenge.updateMany).toHaveBeenCalledWith(expect.objectContaining({
@@ -145,10 +147,11 @@ describe('OwnerGithubOAuthController', () => {
     expect(res.status()).toBe(302);
     expect(res.headers().Location).toBe(config.webOrigin + '/');
     const cookies = res.headers()['Set-Cookie'] as string[];
-    expect(cookies).toHaveLength(2);
+    expect(cookies).toHaveLength(3);
     expect(cookies[0]).toContain('HttpOnly; Secure; SameSite=Lax');
     expect(cookies[1]).toContain('Secure; SameSite=Lax');
     expect(cookies[1]).not.toContain('HttpOnly');
+    expect(cookies[2]).toContain('encep_oauth_state=;');
   });
 
 
@@ -241,8 +244,10 @@ describe('OwnerGithubOAuthController', () => {
     } as unknown as PrismaClient, config, () => new Date(), fetcher);
     const res = responseRecorder();
 
+    const state = 'B'.repeat(43);
     await controller.handle(request(
-      'GET', '/auth/github/callback?code=provider-code&state=' + 'B'.repeat(43),
+      'GET', '/auth/github/callback?code=provider-code&state=' + state,
+      { cookie: 'encep_oauth_state=' + state },
     ), res.response);
 
     expect(res.status()).toBe(400);
@@ -267,8 +272,10 @@ describe('OwnerGithubOAuthController', () => {
     } as unknown as PrismaClient, config, () => new Date(), fetcher);
     const res = responseRecorder();
 
+    const state = 'C'.repeat(43);
     await controller.handle(request(
-      'GET', '/auth/github/callback?code=provider-code&state=' + 'C'.repeat(43),
+      'GET', '/auth/github/callback?code=provider-code&state=' + state,
+      { cookie: 'encep_oauth_state=' + state },
     ), res.response);
 
     expect(res.status()).toBe(400);
