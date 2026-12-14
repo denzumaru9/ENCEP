@@ -1,8 +1,8 @@
-import type { PrismaClient } from '@prisma/client';
 import type { AgentEvent } from '@encep/shared';
 import type { GatewayAdapter, SessionHandle } from '../adapters/adapter.js';
 import type { AgentEventPublisher } from '../ports/events.js';
 import type { SessionRepository } from '../ports/sessions.js';
+import type { AgentRepository } from '../ports/agents.js';
 
 const TEAM_LEAD_SYSTEM_PROMPT = `You are the Team Lead of ENCEP — an AI engineering organization with 20 specialist agents.
 
@@ -99,7 +99,7 @@ export class SessionGateway {
     private adapter: GatewayAdapter,
     private eventBus: Pick<AgentEventPublisher, 'publish' | 'publishStatus'>,
     private sessionRepository: SessionRepository,
-    private db: PrismaClient,
+    private agentRepository: AgentRepository,
     private idleTimeoutMs: number = 30 * 60 * 1000,
   ) {}
 
@@ -188,10 +188,7 @@ export class SessionGateway {
       await active.handle.close();
       this.sessions.delete(sessionId);
       for (const agentId of active.activeAgents) {
-        await this.db.agent.update({
-          where: { configId: agentId },
-          data: { status: 'IDLE', sessionId: null, taskId: null },
-        }).catch(() => undefined);
+        await this.agentRepository.setIdle(agentId).catch(() => undefined);
         await this.eventBus.publishStatus(agentId, 'IDLE');
       }
     }
