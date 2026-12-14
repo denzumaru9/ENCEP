@@ -1,0 +1,57 @@
+name: ECEP-S0 Inventory Reproduction
+
+on:
+  pull_request:
+    paths:
+      - "docs/ECEP_S0_ARCHITECTURE_BASELINE.md"
+      - "subroadmap.txt"
+      - ".github/workflows/ecep-s0-inventory.yml"
+  push:
+    branches:
+      - docs/ecep-s0-evidence-verification
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce-audit-inventory:
+    name: Reproduce historical Git inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      AUDIT_COMMIT: 1837fb6deabac6458a1ff01acf59086aef54ca2f
+      EXPECTED_TREE: 3236fe0f5e3ace24b337ea32a0443ca75cd93b3d
+    steps:
+      - name: Checkout full Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reproduce inventory using Git CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          git checkout --detach "$AUDIT_COMMIT"
+
+          actual_commit="$(git rev-parse HEAD)"
+          actual_tree="$(git rev-parse 'HEAD^{tree}')"
+          test "$actual_commit" = "$AUDIT_COMMIT"
+          test "$actual_tree" = "$EXPECTED_TREE"
+
+          files="$(git ls-tree -r --name-only HEAD)"
+          total="$(printf '%s\n' "$files" | awk 'NF { n++ } END { print n+0 }')"
+          apps="$(printf '%s\n' "$files" | awk -F/ '$1 == "apps" { n++ } END { print n+0 }')"
+          packages="$(printf '%s\n' "$files" | awk -F/ '$1 == "packages" { n++ } END { print n+0 }')"
+          docs="$(printf '%s\n' "$files" | awk -F/ '$1 == "docs" { n++ } END { print n+0 }')"
+          github="$(printf '%s\n' "$files" | awk -F/ '$1 == ".github" { n++ } END { print n+0 }')"
+          root="$(printf '%s\n' "$files" | awk -F/ '$1 != "apps" && $1 != "packages" && $1 != "docs" && $1 != ".github" { n++ } END { print n+0 }')"
+
+          printf 'commit=%s\ntree=%s\ntotal=%s\napps=%s\npackages=%s\ndocs=%s\n.github=%s\nroot=%s\n' \
+            "$actual_commit" "$actual_tree" "$total" "$apps" "$packages" "$docs" "$github" "$root"
+
+          test "$total" = 126
+          test "$apps" = 78
+          test "$packages" = 19
+          test "$docs" = 10
+          test "$github" = 2
+          test "$root" = 17
