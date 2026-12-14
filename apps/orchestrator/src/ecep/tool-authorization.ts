@@ -83,7 +83,7 @@ export class PrismaWorkspaceGrantReader implements WorkspaceGrantReader {
           where: {
             projectId: workspaceId,
             revokedAt: null,
-            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+            expiresAt: { gt: now },
           },
           select: {
             projectId: true,
