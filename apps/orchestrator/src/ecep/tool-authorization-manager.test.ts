@@ -21,7 +21,7 @@ function setup(options: { grantCapabilities?: string[]; revokeCount?: number } =
       updateMany: vi.fn().mockResolvedValue({ count: options.revokeCount ?? 1 }),
       findUnique: vi.fn().mockResolvedValue({
         capabilities: options.grantCapabilities ?? ['process.execute'],
-        expiresAt: null,
+        expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
         revokedAt: null,
         project: { status: 'ACTIVE' },
       }),
