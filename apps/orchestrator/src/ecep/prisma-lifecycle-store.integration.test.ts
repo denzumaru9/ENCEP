@@ -37,7 +37,6 @@ describe.runIf(enabled)('PostgreSQL engineering lifecycle integration', () => {
     const first = new EngineeringLifecycle(new PrismaLifecycleStore(writer), owner, registry);
     await first.create({ id, title: 'Durable lifecycle integration', now: new Date().toISOString() });
 
-    const createdAt = new Date(Date.now() - 500).toISOString();
     await first.transition(id, {
       expectedRevision: 0, targetStatus: 'implemented', commitSha: sha, actorId: 'ci-contributor',
       actorKind: 'contributor', reason: 'integration diff exists',
