@@ -255,6 +255,7 @@ model EngineeringWorkItem {
   commitSha   String?
   updatedAt   DateTime                       @updatedAt
   transitions EngineeringLifecycleTransition[]
+  auditRecords EngineeringLifecycleAudit[]
 
   @@index([status, updatedAt])
 }
@@ -278,4 +279,22 @@ model EngineeringLifecycleTransition {
   @@unique([workItemId, revision])
   @@index([workItemId, createdAt])
   @@index([commitSha, toStatus])
+}
+
+
+model EngineeringLifecycleAudit {
+  id               String             @id
+  workItemId       String
+  workItem         EngineeringWorkItem @relation(fields: [workItemId], references: [id], onDelete: Restrict)
+  expectedRevision Int
+  requestedStatus  EngineeringStatus
+  commitSha        String
+  actorId          String
+  actorKind        LifecycleActorKind
+  outcome          String
+  reason           String
+  createdAt        DateTime           @default(now())
+
+  @@index([workItemId, createdAt])
+  @@index([commitSha, requestedStatus])
 }
