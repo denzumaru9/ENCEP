@@ -110,7 +110,7 @@ export function validateLifecycleTransition(current: EngineeringWorkItem, input:
   if (!FULL_SHA.test(input.commitSha)) throw new Error('Transition requires a full commit SHA');
   const now = validTime(input.now, 'Transition time');
   if (input.targetStatus !== NEXT[current.status]) throw new Error('Illegal lifecycle transition: ' + current.status + ' -> ' + input.targetStatus);
-  if (current.status !== 'planned' && current.commitSha?.toLowerCase() !== input.commitSha.toLowerCase()) {
+  if (current.commitSha && current.commitSha.toLowerCase() !== input.commitSha.toLowerCase()) {
     throw new Error('Commit changed; create a new work item revision before continuing lifecycle');
   }
   if (input.targetStatus === 'implemented' && passingEvidence(input.evidence, 'diff', input.commitSha, input.now).length === 0) {
