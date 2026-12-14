@@ -1277,3 +1277,21 @@ STATUS: AKTIF / DALAM IMPLEMENTASI pada PR #25.
   retarget; jangan menganggap PR siap merge.
 Fase produk aktif tetap Fase 1 — SmartMock Engine v1. ECEP tetap program
 lintas fase dan tidak mengubah struktur 31 fase resmi.
+
+
+KOREKSI TERBARU ECEP-S6 — VALIDASI EXACT HEAD DAN BASE PR (2026-12-14)
+-------------------------------------------------------------------------
+Status ECEP-S6 tetap AKTIF / DALAM IMPLEMENTASI; belum diterima.
+PR #25 kini berbasis langsung pada main dengan diff S6-only setelah
+rekonstruksi branch. Base commit main: 89cf8e94d0db531833d7f6b6d04a2720ba8667d1.
+Exact HEAD yang diuji setelah perbaikan grant kosong dan urutan validasi
+approval: c34d00db1e1851d90e36e63921578265156c2e23.
+- ECEP-S0 Inventory Reproduction run #49263545868: SUCCESS.
+- ENCEP Workspace Validation run #49263545865: seluruh 4 job SUCCESS.
+- ECEP-S5 Quality and Security Gate run #49263545869: seluruh 4 job SUCCESS.
+- ECEP-S5 push run #49263540756: seluruh 4 job SUCCESS.
+Perbaikan tervalidasi pada exact HEAD: migration menolak workspace grant
+dengan capability array kosong; resolver juga menolak grant kosong; broker
+memvalidasi ketersediaan adapter dan schema input sebelum mengonsumsi
+approval single-use, sehingga request invalid tidak membakar approval.
+Status CI di atas tidak berlaku otomatis untuk commit yang lebih baru.

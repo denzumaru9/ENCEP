@@ -927,3 +927,20 @@ PR #21 (ECEP-S5) telah diterima dan squash-merged ke main pada commit
 89cf8e94d0db531833d7f6b6d04a2720ba8667d1. PR #25 harus dibandingkan langsung
 dengan main tanpa menyalin ulang dependency/workflow S5. Fase produk aktif
 tetap Fase 1 — SmartMock Engine v1; struktur roadmap resmi tetap Fase 0–30.
+
+
+HASIL VALIDASI TERBARU ECEP-S6 (2026-12-14)
+-------------------------------------------
+Exact HEAD: c34d00db1e1851d90e36e63921578265156c2e23.
+- ECEP-S0 Inventory Reproduction #49263545868: SUCCESS.
+- ENCEP Workspace Validation #49263545865: 4/4 job SUCCESS.
+- ECEP-S5 Quality and Security Gate #49263545869: 4/4 job SUCCESS.
+- ECEP-S5 push validation #49263540756: 4/4 job SUCCESS.
+Perbaikan yang tercakup: workspace grant wajib memiliki capability non-empty
+pada database dan resolver; broker mengecek adapter dan schema input sebelum
+mengonsumsi approval single-use; regression test memastikan input invalid
+tidak mengonsumsi approval.
+PR #25 direkonstruksi agar berbasis main (base commit
+89cf8e94d0db531833d7f6b6d04a2720ba8667d1) dan diff hanya berisi perubahan
+S6 serta dokumen status. Branch tidak lagi menyalin ulang dependency/workflow
+S5. PR #25 tetap OPEN dan UNMERGED; acceptance S6 belum diberikan.
