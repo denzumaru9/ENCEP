@@ -91,8 +91,9 @@ public final class SmartMockEngine {
                 "load-tester", "sre-engineer");
         addHint(text, hintedIds, new String[]{"database", "basis data", "postgres", "sql", "prisma", "query"},
                 "dba-engineer", "backend-engineer");
-        addHint(text, hintedIds, new String[]{"frontend", "antarmuka", "tampilan", "ui", "ux", "desain", "design"},
+        addHint(text, hintedIds, new String[]{"frontend", "antarmuka", "tampilan", "desain", "design"},
                 "frontend-engineer", "ux-designer");
+        if (containsUiToken(text)) hintedIds.addAll(Arrays.asList("frontend-engineer", "ux-designer"));
         addHint(text, hintedIds, new String[]{"backend", "api", "server", "endpoint"},
                 "backend-engineer", "infra-engineer");
         addHint(text, hintedIds, new String[]{"android", "mobile", "ios", "aplikasi mobile"},
@@ -166,6 +167,10 @@ public final class SmartMockEngine {
         out.append("Batasan: tidak ada panggilan AI, akses jaringan, eksekusi tool, pembuatan file, atau pengujian nyata. ");
         out.append("Hasil ini bukan deliverable implementasi.");
         return out.toString();
+    }
+
+    private static boolean containsUiToken(String text) {
+        return text.matches("(?s).*\\\\bui\\\\b.*") || text.matches("(?s).*\\\\bux\\\\b.*");
     }
 
     private static void addHint(String text, Set<String> chosen, String[] hints, String... ids) {
