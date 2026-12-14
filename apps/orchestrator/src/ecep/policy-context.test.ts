@@ -1,0 +1,98 @@
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { loadPolicyContext, PolicyContextError } from './policy-context.js';
+import { EcepKernel } from './kernel.js';
+
+const roadmap = `ENCEP ROADMAP
+Versi: 1.2
+
+STATUS ROADMAP
+Fase aktif: Fase 1 — SmartMock Engine v1
+`;
+const subroadmap = `ENCEP SUBROADMAP
+Versi: 1.0
+
+Roadmap produk resmi: Fase 1
+Tahap ECEP aktif: ECEP-S1
+`;
+const command = `ENCEP COMMAND
+Versi: 1.0
+
+ROADMAP.txt adalah sumber kebenaran.
+`;
+
+describe('ECEP policy context and kernel', () => {
+  let root = '';
+
+  async function fixture(files: Record<string, string> = {
+    'ROADMAP.txt': roadmap,
+    'subroadmap.txt': subroadmap,
+    'command.txt': command,
+  }) {
+    root = await mkdtemp(join(tmpdir(), 'encep-policy-'));
+    await Promise.all(Object.entries(files).map(([name, content]) => writeFile(join(root, name), content)));
+    return root;
+  }
+
+  afterEach(async () => {
+    if (root) await rm(root, { recursive: true, force: true });
+    root = '';
+  });
+
+  it('loads versioned documents and records content provenance', async () => {
+    const context = await loadPolicyContext(await fixture());
+    expect(context.activeProductPhase).toBe(1);
+    expect(context.activeEcepStage).toBe('ECEP-S1');
+    expect(context.documents['ROADMAP.txt'].version).toBe('1.2');
+    expect(context.documents['ROADMAP.txt'].sha256).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it('fails closed when a required document is missing', async () => {
+    const dir = await fixture({ 'ROADMAP.txt': roadmap, 'subroadmap.txt': subroadmap });
+    await expect(loadPolicyContext(dir)).rejects.toMatchObject<Partial<PolicyContextError>>({
+      code: 'MISSING_DOCUMENT',
+      document: 'command.txt',
+    });
+  });
+
+  it('rejects invalid document format and unsupported major versions', async () => {
+    const invalid = await fixture({ 'ROADMAP.txt': 'No version metadata', 'subroadmap.txt': subroadmap, 'command.txt': command });
+    await expect(loadPolicyContext(invalid)).rejects.toMatchObject({ code: 'INVALID_FORMAT' });
+
+    const unsupported = await fixture({ 'ROADMAP.txt': roadmap.replace('1.2', '2.0'), 'subroadmap.txt': subroadmap, 'command.txt': command });
+    await expect(loadPolicyContext(unsupported)).rejects.toMatchObject({ code: 'UNSUPPORTED_VERSION' });
+  });
+
+  it('rejects conflicting product phase declarations', async () => {
+    const dir = await fixture({ 'ROADMAP.txt': roadmap, 'subroadmap.txt': subroadmap.replace('Fase 1', 'Fase 2'), 'command.txt': command });
+    await expect(loadPolicyContext(dir)).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('does not start modules when required policy context is invalid', async () => {
+    const dir = await fixture({ 'ROADMAP.txt': roadmap, 'subroadmap.txt': subroadmap, 'command.txt': 'missing authority marker' });
+    const kernel = new EcepKernel(dir);
+    let started = false;
+    kernel.register({ id: 'probe', start: () => { started = true; } });
+
+    await expect(kernel.initialize()).rejects.toMatchObject({ code: 'INVALID_FORMAT' });
+    expect(started).toBe(false);
+    expect(kernel.getState()).toBe('failed');
+    expect(() => kernel.getContext()).toThrow(/unavailable/);
+  });
+
+  it('rejects duplicate modules and shuts down started modules in reverse order', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    const events: string[] = [];
+    kernel.register({ id: 'first', start: () => { events.push('start:first'); }, stop: () => { events.push('stop:first'); } });
+    kernel.register({ id: 'second', start: () => { events.push('start:second'); }, stop: () => { events.push('stop:second'); } });
+    expect(() => kernel.register({ id: 'second', start: () => undefined })).toThrow(/Duplicate/);
+    await kernel.initialize();
+    expect(kernel.getState()).toBe('ready');
+    await kernel.shutdown();
+    expect(events).toEqual(['start:first', 'start:second', 'stop:second', 'stop:first']);
+    expect(kernel.getState()).toBe('stopped');
+  });
+});
