@@ -281,6 +281,29 @@ Batas operasional yang masih harus dijaga:
   identitas pengguna/pemilik individual. Token bersama hanya autentikasi
   koneksi, bukan bukti identitas pemilik. Integrasi autentikasi tepercaya
   harus tersedia sebelum lifecycle dipakai untuk penerimaan di runtime.
+- Implementasi fondasi owner-auth pada branch PR #20 (belum merupakan autentikasi produksi):
+  - Prisma schema dan migration untuk OwnerIdentity (singleton primary),
+    OwnerPasskey (public key/counter), OwnerSession (token hash/CSRF hash,
+    expiry/revocation/step-up), OwnerAuthChallenge (hash, purpose, expiry,
+    atomic consume), dan OwnerAuthAudit.
+  - OwnerIdentityStore memvalidasi numeric GitHub ID terhadap konfigurasi
+    allowlist yang diberikan server, menolak akun lain, dan menggunakan
+    unique singleton key + transaksi untuk bootstrap satu kali.
+  - Session store hanya menyimpan SHA-256 token hash, memeriksa status
+    owner/expiry/revocation, serta mendukung revoke dan challenge one-time.
+  - WebSocket dapat membentuk owner principal dari cookie sesi server-side
+    melalui OwnerIdentityStore. Token bersama legacy hanya dapat membuka
+    koneksi biasa dan tidak pernah membentuk owner principal.
+  - OwnerLifecycleAuthorizer memeriksa OwnerIdentity primary yang aktif.
+  - PostgreSQL integration test mencakup bootstrap race, non-owner rejection,
+    challenge replay, hashed session, resolve dan revoke.
+  - BELUM ADA GitHub OAuth HTTP flow, PKCE callback, WebAuthn ceremony/
+    cryptographic verification, issuance cookie, CSRF validation endpoint,
+    atau step-up approval endpoint. Karena itu tidak ada sesi owner yang
+    dapat dibuat melalui UI dan pemilik belum terverifikasi di runtime.
+  - NEXT_PUBLIC_ENCEP_ACCESS_TOKEN masih digunakan klien legacy dan harus
+    dihapus melalui migrasi terencana sebelum mengaktifkan auth wajib.
+
 - Integrasi identitas pemilik yang disetujui (GitHub OAuth + WebAuthn Passkey):
   - Akun bootstrap yang diizinkan adalah pemilik repository GitHub ENCEP
     yang telah ditetapkan melalui konfigurasi server (GitHub numeric user ID
