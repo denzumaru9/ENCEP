@@ -71,4 +71,36 @@ describe('MockAdapter', () => {
     expect((await adapter.listSessions()).some((session) => session.sessionId === handle.sessionId)).toBe(true);
     await handle.close();
   });
+
+  it('rejects queued sends after close while allowing the active simulation to finish', async () => {
+    const adapter = new MockAdapter();
+    let releaseActive!: () => void;
+    let markActiveStarted!: () => void;
+    const activeGate = new Promise<void>((resolve) => { releaseActive = resolve; });
+    const activeStarted = new Promise<void>((resolve) => { markActiveStarted = resolve; });
+    const observedRunIds: string[] = [];
+
+    const handle = await adapter.createSession('cea', '', async (event) => {
+      observedRunIds.push(event.runId);
+      if (observedRunIds.length === 1) {
+        markActiveStarted();
+        await activeGate;
+      }
+    });
+
+    const activeSend = handle.send('Permintaan aktif');
+    await activeStarted;
+    const queuedSend = handle.send('Permintaan yang masih antre');
+    const laterQueuedSend = handle.send('Permintaan antre berikutnya');
+
+    await handle.close();
+    releaseActive();
+
+    await expect(activeSend).resolves.toBeUndefined();
+    await expect(queuedSend).rejects.toThrow('Mock session is closed');
+    await expect(laterQueuedSend).rejects.toThrow('Mock session is closed');
+    expect(new Set(observedRunIds).size).toBe(1);
+    expect(await adapter.listSessions()).toHaveLength(0);
+  });
+
 });
