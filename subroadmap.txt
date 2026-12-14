@@ -642,3 +642,25 @@ menyebut Fase 0 sebagai fase aktif. Redaksi tersebut sudah tidak berlaku.
 - Perubahan status ini hanya memperbaiki konsistensi dokumentasi; tidak
   mengubah nama, urutan, scope, dependency, atau acceptance gate fase resmi.
 
+
+
+PEMBARUAN STATUS ECEP-S4 — PR #20 TELAH MERGED (2026-12-14)
+-----------------------------------------------------------
+- PR #20 — ECEP-S4 Evidence Registry and Verification: merged ke main.
+- Merge commit: 0de43601c2fab15755ece95fdc32a0a324e30edb.
+- PR head yang digabung: 498b217497bd3ce801d4d0904c43ee3abec17d50.
+- Workspace Validation run #271 (49239288387): success pada exact PR head,
+  seluruh empat job selesai.
+- ECEP-S0 Inventory Reproduction run #99 (49239288297): success pada exact
+  PR head.
+- Dependency @simplewebauthn/server dan @simplewebauthn/browser 14.2.0
+  berhasil di-resolve oleh pnpm dan frozen lockfile install berhasil.
+- Status ECEP-S4: IMPLEMENTED DAN CI-VERIFIED PADA EXACT HEAD, MERGED;
+  BELUM DITERIMA PEMILIK PROYEK. Merge bukan pengganti acceptance review.
+- Pekerjaan berikutnya tetap jalur kritis autentikasi owner GitHub OAuth
+  + PKCE dan WebAuthn passkey, wiring LifecycleAuthorizer, migrasi
+  kompatibilitas dari NEXT_PUBLIC_ENCEP_ACCESS_TOKEN, serta tes keamanan.
+- Implementasi autentikasi belum boleh disebut operasional sampai seluruh
+  ceremony, verifikasi kriptografi library tepercaya, session/cookie,
+  CSRF, step-up, lifecycle authorization, dan tes negatif terverifikasi.
+- Fase produk aktif tetap Fase 1 — SmartMock Engine v1.
