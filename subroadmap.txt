@@ -1105,3 +1105,65 @@ Batas yang belum terpenuhi:
   persetujuan eksplisit untuk PR tersebut.
 Fase produk aktif tetap Fase 1 — SmartMock Engine v1; roadmap resmi tetap
 tepat 31 fase (Fase 0–30), dan ECEP tetap program lintas fase.
+
+PEMBARUAN ECEP-S6 — OAUTH/WEBAUTHN HTTP INTEGRATION (2026-12-14)
+----------------------------------------------------------------
+Perubahan implementasi terbaru pada branch PR #25:
+- OwnerIdentityStore memverifikasi CSRF token terhadap hash sesi aktif
+  menggunakan perbandingan constant-time.
+- OwnerPasskeyHttpController menyediakan POST routes untuk registration
+  options/verification dan step-up options/verification. Semua route
+  memerlukan cookie owner session, Origin exact, dan header X-CSRF-Token.
+- Challenge ceremony diambil dari clientDataJSON yang dikirim authenticator;
+  tipe ceremony create/get diperiksa sebelum signature verification.
+- Body request dibatasi 64 KiB; response memakai no-store dan nosniff.
+- Route hanya diaktifkan jika RP ID, RP name, dan origin terkonfigurasi
+  lengkap; konfigurasi parsial ditolak.
+- OwnerGithubOAuthController menyiapkan OAuth start/callback dengan state
+  sekali pakai (TTL 10 menit), PKCE S256, token exchange server-side,
+  validasi GitHub numeric user ID terhadap owner allowlist, bootstrap
+  singleton owner, dan penerbitan session token/CSRF token acak.
+- Session token hanya disimpan sebagai SHA-256 hash; cookie sesi HttpOnly,
+  Secure, SameSite=Lax; CSRF cookie Secure/SameSite=Lax untuk dikirim ulang
+  melalui header X-CSRF-Token.
+- OAuth callback hanya menerima HTTPS callback path tetap
+  /auth/github/callback; callback dan web origin harus satu origin HTTPS.
+- OAuth routes hanya diaktifkan bila seluruh konfigurasi server-side lengkap.
+  Tidak ada credential OAuth/PKCE secret yang dikomit; deployment tetap harus
+  memasukkan secret melalui secret manager.
+
+Konfigurasi baru (server-side, tidak boleh dimasukkan ke APK/browser bundle):
+- ENCEP_GITHUB_CLIENT_ID
+- ENCEP_GITHUB_CLIENT_SECRET
+- ENCEP_OWNER_GITHUB_ID (numeric GitHub user ID pemilik)
+- ENCEP_GITHUB_CALLBACK_URL (HTTPS /auth/github/callback)
+- ENCEP_WEB_ORIGIN (HTTPS origin tanpa path)
+- ENCEP_OAUTH_PKCE_SECRET (minimum 32 karakter)
+- ENCEP_WEBAUTHN_RP_ID
+- ENCEP_WEBAUTHN_RP_NAME
+- ENCEP_WEBAUTHN_ORIGIN
+
+Tes baru:
+- CSRF verification, invalid/revoked/expired session behavior.
+- OAuth state/PKCE redirect, callback exchange, owner allowlist, replay
+  rejection, secure cookie/session issuance, and HTTPS config constraints.
+- Passkey HTTP origin/session/method boundary and WebAuthn challenge parsing.
+
+HEAD setelah perubahan implementasi: a869e30a350f3fa5d47abe5a6ae339cb0680e94e.
+CI pada exact HEAD sedang berjalan saat pencatatan ini; ECEP-S0 inventory
+sudah SUCCESS, sementara Workspace Validation dan ECEP-S5 gate belum selesai.
+Hasil CI sebelumnya tidak dipakai sebagai bukti untuk HEAD ini.
+
+Batas yang masih terbuka:
+- Deployment secrets dan GitHub OAuth App belum dikonfigurasi/diuji live.
+- Frontend belum mengambil CSRF cookie dan mengirim X-CSRF-Token, serta
+  belum memiliki UI login/registrasi/step-up.
+- HTTP passkey routes baru mendukung registrasi dan step-up setelah OAuth;
+  belum menjadi alur login passkey mandiri.
+- Belum ada rate limiting khusus OAuth/passkey, logout endpoint, atau
+  end-to-end browser test.
+- Broker server wiring, owner grant/approval API, Cloud/Local Android runtime,
+  shell/process/filesystem executor, streaming terminal, durable job
+  lifecycle/recovery, dan production sandbox masih belum tersedia.
+- PR #25 tetap OPEN/UNMERGED; ECEP-S6 belum diterima. Merge tetap memerlukan
+  persetujuan eksplisit pemilik proyek.
