@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: encep-orchestrator
+    runtime: node
+    plan: starter
+    branch: fix/cloudflare-prisma-generation
+    autoDeploy: false
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @encep/orchestrator exec prisma generate && pnpm --filter @encep/orchestrator... build
+    startCommand: pnpm --filter @encep/orchestrator start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ENCEP_ADAPTER
+        value: mock
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: ENCEP_HOOK_SECRET
+        sync: false
+      - key: ENCEP_ACCESS_TOKEN
+        sync: false
