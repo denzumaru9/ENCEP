@@ -979,3 +979,39 @@ Batas:
   filesystem, terminal streaming, job persistence/recovery, dan production
   sandbox belum tersedia.
 - PR #25 tetap OPEN/UNMERGED dan ECEP-S6 belum diterima.
+
+
+ERRATA STATUS OPERASIONAL ECEP-S6 — 2026-12-14
+------------------------------------------------
+Ketetapan ini memperbarui status historis yang masih tertinggal pada bagian
+sebelumnya. Tujuan, dependency, ruang lingkup, dan acceptance criteria resmi
+ECEP-S6 tidak berubah.
+
+- ECEP-S4: DITERIMA pemilik proyek pada 2026-12-14; PR #20 telah squash-merged
+  ke main pada 0de43601c2fab15755ece95fd32a0a324e30edb.
+- ECEP-S5: DITERIMA pemilik proyek pada 2026-12-14; PR #21 telah squash-merged
+  ke main pada 89cf8e94d0db531833d7f6b6d04a2720ba8667d1.
+- ECEP-S6: AKTIF / DALAM IMPLEMENTASI; PR #25 tetap OPEN dan UNMERGED.
+  Exact branch HEAD setelah perbaikan regression test:
+  f51ab804f7dd4daa2de3ccc4a1297eaee5c88b17.
+- Fase produk aktif tetap Fase 1 — SmartMock Engine v1. ECEP adalah program
+  lintas fase dan tidak mengubah roadmap resmi Fase 0–30.
+
+Perbaikan pada HEAD tersebut:
+- PostgreSQL integration test untuk challenge passkey kini meneruskan
+  ownerIdentityId yang sama saat challenge dibuat dan dikonsumsi.
+- Perubahan ini mengikuti kontrak baru consumeChallenge: challenge passkey
+  dan step-up hanya dapat dikonsumsi dengan owner identity yang cocok.
+- CI Workspace Validation sebelumnya gagal pada exact merge ref
+  fa0aeeacb84385724c19a989f67904e19c3756b3 karena integration test lama
+  memanggil consumeChallenge tanpa ownerIdentityId. Test failure tersebut
+  sudah diperbaiki dalam commit f51ab804f7dd4daa2de3ccc4a1297eaee5c88b17.
+- ECEP-S5 push gate run #49268383270 sedang berjalan untuk commit perbaikan;
+  hasilnya belum boleh dianggap lulus sebelum seluruh job selesai.
+- Bukti CI dari SHA sebelumnya tidak otomatis berlaku untuk HEAD baru.
+
+Batas implementasi tetap: OAuth callback/PKCE, WebAuthn registration dan
+assertion verification, penerbitan sesi/cookie, CSRF endpoint, step-up yang
+benar-benar mengisi stepUpAt, broker server wiring, runtime Cloud/Local,
+executor, job lifecycle persisten, terminal UI, dan production sandbox belum
+tersedia. Tidak ada klaim bahwa ECEP-S6 telah diterima.
