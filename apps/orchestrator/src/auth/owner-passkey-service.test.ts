@@ -74,6 +74,7 @@ describe('OwnerPasskeyService registration', () => {
     expect(ownerAuthChallengeCreate).toHaveBeenCalledWith({
       data: expect.objectContaining({
         ownerIdentityId: 'owner-1',
+        sessionId: 'session-1',
         purpose: 'passkey_registration',
         challengeHash: expect.stringMatching(/^[a-f0-9]{64}$/),
         expiresAt: new Date(now.getTime() + 5 * 60 * 1000),
@@ -132,6 +133,7 @@ describe('OwnerPasskeyService registration', () => {
     expect(tx.ownerAuthChallenge.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({
         ownerIdentityId: 'owner-1',
+        sessionId: 'session-1',
         purpose: 'passkey_registration',
         consumedAt: null,
       }),
