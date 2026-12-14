@@ -111,6 +111,16 @@
         "qa-tester"
       ],
       "source": "Orchestrator e.commerce regex accepts whitespace separator; Android literal parity regression"
+    },
+    {
+      "id": "rapid-response-is-not-api",
+      "prompt": "Tingkatkan rapid response",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "qa-tester"
+      ],
+      "source": "Regression: the substring api inside rapid must not activate backend routing"
     }
   ],
   "notYetSpecified": [
