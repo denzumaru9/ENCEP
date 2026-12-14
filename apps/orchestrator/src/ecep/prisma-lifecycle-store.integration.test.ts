@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@prisma/client';
-import { EngineeringLifecycle } from './engineering-lifecycle.js';
+import { EngineeringLifecycle, type LifecyclePrincipal } from './engineering-lifecycle.js';
 import { PrismaLifecycleStore } from './prisma-lifecycle-store.js';
 import { EvidenceRegistry } from './evidence-registry.js';
 import { PrismaEvidenceStore } from './prisma-evidence-store.js';
@@ -28,7 +28,8 @@ describe.runIf(enabled)('PostgreSQL engineering lifecycle integration', () => {
     const id = 'ecep-lifecycle-' + randomUUID();
     const sha = 'c'.repeat(40);
     workItemIds.push(id);
-    const owner = { isProjectOwner: async () => true };
+    const owner = { isProjectOwner: async (principal: LifecyclePrincipal) => principal.actorId === 'ci-owner' && principal.actorKind === 'project_owner' };
+    const contributor: LifecyclePrincipal = { actorId: 'ci-contributor', actorKind: 'contributor' };
     const registry = new EvidenceRegistry(new PrismaEvidenceStore(writer));
     const diffId = 'diff-' + id;
     evidenceIds.push(diffId);
@@ -37,9 +38,8 @@ describe.runIf(enabled)('PostgreSQL engineering lifecycle integration', () => {
     const first = new EngineeringLifecycle(new PrismaLifecycleStore(writer), owner, registry);
     await first.create({ id, title: 'Durable lifecycle integration', now: new Date().toISOString() });
 
-    await first.transition(id, {
-      expectedRevision: 0, targetStatus: 'implemented', commitSha: sha, actorId: 'ci-contributor',
-      actorKind: 'contributor', reason: 'integration diff exists',
+    await first.transition(id, contributor, {
+      expectedRevision: 0, targetStatus: 'implemented', commitSha: sha, reason: 'integration diff exists',
       now: new Date().toISOString(),
     });
 
@@ -52,12 +52,11 @@ describe.runIf(enabled)('PostgreSQL engineering lifecycle integration', () => {
     await registry.record({ id: testId, kind: 'test', outcome: 'passed', commitSha: sha,
       source: 'postgresql-lifecycle-integration', observedAt: new Date(Date.now() - 100).toISOString(), summary: 'Test evidence' });
     const nextInput = {
-      expectedRevision: 1, targetStatus: 'tested' as const, commitSha: sha, actorId: 'ci-contributor',
-      actorKind: 'contributor' as const, reason: 'integration tests passed',
+      expectedRevision: 1, targetStatus: 'tested' as const, commitSha: sha, reason: 'integration tests passed',
       now: new Date().toISOString(),
     };
     const second = new EngineeringLifecycle(new PrismaLifecycleStore(competingWriter), owner, registry);
-    const results = await Promise.allSettled([restarted.transition(id, nextInput), second.transition(id, nextInput)]);
+    const results = await Promise.allSettled([restarted.transition(id, contributor, nextInput), second.transition(id, contributor, nextInput)]);
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
 
