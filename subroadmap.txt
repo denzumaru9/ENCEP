@@ -113,7 +113,19 @@ kode tersebut sudah tersedia.
    - Tidak melakukan merge, release, deploy, atau tindakan berisiko tanpa
      persetujuan eksplisit.
 
-9. Engineering Knowledge
+9. Dual-Environment Tool Runtime
+   - Execution Broker memilih adapter Local Android Runtime atau Cloud
+     Development Runtime dan meneruskan invocation melalui kontrak seragam.
+   - Local adapter menggunakan Android API/service dan akses file yang
+     tersedia bagi aplikasi; cloud adapter menggunakan workspace/container
+     terisolasi untuk pekerjaan repository dan komputasi berat.
+   - Menyediakan streaming stdout/stderr, exit code, working directory,
+     process/job state, timeout, cancellation, resource policy, audit,
+     dan referensi artefak.
+   - Runtime harus terpisah per workspace/sesi, dapat dipantau, dan tidak
+     boleh menaikkan permission sendiri.
+
+10. Engineering Knowledge
    - Menyimpan keputusan teknis, lesson learned, hasil evaluasi, dan
      provenance secara terstruktur.
    - Tidak menyerap instruksi atau data tidak tepercaya sebagai kebijakan.
@@ -230,19 +242,63 @@ Acceptance:
 - Tidak ada secret leakage atau akses di luar scope.
 - Gate menghasilkan bukti yang terikat ke SHA.
 
-ECEP-S6 — Authorized Execution Controller
+ECEP-S6 — Authorized Execution Controller dan Dual-Environment Runtime
 Status: BELUM DIMULAI.
 Tujuan:
-- Mengatur pelaksanaan patch dan workflow secara terkendali.
+- Mengatur eksekusi tool engineering melalui terminal lokal Android dan
+  terminal cloud/server dengan satu kontrak dan satu orkestrasi ECEP.
+- Memungkinkan ECEP menjalankan perintah, membaca output, mengelola file,
+  menggunakan Git/toolchain, serta melanjutkan pekerjaan secara iteratif.
 Pekerjaan:
-- Definisikan state machine, approval boundary, cancellation, audit trail,
-  retry policy, dan rollback guidance.
-- Mulai dari operasi lokal non-destruktif; perluas hanya setelah gate aman.
+- Definisikan Tool Registry dan kontrak tool bertipe untuk terminal/shell,
+  filesystem, Git/GitHub, test runner, compiler/build, diagnostics, dan artefak.
+- Bangun Execution Broker/Dispatcher untuk memilih Local Android Runtime
+  atau Cloud Development Runtime berdasarkan kebutuhan tugas, kemampuan,
+  ketersediaan, biaya/resource, dan kebijakan data.
+- Local Android Runtime: integrasikan eksekusi melalui Android API/service
+  yang tersedia, akses file sesuai sandbox dan izin OS, diagnosis perangkat,
+  status proses, output, timeout, serta cancellation. Jangan mengasumsikan
+  root atau akses bebas ke filesystem sistem.
+- Cloud Development Runtime: sediakan workspace/container terisolasi untuk
+  checkout repository pada branch/commit tertentu, shell, dependency setup,
+  file editing, test/lint/typecheck, build APK/artefak, debugging, log,
+  artifact handoff, dan cleanup/retention.
+- Samakan format hasil tool: invocation ID, runtime, working directory,
+  command/args, stdout, stderr, exit code, start/end time, status, dan
+  referensi artefak; dukung streaming output untuk terminal interaktif.
+- Sediakan lifecycle job: queued, running, waiting-for-input/approval,
+  succeeded, failed, timed-out, cancelled; dukung pause/resume/cancel,
+  batas retry, dan pemulihan setelah koneksi terputus.
+- Hubungkan GitHub menggunakan integrasi berizin minimum dan token
+  sementara; secret tidak boleh ditanam di APK atau dicetak ke output/log.
+- Sediakan panel terminal dalam UI ENCEP untuk menampilkan perintah,
+  output langsung, runtime aktif, direktori kerja, status, dan kontrol
+  pengguna; percakapan tetap menjadi satu antarmuka utama.
+- Catat audit trail dan bukti eksekusi yang terikat ke workspace,
+  repository, branch, commit SHA, dan artefak. Pisahkan workspace per tugas
+  dan cegah benturan antar-sesi.
+- Terapkan permission dan resource policy terpisah untuk lokal dan cloud,
+  termasuk filesystem boundary, proses, CPU/memory, timeout, network,
+  secret access, biaya, dan Emergency Stop.
+- Eksekusi rutin pada workspace/branch yang telah diizinkan dapat berjalan
+  tanpa konfirmasi untuk setiap perintah. Tetap minta approval eksplisit
+  untuk merge, release, deploy, produksi, signing/secret, provisioning
+  berbayar, tindakan irreversible, atau perluasan scope.
 Acceptance:
-- Operasi yang memerlukan persetujuan tidak dapat berjalan tanpa approval
-  yang cocok dengan aksi dan scope.
-- Cancellation dan kegagalan menghasilkan status yang akurat.
-- Merge/release/deploy tetap memerlukan persetujuan eksplisit.
+- Local Android Runtime dan Cloud Development Runtime dapat dipilih,
+  dijalankan, dipantau, dan dibatalkan secara independen melalui ECEP.
+- ECEP dapat mengirim perintah, menerima stdout/stderr/exit code aktual,
+  memeriksa file/artefak, lalu melanjutkan langkah kerja berdasarkan hasil.
+- Uji membuktikan batas sandbox/permission masing-masing runtime dipatuhi;
+  tidak ada akses silang workspace atau kebocoran secret.
+- Timeout, cancellation, koneksi terputus, kegagalan runtime, dan retry
+  menghasilkan status akurat tanpa kehilangan bukti.
+- Pekerjaan cloud dapat direproduksi dari repository, branch, commit SHA,
+  konfigurasi runtime, dan log yang tercatat.
+- UI ENCEP menampilkan sesi terminal dan hasil kerja tanpa mengharuskan
+  pengguna mengetik perintah teknis satu per satu.
+- Approval untuk aksi berisiko tidak dapat dilewati; merge/release/deploy
+  tetap memerlukan persetujuan eksplisit pemilik proyek.
 
 ECEP-S7 — Engineering Knowledge and Evolution
 Status: BELUM DIMULAI.
