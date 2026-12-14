@@ -87,4 +87,44 @@ describe('SmartMockEngine', () => {
       ).toEqual(['start', 'end']);
     }
   });
+
+  it('preserves stable specialist priority for representative routing vectors', () => {
+    const engine = new SmartMockEngine();
+
+    expect(engine.selectSpecialists('Lakukan audit keamanan server')).toEqual([
+      'security-engineer',
+      'code-review-engineer',
+      'backend-engineer',
+      'qa-tester',
+    ]);
+    expect(engine.selectSpecialists('Perbaiki aplikasi Android mobile')).toEqual([
+      'app-developer',
+      'ux-designer',
+      'technical-architect',
+      'qa-tester',
+    ]);
+  });
+
+  it('keeps routing deterministic and valid for empty and mixed-domain prompts', () => {
+    const engine = new SmartMockEngine();
+    const prompts = [
+      '',
+      '   ',
+      'Permintaan umum',
+      'Audit keamanan server',
+      'Rancang aplikasi Android dan database',
+    ];
+
+    for (const prompt of prompts) {
+      const first = engine.selectSpecialists(prompt);
+      const second = engine.selectSpecialists(prompt);
+
+      expect(second).toEqual(first);
+      expect(new Set(first).size).toBe(first.length);
+      expect(first).not.toContain('cea');
+      expect(first).toContain('qa-tester');
+      expect(first.length).toBeLessThanOrEqual(4);
+    }
+  });
+
 });
