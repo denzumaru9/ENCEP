@@ -20,6 +20,7 @@ export interface OwnerSessionPrincipal {
   ownerIdentityId: string;
   providerUserId: string;
   providerLogin: string;
+  stepUpAt: Date | null;
 }
 
 function sha256(value: string): string {
@@ -112,6 +113,7 @@ export class OwnerIdentityStore {
       ownerIdentityId: session.ownerIdentity.id,
       providerUserId: session.ownerIdentity.providerUserId,
       providerLogin: session.ownerIdentity.providerLogin,
+      stepUpAt: session.stepUpAt,
     };
   }
 
