@@ -81,6 +81,18 @@ describe('ECEP policy context and kernel', () => {
     await expect(loadPolicyContext(unsupported)).rejects.toMatchObject({ code: 'UNSUPPORTED_VERSION' });
   });
 
+  it('rejects product phases outside the official 0–30 roadmap range', async () => {
+    const dir = await fixture({
+      'ROADMAP.txt': roadmap.replace('Fase 1', 'Fase 31'),
+      'subroadmap.txt': subroadmap.replace('Fase 1', 'Fase 31'),
+      'command.txt': command,
+    });
+    await expect(loadPolicyContext(dir)).rejects.toMatchObject({
+      code: 'INVALID_FORMAT',
+      document: 'ROADMAP.txt',
+    });
+  });
+
   it('rejects conflicting product phase declarations', async () => {
     const dir = await fixture({ 'ROADMAP.txt': roadmap, 'subroadmap.txt': subroadmap.replace('Fase 1', 'Fase 2'), 'command.txt': command });
     await expect(loadPolicyContext(dir)).rejects.toMatchObject({ code: 'CONFLICT' });
