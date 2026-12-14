@@ -3,7 +3,7 @@ name: Cloudflare dependency lockfile
 on:
   push:
     branches:
-      - fix/cloudflare-opennext-dashboard
+      - fix/cloudflare-prisma-generation
     paths:
       - "apps/web/package.json"
 
