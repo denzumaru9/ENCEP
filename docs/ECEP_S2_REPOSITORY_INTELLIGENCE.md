@@ -1,0 +1,111 @@
+# ECEP-S2 — Repository Intelligence Baseline
+
+**Status:** Implementasi awal dan inventaris nyata sedang divalidasi; belum diterima.  
+**Repository:** `denzumaru9/encep`  
+**Branch baseline:** `main`  
+**Exact baseline commit:** `e56ea466935ec53f0e0ae4a4b870dd1764c46c86`  
+**Git tree SHA:** `e56ea466935ec53f0e0ae4a4b870dd1764c46c86`  
+**Recursive tree response:** 192 entries, not truncated.  
+**Tracked blobs:** 134.  
+**Inventory paths retained:** 132.  
+**Sensitive-path entries excluded:** 2 (path metadata only; contents not read).
+
+## 1. Scope
+
+S2 establishes a reproducible, provenance-bound inventory of repository
+structure. It does not execute repository code, install dependencies, read
+secret files, write into the inspected repository, or grant Git permissions.
+
+The inventory is tied to repository identity, branch, full commit SHA, and
+Git tree SHA. A changed repository, branch, commit, or tree invalidates the
+snapshot and marks it stale.
+
+## 2. Observed repository structure
+
+The recursive Git tree API was queried against the exact baseline commit.
+The response was complete (`truncated=false`).
+
+| Area | Retained tracked files |
+|---|---:|
+| Android client | 20 |
+| TypeScript orchestrator / ECEP | 28 |
+| Web application | 34 |
+| Shared package | 19 |
+| Documentation | 12 |
+| GitHub workflows | 3 |
+| Root and workspace configuration | 7 |
+| Other | 9 |
+| **Total retained** | **132** |
+
+The complete tracked tree contained 134 blob entries. Two paths matching
+sensitive-path exclusion rules were omitted from the inventory. No content
+from those paths was requested or read.
+
+## 3. Workspace and technology map
+
+- Root workspace: pnpm 9.15.0, Node.js >=22, Turbo.
+- Workspace globs: `apps/*` and `packages/*`.
+- `apps/android/`: native Android Java client, Gradle, Room persistence,
+  Android unit tests and debug APK workflow.
+- `apps/orchestrator/`: TypeScript ESM backend, Node.js, Vitest, Prisma,
+  PostgreSQL/Redis integrations, Socket.IO, adapter/service/engine layers.
+- `apps/web/`: Next.js/React/TypeScript interface, API routes, components,
+  hooks and state.
+- `packages/shared/`: shared TypeScript types, constants and utilities.
+- `.github/workflows/`: workspace validation, Android offline-core checks,
+  and ECEP inventory workflow.
+- `docs/`: architecture decisions, product documentation and ECEP records.
+
+The repository contains four npm package manifests: root, orchestrator, web,
+and shared. Android is a Gradle project and is inventoried as its own area,
+not an npm package.
+
+## 4. Implemented inventory contract
+
+Source: `apps/orchestrator/src/ecep/repository-intelligence.ts`.
+
+- Accepts a read-only tree provider and explicit repository identity.
+- Requires repository, branch, full commit SHA, and tree SHA.
+- Normalizes and validates relative paths; rejects traversal paths.
+- Records file path, blob SHA, size, area, kind, language, and entry-point hint.
+- Identifies tests, API routes, workflows, configuration and documentation.
+- Reads only allowlisted `package.json` manifests; records package names,
+  versions, scripts, and dependency names, not secret values.
+- Excludes environment, credential, private-key and keystore paths before
+  any file-content read.
+- Produces deterministic sorted records and a SHA-256 fingerprint.
+- Exposes stale detection for repository, branch, commit, or tree changes.
+
+The provider interface is deliberately separate from the inventory builder.
+A GitHub tree adapter or a local Git adapter can be added later without
+granting the inventory module shell execution or repository write access.
+
+## 5. Tests added
+
+Source: `apps/orchestrator/src/ecep/repository-intelligence.test.ts`.
+
+Tests cover:
+- Deterministic inventory and provenance fields.
+- Package/dependency and workspace-boundary discovery.
+- Test, API and workflow classification.
+- Secret-path exclusion and proof that excluded paths are never read.
+- Stale detection when repository, branch, commit, or tree changes.
+- Invalid identity and unsafe path rejection.
+- Malformed package manifest failure.
+
+## 6. Acceptance status and remaining verification
+
+S2 acceptance requires all of the following:
+1. Reproduce the inventory against the real repository and retain exact
+   repository, branch, commit SHA, tree SHA and non-truncated result.
+2. Run the implementation and its tests in CI on the exact PR head.
+3. Verify the snapshot becomes stale after a branch/commit/tree change.
+4. Verify sensitive paths are excluded before content reads and no secret
+   content appears in output.
+5. Review the inventory schema and classification for false positives and
+   missing workspace areas.
+
+Current evidence establishes a complete real-repository tree baseline and
+an implementation/test contract. The module has not yet been accepted, and
+CI on its final PR head is still required. No shell execution, code execution,
+merge, release or deployment capability is implied by S2.
