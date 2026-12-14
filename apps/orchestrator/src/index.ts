@@ -40,7 +40,7 @@ async function main() {
   const agentRepository = new PrismaAgentRepository(db);
   const sessionGateway = new SessionGateway(adapter, eventBus, sessionRepository, agentRepository);
   const hookReceiver = new HookReceiver(eventBus, hookSecret);
-  hookReceiver.setDb(db);
+  hookReceiver.setAgentRepository(agentRepository);
   const fileWatcher = new FileWatcher(eventBus);
 
   // HTTP server handles both hooks (POST /hooks/event) and WebSocket upgrades
