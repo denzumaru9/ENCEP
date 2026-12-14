@@ -35,7 +35,12 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         database = EncepDatabase.getInstance(this);
-        currentConversationId = getSharedPreferences(PREFS, MODE_PRIVATE).getString(ACTIVE_CONVERSATION, "local-default");
+        // A cold app launch always starts a fresh conversation. Previous messages
+        // remain in Room and are listed in History; nothing is deleted or overwritten.
+        currentConversationId = UUID.randomUUID().toString();
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(ACTIVE_CONVERSATION, currentConversationId)
+                .apply();
         setContentView(buildScreen());
         refreshContent();
     }
