@@ -56,4 +56,28 @@ public class SmartMockEngineTest {
         assertTrue(result.contains("bukan deliverable implementasi"));
         assertTrue(result.contains("tidak ada panggilan AI"));
     }
+
+    @Test public void routingIsDeterministicAndValidForEmptyAndMixedDomainPrompts() {
+        SmartMockEngine engine = new SmartMockEngine();
+        String[] prompts = {
+                null,
+                "",
+                "   ",
+                "Permintaan umum",
+                "Audit keamanan server",
+                "Rancang aplikasi Android dan database"
+        };
+
+        for (String prompt : prompts) {
+            List<String> first = engine.selectSpecialists(prompt);
+            List<String> second = engine.selectSpecialists(prompt);
+
+            assertEquals(first, second);
+            assertEquals(new HashSet<>(first).size(), first.size());
+            assertFalse(first.contains("cea"));
+            assertTrue(first.contains("qa-tester"));
+            assertTrue(first.size() <= 4);
+        }
+    }
+
 }
