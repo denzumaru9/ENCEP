@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { PrismaClient } from '@prisma/client';
 import { OwnerIdentityStore } from './owner-identity-store.js';
+import { checkAuthRateLimit, type AuthRateLimit } from './auth-rate-limiter.js';
 import { ToolAuthorizationManager } from '../ecep/tool-authorization-manager.js';
 import { ToolRegistry } from '../ecep/tool-registry.js';
 
@@ -51,7 +52,7 @@ export class OwnerToolAuthorizationHttpController {
   private readonly identities: OwnerIdentityStore;
   private readonly manager: ToolAuthorizationManager;
 
-  constructor(private readonly prisma: PrismaClient, private readonly origin: string) {
+  constructor(private readonly prisma: PrismaClient, private readonly origin: string, private readonly rateLimit?: AuthRateLimit) {
     this.identities = new OwnerIdentityStore(prisma);
     this.manager = new ToolAuthorizationManager(prisma, new ToolRegistry());
     const parsed = new URL(origin);
@@ -75,6 +76,16 @@ export class OwnerToolAuthorizationHttpController {
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'POST');
       sendJson(res, 405, { error: 'Method not allowed' });
+      return;
+    }
+    try {
+      const allowed = await checkAuthRateLimit(this.rateLimit, req, `workspace-grants:${path}`, 20, 5 * 60 * 1000);
+      if (!allowed) {
+        sendJson(res, 429, { error: 'Too many workspace authorization requests; retry later' });
+        return;
+      }
+    } catch {
+      sendJson(res, 503, { error: 'Authorization protection is temporarily unavailable' });
       return;
     }
     if (req.headers.origin !== this.origin) {
