@@ -2,6 +2,7 @@ package com.encep.app;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Lightweight deterministic intelligence layer for Android.
@@ -119,7 +120,10 @@ public final class SmartIntelligenceCore {
     }
 
     private static boolean containsAny(String text, String... terms) {
-        for (String term : terms) if (text.contains(term)) return true;
+        for (String term : terms) {
+            String expression = "(?<![\\p{L}\\p{N}])" + Pattern.quote(term) + "(?![\\p{L}\\p{N}])";
+            if (Pattern.compile(expression).matcher(text).find()) return true;
+        }
         return false;
     }
 
