@@ -109,7 +109,20 @@ export class OwnerIdentityStore {
     });
     if (!session || session.revokedAt || session.expiresAt.getTime() <= now.getTime() ||
       session.ownerIdentity.status !== 'active') return null;
-    await this.prisma.ownerSession.update({ where: { id: session.id }, data: { lastSeenAt: now } });
+    // Re-check the persisted session in the write itself. A revoke/expiry that
+    // wins the race after findUnique must prevent this request from resolving
+    // an authenticated principal.
+    const refreshed = await this.prisma.ownerSession.updateMany({
+      where: {
+        id: session.id,
+        tokenHash: sha256(token),
+        revokedAt: null,
+        expiresAt: { gt: now },
+        ownerIdentity: { is: { status: 'active' } },
+      },
+      data: { lastSeenAt: now },
+    });
+    if (refreshed.count !== 1) return null;
     return {
       sessionId: session.id,
       ownerIdentityId: session.ownerIdentity.id,
