@@ -8,12 +8,13 @@ const now = new Date('2026-12-14T12:00:00Z');
 const owner: VerifiedToolOwnerPrincipal = {
   actorId: 'owner-1',
   actorKind: 'project_owner',
-  stepUpAt: new Date(now.getTime() - 60_000),
+  sessionId: 'session-1',
 };
 
 function setup(options: { grantCapabilities?: string[]; revokeCount?: number } = {}) {
   const tx = {
     ownerIdentity: { findUnique: vi.fn().mockResolvedValue({ status: 'active', providerUserId: '12345' }) },
+    ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1' }) },
     project: { findUnique: vi.fn().mockResolvedValue({ status: 'ACTIVE' }) },
     toolWorkspaceGrant: {
       upsert: vi.fn().mockResolvedValue({ id: 'grant-1' }),
@@ -54,11 +55,11 @@ function setup(options: { grantCapabilities?: string[]; revokeCount?: number } =
 describe('ToolAuthorizationManager', () => {
   it('requires a recent verified owner step-up before any mutation', async () => {
     const { manager, transaction } = setup();
-    await expect(manager.grantWorkspace({ ...owner, stepUpAt: null }, {
+    await expect(manager.grantWorkspace(null, {
       workspaceId: 'project-1', capabilities: ['process.execute'],
       expiresAt: new Date(now.getTime() + 60_000),
     })).rejects.toThrow(/recent verified owner step-up/);
-    await expect(manager.issueApproval({ ...owner, stepUpAt: null }, 'project-1', 'process.run')).rejects.toThrow(/recent verified owner step-up/);
+    await expect(manager.issueApproval(null, 'project-1', 'process.run')).rejects.toThrow(/verified project-owner session/);
     expect(transaction).not.toHaveBeenCalled();
   });
 
