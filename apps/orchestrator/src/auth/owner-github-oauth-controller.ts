@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { PrismaClient } from '@prisma/client';
 import { OwnerIdentityStore } from './owner-identity-store.js';
+import { checkAuthRateLimit, type AuthRateLimit } from './auth-rate-limiter.js';
 
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -128,6 +129,17 @@ export class OwnerGithubOAuthController {
     const path = (req.url ?? '').split('?')[0];
     if (!this.handles(req.url)) {
       sendError(res, 404, 'Not found');
+      return;
+    }
+    try {
+      const limit = path === '/auth/session' ? 60 : path === '/auth/logout' ? 10 : 10;
+      const allowed = await checkAuthRateLimit(this.rateLimit, req, `owner-auth:${path}`, limit, 15 * 60 * 1000);
+      if (!allowed) {
+        sendError(res, 429, 'Too many authentication requests; retry later');
+        return;
+      }
+    } catch {
+      sendError(res, 503, 'Authentication protection is temporarily unavailable');
       return;
     }
     if (path === '/auth/session') {
