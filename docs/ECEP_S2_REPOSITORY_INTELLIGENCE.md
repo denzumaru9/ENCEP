@@ -4,11 +4,11 @@
 **Repository:** `denzumaru9/encep`  
 **Branch baseline:** `main`  
 **Exact baseline commit:** `e56ea466935ec53f0e0ae4a4b870dd1764c46c86`  
-**Git tree SHA:** `e56ea466935ec53f0e0ae4a4b870dd1764c46c86`  
+**Git tree SHA:** `2baeac44e991b9e3126feb6ed0f24d5f8b98547e`  
 **Recursive tree response:** 192 entries, not truncated.  
 **Tracked blobs:** 134.  
-**Inventory paths retained:** 132.  
-**Sensitive-path entries excluded:** 2 (path metadata only; contents not read).
+**Inventory paths retained:** 134.  
+**Sensitive-path entries excluded:** 0. Two `.env.example` templates are retained as path metadata; no environment-file contents are read.
 
 ## 1. Scope
 
@@ -29,17 +29,18 @@ The response was complete (`truncated=false`).
 |---|---:|
 | Android client | 20 |
 | TypeScript orchestrator / ECEP | 28 |
-| Web application | 34 |
+| Web application | 35 |
 | Shared package | 19 |
 | Documentation | 12 |
 | GitHub workflows | 3 |
 | Root and workspace configuration | 7 |
-| Other | 9 |
-| **Total retained** | **132** |
+| Other | 10 |
+| **Total retained** | **134** |
 
-The complete tracked tree contained 134 blob entries. Two paths matching
-sensitive-path exclusion rules were omitted from the inventory. No content
-from those paths was requested or read.
+The complete tracked tree contained 134 blob entries, all retained as path
+metadata. The two `.env.example` files are sample templates, not secret
+files. No environment-file contents are read: only allowlisted package
+manifests are eligible for content reads.
 
 ## 3. Workspace and technology map
 
@@ -71,8 +72,9 @@ Source: `apps/orchestrator/src/ecep/repository-intelligence.ts`.
 - Identifies tests, API routes, workflows, configuration and documentation.
 - Reads only allowlisted `package.json` manifests; records package names,
   versions, scripts, and dependency names, not secret values.
-- Excludes environment, credential, private-key and keystore paths before
-  any file-content read.
+- Excludes actual `.env` variants (while retaining `.env.example`, `.env.sample`,
+  and `.env.template`), credential, private-key and keystore paths before any
+  file-content read.
 - Produces deterministic sorted records and a SHA-256 fingerprint.
 - Exposes stale detection for repository, branch, commit, or tree changes.
 
@@ -105,7 +107,11 @@ S2 acceptance requires all of the following:
 5. Review the inventory schema and classification for false positives and
    missing workspace areas.
 
-Current evidence establishes a complete real-repository tree baseline and
-an implementation/test contract. The module has not yet been accepted, and
-CI on its final PR head is still required. No shell execution, code execution,
+The historical `ECEP-S0 Inventory Reproduction` workflow verifies a separate
+older S0 audit commit; it is not evidence that this S2 inventory builder has
+been run against the current repository. The S2 builder currently has unit
+coverage and a provider interface, but a real-repository provider/adapter and
+an end-to-end reproduction are still required. Workspace, TypeScript,
+backend tests, web build, Android tests and debug APK all passed on the PR
+head checked before this clarification. S2 remains unaccepted. No shell execution, code execution,
 merge, release or deployment capability is implied by S2.
