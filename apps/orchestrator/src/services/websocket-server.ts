@@ -57,6 +57,7 @@ export class WebSocketServer {
             actorId: principal.ownerIdentityId,
             actorKind: 'project_owner' as const,
             providerUserId: principal.providerUserId,
+            sessionId: principal.sessionId,
             stepUpAt: principal.stepUpAt,
           };
           next();
