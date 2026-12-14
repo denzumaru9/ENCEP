@@ -26,20 +26,20 @@ function evidence(overrides: Partial<EvidenceRecord> = {}): EvidenceRecord {
 }
 
 describe('ECEP evidence registry and quality gates', () => {
-  it('validates and records evidence with exact commit provenance', () => {
+  it('validates and records evidence with exact commit provenance', async () => {
     const registry = new EvidenceRegistry(new InMemoryEvidenceStore());
-    registry.record(evidence());
-    expect(registry.listForCommit(sha)).toEqual([evidence()]);
-    expect(registry.listForCommit(otherSha)).toEqual([]);
+    await registry.record(evidence());
+    expect(await registry.listForCommit(sha)).toEqual([evidence()]);
+    expect(await registry.listForCommit(otherSha)).toEqual([]);
   });
 
-  it('rejects duplicate IDs, malformed SHAs, invalid timestamps, and empty provenance', () => {
+  it('rejects duplicate IDs, malformed SHAs, invalid timestamps, and empty provenance', async () => {
     expect(() => validateEvidenceRecord(evidence({ commitSha: 'main' }))).toThrow(/full commit SHA/);
     expect(() => validateEvidenceRecord(evidence({ observedAt: 'yesterday-ish' }))).toThrow(/valid ISO date-time/);
     expect(() => validateEvidenceRecord(evidence({ source: ' ' }))).toThrow(/source must not be empty/);
     const registry = new EvidenceRegistry(new InMemoryEvidenceStore());
-    registry.record(evidence());
-    expect(() => registry.record(evidence())).toThrow(/Duplicate evidence id/);
+    await registry.record(evidence());
+    await expect(registry.record(evidence())).rejects.toThrow(/Duplicate evidence id/);
   });
 
   it('marks evidence stale when commit differs, timestamp is in the future, or age expires', () => {
@@ -49,8 +49,8 @@ describe('ECEP evidence registry and quality gates', () => {
     expect(isEvidenceFresh(evidence(), sha, now, 30 * 60 * 1000)).toBe(false);
   });
 
-  it('passes only when every required evidence kind is fresh and successful', () => {
-    const result = evaluateQualityGate(
+  it('passes only when every required evidence kind is fresh and successful', async () => {
+    const result = await new EvidenceRegistry(new InMemoryEvidenceStore()).evaluate(
       { id: 'workspace-ci', name: 'Workspace CI', requiredKinds: ['test', 'build', 'ci'] },
       [
         evidence(),
@@ -65,8 +65,8 @@ describe('ECEP evidence registry and quality gates', () => {
     expect(result.evidenceIds).toHaveLength(3);
   });
 
-  it('blocks when required evidence is missing or stale on the target SHA', () => {
-    const result = evaluateQualityGate(
+  it('blocks when required evidence is missing or stale on the target SHA', async () => {
+    const result = await new EvidenceRegistry(new InMemoryEvidenceStore()).evaluate(
       { id: 'release-readiness', name: 'Release readiness', requiredKinds: ['test', 'review'] },
       [evidence({ commitSha: otherSha })],
       sha,
@@ -77,8 +77,9 @@ describe('ECEP evidence registry and quality gates', () => {
     expect(result.staleEvidenceIds).toEqual(['unit-tests']);
   });
 
-  it('fails when fresh evidence reports a failed check and blocks on warnings', () => {
-    const failed = evaluateQualityGate(
+  it('fails when fresh evidence reports a failed check and blocks on warnings', async () => {
+    const registry = new EvidenceRegistry(new InMemoryEvidenceStore());
+    const failed = await registry.evaluate(
       { id: 'tests', name: 'Tests', requiredKinds: ['test'] },
       [evidence({ outcome: 'failed' })],
       sha,
@@ -87,7 +88,7 @@ describe('ECEP evidence registry and quality gates', () => {
     expect(failed.status).toBe('failed');
     expect(failed.failedEvidenceIds).toEqual(['unit-tests']);
 
-    const warning = evaluateQualityGate(
+    const warning = await registry.evaluate(
       { id: 'tests', name: 'Tests', requiredKinds: ['test'] },
       [evidence({ outcome: 'warning' })],
       sha,
