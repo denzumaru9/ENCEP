@@ -172,4 +172,63 @@ describe('ECEP policy context and kernel', () => {
     expect(events).toEqual(['start:first', 'start:second', 'stop:second', 'stop:first']);
     expect(kernel.getState()).toBe('stopped');
   });
+  it('rolls back previously started modules in reverse order when a later module fails', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    const events: string[] = [];
+    const startupError = new Error('second module failed to start');
+
+    kernel.register({
+      id: 'first',
+      start: () => { events.push('start:first'); },
+      stop: () => { events.push('stop:first'); },
+    });
+    kernel.register({
+      id: 'second',
+      start: () => {
+        events.push('start:second');
+        throw startupError;
+      },
+      stop: () => { events.push('stop:second'); },
+    });
+
+    await expect(kernel.initialize()).rejects.toBe(startupError);
+    expect(events).toEqual(['start:first', 'start:second', 'stop:first']);
+    expect(kernel.getState()).toBe('failed');
+    expect(() => kernel.getContext()).toThrow(/unavailable/);
+    expect(() => kernel.getDependencies()).toThrow(/unavailable/);
+  });
+
+  it('attempts every module cleanup and reports aggregated shutdown failures', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    const events: string[] = [];
+
+    kernel.register({
+      id: 'first',
+      start: () => { events.push('start:first'); },
+      stop: () => {
+        events.push('stop:first');
+        throw new Error('first cleanup failed');
+      },
+    });
+    kernel.register({
+      id: 'second',
+      start: () => { events.push('start:second'); },
+      stop: () => {
+        events.push('stop:second');
+        throw new Error('second cleanup failed');
+      },
+    });
+
+    await kernel.initialize();
+    await expect(kernel.shutdown()).rejects.toMatchObject({
+      name: 'AggregateError',
+      message: 'One or more ECEP modules failed to stop',
+    });
+    expect(events).toEqual(['start:first', 'start:second', 'stop:second', 'stop:first']);
+    expect(kernel.getState()).toBe('stopped');
+    await expect(kernel.shutdown()).resolves.toBeUndefined();
+  });
+
 });
