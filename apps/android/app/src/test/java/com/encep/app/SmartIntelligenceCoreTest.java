@@ -29,4 +29,14 @@ public class SmartIntelligenceCoreTest {
         assertTrue(result.contains("simulasi saja"));
         assertTrue(result.contains("tidak ada panggilan AI"));
     }
+
+    @Test public void buildSubstringDoesNotTriggerUiDomainClassification() {
+        String result = SmartIntelligenceCore.respond("Build backend API", 0);
+        assertFalse(result.contains("UI / UX"));
+    }
+
+    @Test public void standaloneUiTokenStillTriggersUiDomainClassification() {
+        String result = SmartIntelligenceCore.respond("UI untuk dashboard", 0);
+        assertTrue(result.contains("UI / UX"));
+    }
 }
