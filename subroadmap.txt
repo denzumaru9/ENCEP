@@ -234,16 +234,16 @@ Status: IMPLEMENTASI DASAR DAN MESIN LIFECYCLE SUDAH DITAMBAHKAN;
   BELUM DIBERIKAN.
   PR #20: https://github.com/denzumaru9/encep/pull/20
   Branch: ecep/s4-evidence-registry.
-  Exact HEAD implementasi lifecycle saat pencatatan: 2e9831f51596b94251153589a2b5c52aa1a56c79.
+  Exact HEAD implementasi dan verifikasi: ab470871c13001851aba135bfca8018ca971360a.
   Bukti historis Evidence Registry pada HEAD sebelumnya:
-  - ENCEP Workspace Validation run 49227396469: success.
-  - ECEP-S0 Inventory Reproduction run 49227396437: success.
-  - PostgreSQL 16 migration deploy dan integrasi evidence lintas tiga
-    PrismaClient: success; 1 integration test passed.
-  - Backend suite: 9 test files dan 64 tests passed.
+  - ENCEP Workspace Validation run 49232711904 pada exact HEAD: success.
+  - ECEP-S0 Inventory Reproduction run 49232711908 pada exact HEAD: success.
+  - PostgreSQL 16 migrations: success; lifecycle dan evidence integration
+    tests lintas PrismaClient: masing-masing 1 test passed.
+  - Backend suite pada exact HEAD: 11 test files dan 73 tests passed.
   - TypeScript validation, workspace build, Android unit tests, dan debug
     APK build: success.
-  - Bukti historis di atas tidak menggantikan CI exact HEAD lifecycle terbaru.
+  - Bukti CI dan tes di atas terikat ke exact HEAD yang tercantum.
 Tujuan:
 - Menyimpan dan mengevaluasi bukti engineering secara tahan restart.
 - Menegakkan lifecycle planned -> implemented -> tested -> validated ->
