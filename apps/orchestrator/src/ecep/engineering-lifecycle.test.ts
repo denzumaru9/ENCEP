@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   EngineeringLifecycle, type EngineeringWorkItem, type LifecycleSnapshot, type LifecycleStore,
-  type LifecycleTransition, type LifecycleAuditRecord, type LifecycleTransitionInput, type LifecycleEvidenceSource,
+  type LifecycleTransition, type LifecycleAuditRecord, type LifecycleTransitionInput, type LifecycleEvidenceSource, type LifecyclePrincipal, type LifecycleRevisionInput,
 } from './engineering-lifecycle.js';
 import type { EvidenceRecord, QualityGateResult } from './evidence-registry.js';
 
@@ -9,7 +9,7 @@ const sha = 'a'.repeat(40);
 const nextSha = 'b'.repeat(40);
 const thirdSha = 'c'.repeat(40);
 const now = '2026-12-14T15:00:00.000Z';
-const owner = { isProjectOwner: async (id: string) => id === 'owner-1' };
+const owner = { isProjectOwner: async (principal: LifecyclePrincipal) => principal.actorId === 'owner-1' && principal.actorKind === 'project_owner' };
 
 class MemoryLifecycleStore implements LifecycleStore {
   private readonly items = new Map<string, EngineeringWorkItem>();
@@ -46,9 +46,18 @@ class MemoryEvidenceSource implements LifecycleEvidenceSource {
 function evidence(id: string, kind: EvidenceRecord['kind'], overrides: Partial<EvidenceRecord> = {}): EvidenceRecord {
   return { id, kind, outcome: 'passed', commitSha: sha, source: 'vitest', observedAt: '2026-12-14T14:00:00.000Z', summary: id, ...overrides };
 }
-function input(targetStatus: LifecycleTransitionInput['targetStatus'], overrides: Partial<LifecycleTransitionInput> = {}): LifecycleTransitionInput {
+type TestTransitionInput = LifecycleTransitionInput & LifecyclePrincipal;
+function input(targetStatus: LifecycleTransitionInput['targetStatus'], overrides: Partial<TestTransitionInput> = {}): TestTransitionInput {
   return { expectedRevision: 0, targetStatus, commitSha: sha, actorId: 'contributor-1', actorKind: 'contributor',
     reason: 'verified work', now, ...overrides };
+}
+async function transition(lifecycle: EngineeringLifecycle, workItemId: string, command: TestTransitionInput) {
+  const { actorId, actorKind, ...input } = command;
+  return lifecycle.transition(workItemId, { actorId, actorKind }, input);
+}
+async function revise(lifecycle: EngineeringLifecycle, workItemId: string, command: LifecycleRevisionInput & LifecyclePrincipal) {
+  const { actorId, actorKind, ...input } = command;
+  return lifecycle.revise(workItemId, { actorId, actorKind }, input);
 }
 async function planned() {
   const store = new MemoryLifecycleStore();
@@ -59,7 +68,7 @@ async function planned() {
 }
 async function reachValidated(lifecycle: EngineeringLifecycle, source: MemoryEvidenceSource) {
   source.add(evidence('diff-1', 'diff'));
-  await lifecycle.transition('work-1', input('implemented'));
+  await transition(lifecycle, 'work-1', input('implemented'));
   source.add(evidence('test-1', 'test'));
   await lifecycle.transition('work-1', input('tested', { expectedRevision: 1 }));
   const review = evidence('review-1', 'review');
@@ -135,7 +144,7 @@ describe('operational engineering lifecycle', () => {
     const { lifecycle, source } = await planned();
     source.add(evidence('diff-1', 'diff'));
     await lifecycle.transition('work-1', input('implemented'));
-    const revised = await lifecycle.revise('work-1', { expectedRevision: 1, commitSha: nextSha, actorId: 'contributor-1',
+    const revised = await revise(lifecycle, 'work-1', { expectedRevision: 1, commitSha: nextSha, actorId: 'contributor-1',
       actorKind: 'contributor', reason: 'source changed', now });
     expect(revised.workItem).toMatchObject({ status: 'planned', revision: 2, commitSha: nextSha });
     expect(revised.transitions.map((event) => event.eventType)).toEqual(['transition', 'revision_reset']);
