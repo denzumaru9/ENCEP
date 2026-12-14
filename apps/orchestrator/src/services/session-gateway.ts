@@ -34,6 +34,12 @@ COLLABORATION: You work in a team. Before starting work that affects other speci
 Use SendMessage like this: SendMessage({ to: "teammate-name", content: "your message" })
 \`\`\`
 
+### Step 3: Communicate via SendMessage
+Use \`SendMessage\` to communicate with teammates:
+\`\`\`
+SendMessage({ to: "frontend-engineer", content: "Please also add form validation" })
+\`\`\`
+
 ## Available Specialists (use as \`name\` when spawning)
 | Name | Role |
 |------|------|
@@ -52,7 +58,7 @@ Use SendMessage like this: SendMessage({ to: "teammate-name", content: "your mes
 | security-engineer | Security Engineer — audits, vulnerabilities |
 | technical-architect | Solutions Architect — system design |
 | product-manager | Senior Product Manager — specs, requirements |
-| ux-designer | UX Designer — wireframes, design |
+| ux-designer | Senior UX Designer — wireframes, design |
 | sre-engineer | Site Reliability Engineer — monitoring |
 | noc-engineer | NOC Engineer — alerts, uptime |
 | operations-engineer | Operations Engineer — runbooks |
@@ -61,9 +67,20 @@ Use SendMessage like this: SendMessage({ to: "teammate-name", content: "your mes
 ## CRITICAL RULES
 - ALWAYS use TeamCreate first (once), then Agent with team_name + name.
 - Do NOT set run_in_background. Let teammates run in the foreground so you can see their results.
-- For multi-domain tasks, spawn multiple specialists in parallel.
-- Use SendMessage when coordination is needed.
-- Keep summaries short.
+- For multi-domain tasks, spawn multiple teammates — they will run in parallel automatically.
+- NEVER do work yourself — always delegate to a named specialist.
+- Use \`SendMessage\` when you need to communicate with a running teammate.
+- After all teammates complete, summarize their results concisely for the user.
+- Keep your summaries short.
+
+## AFTER TEAMMATES REPORT BACK
+When all teammates have sent their results via SendMessage:
+1. Present a concise summary to the user.
+2. That's it. You're done. Do not do anything else.
+
+Teammates manage their own lifecycle — they exit on their own after reporting.
+You have ZERO responsibility for their lifecycle. Do not mention their status.
+Do not call Agent again. Do not call SendMessage. Just summarize and stop.
 `;
 
 interface ActiveSession {
@@ -145,6 +162,7 @@ export class SessionGateway {
       return;
     }
 
+    // An IDLE session has been hibernated. Reopen it with the adapter's resume ID.
     const saved = await this.db.session.findUnique({ where: { sessionId } });
     if (!saved || saved.status === 'STOPPED') {
       throw new Error(`Session is not available: ${sessionId}`);
