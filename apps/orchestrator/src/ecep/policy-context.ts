@@ -73,13 +73,28 @@ function parseActiveProductPhase(content: string): number {
 }
 
 function parseActiveEcepStage(content: string): string {
-  const explicit = content.match(/Tahap ECEP aktif:\s*(ECEP-S\d+)/i);
-  if (explicit) return explicit[1];
+  const explicitStages = [...content.matchAll(/^\s*[-*]?\s*Tahap ECEP aktif:\s*(ECEP-S\d+)\b/gim)]
+    .map((match) => match[1]);
+  const inProgressStages = [...content.matchAll(/^ECEP-S(\d+)\s+—[^\n]*\nStatus:\s*SEDANG DIKERJAKAN\b/gim)]
+    .map((match) => 'ECEP-S' + match[1]);
 
-  const section = content.match(/ECEP-S(\d+)\s+—[^\n]*\nStatus:\s*SEDANG DIKERJAKAN/i);
-  if (section) return `ECEP-S${section[1]}`;
+  if (explicitStages.length > 1 || inProgressStages.length !== 1) {
+    throw new PolicyContextError(
+      'subroadmap.txt must identify exactly one in-progress ECEP stage',
+      explicitStages.length > 1 || inProgressStages.length > 1 ? 'CONFLICT' : 'INVALID_FORMAT',
+      'subroadmap.txt',
+    );
+  }
 
-  throw new PolicyContextError('subroadmap.txt does not declare an active ECEP stage', 'INVALID_FORMAT', 'subroadmap.txt');
+  if (explicitStages.length === 1 && explicitStages[0] !== inProgressStages[0]) {
+    throw new PolicyContextError(
+      'ECEP stage conflict: active declaration is ' + explicitStages[0] + ', but in-progress section is ' + inProgressStages[0],
+      'CONFLICT',
+      'subroadmap.txt',
+    );
+  }
+
+  return inProgressStages[0];
 }
 
 export async function loadPolicyContext(rootDirectory: string): Promise<PolicyContext> {
