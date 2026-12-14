@@ -15,8 +15,8 @@ function proposal(overrides: Partial<WorkItemProposal> = {}): WorkItemProposal {
     title: 'Map SmartMock call flow',
     roadmapPhase: 1,
     roadmapRationale: 'Supports Phase 1 milestone 2 by mapping existing contracts before scoped changes.',
-    scope: { includePaths: ['apps/orchestrator/src'], excludePaths: ['apps/orchestrator/src/generated'] },
-    filePaths: ['apps/orchestrator/src/smartmock.ts'],
+    scope: { includePaths: ['apps/orchestrator/src/engine'], excludePaths: ['apps/orchestrator/src/engine/generated'] },
+    filePaths: ['apps/orchestrator/src/engine/smart-mock-engine.ts'],
     dependencies: [],
     risks: [{ description: 'Incomplete call graph could hide a regression surface', severity: 'medium' }],
     testPlan: ['Inspect current unit tests', 'Add focused contract tests for confirmed gaps'],
@@ -35,7 +35,7 @@ describe('ECEP planning and change traceability', () => {
     expect(plan.traceability[0]).toEqual({
       requirementId: 'phase1-audit',
       workItemId: 'smartmock-audit',
-      filePaths: ['apps/orchestrator/src/smartmock.ts'],
+      filePaths: ['apps/orchestrator/src/engine/smart-mock-engine.ts'],
       acceptanceCheckIds: ['smartmock-contract-map'],
     });
   });
@@ -92,11 +92,11 @@ describe('ECEP planning and change traceability', () => {
     const linked = linkChangesToPlan(plan, [{
       workItemId: 'smartmock-audit',
       commitSha: 'b'.repeat(40),
-      changedFiles: ['apps/orchestrator/src/smartmock.ts'],
+      changedFiles: ['apps/orchestrator/src/engine/smart-mock-engine.ts'],
       acceptanceCheckIds: ['smartmock-contract-map'],
     }]);
     expect(linked[0].commitSha).toBe('b'.repeat(40));
-    expect(linked[0].changedFiles).toEqual(['apps/orchestrator/src/smartmock.ts']);
+    expect(linked[0].changedFiles).toEqual(['apps/orchestrator/src/engine/smart-mock-engine.ts']);
   });
 
   it('rejects diff evidence outside planned scope or with stale/missing identifiers', () => {
@@ -110,13 +110,13 @@ describe('ECEP planning and change traceability', () => {
     expect(() => linkChangesToPlan(plan, [{
       workItemId: 'smartmock-audit',
       commitSha: 'short',
-      changedFiles: ['apps/orchestrator/src/smartmock.ts'],
+      changedFiles: ['apps/orchestrator/src/engine/smart-mock-engine.ts'],
       acceptanceCheckIds: ['smartmock-contract-map'],
     }])).toThrow(/full commit SHA/);
     expect(() => linkChangesToPlan(plan, [{
       workItemId: 'smartmock-audit',
       commitSha: 'b'.repeat(40),
-      changedFiles: ['apps/orchestrator/src/smartmock.ts'],
+      changedFiles: ['apps/orchestrator/src/engine/smart-mock-engine.ts'],
       acceptanceCheckIds: ['unknown-check'],
     }])).toThrow(/missing or unknown acceptance checks/);
   });
