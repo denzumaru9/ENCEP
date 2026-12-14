@@ -6,6 +6,7 @@ import { getRedisPublisher, getRedisSubscriber, disconnectRedis } from './servic
 import { EventBus } from './services/event-bus.js';
 import { SessionGateway } from './services/session-gateway.js';
 import { PrismaSessionRepository } from './repositories/prisma-session-repository.js';
+import { PrismaAgentRepository } from './repositories/prisma-agent-repository.js';
 import { HookReceiver } from './services/hook-receiver.js';
 import { FileWatcher } from './services/file-watcher.js';
 import { WebSocketServer } from './services/websocket-server.js';
@@ -37,7 +38,8 @@ async function main() {
   const eventBus = new EventBus(redisPub, redisSub);
   const adapter = await createAdapter(config.ENCEP_ADAPTER);
   const sessionRepository = new PrismaSessionRepository(db);
-  const sessionGateway = new SessionGateway(adapter, eventBus, sessionRepository, db);
+  const agentRepository = new PrismaAgentRepository(db);
+  const sessionGateway = new SessionGateway(adapter, eventBus, sessionRepository, agentRepository);
   const hookReceiver = new HookReceiver(eventBus, hookSecret);
   hookReceiver.setDb(db);
   const fileWatcher = new FileWatcher(eventBus);
@@ -63,7 +65,7 @@ async function main() {
 
   const wsServer = new WebSocketServer(httpServer, eventBus);
   wsServer.setSessionGateway(sessionGateway);
-  wsServer.setDb(db);
+  wsServer.setAgentRepository(agentRepository);
   wsServer.setOwnerIdentityStore(new OwnerIdentityStore(db));
 
   // Recover sessions left ACTIVE by an unclean shutdown. They can be resumed on demand.
