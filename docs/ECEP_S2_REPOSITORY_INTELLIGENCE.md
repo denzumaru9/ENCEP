@@ -116,6 +116,8 @@ The historical `ECEP-S0 Inventory Reproduction` workflow verifies a separate
 older S0 audit commit and is not counted as S2 evidence. A dedicated
 workspace-validation step now invokes the S2 GitHub provider against the
 exact pull-request head SHA, rejects a moved branch or truncated tree, and
-prints only aggregate inventory data. This new step must pass on the final
-PR head before S2 can be accepted. S2 remains unaccepted. No shell execution, code execution,
+writes a provenance-bound `ecep-inventory.json` artifact containing file
+metadata and aggregate data (never file contents), and uploads it for 14 days.
+This exact-head step and artifact must be verified on the final PR head before
+S2 can be accepted. S2 remains unaccepted. No shell execution, code execution,
 merge, release or deployment capability is implied by S2.
