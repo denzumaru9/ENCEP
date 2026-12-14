@@ -14,6 +14,21 @@ describe('SmartMockEngine', () => {
     expect(selected).toContain('qa-tester');
   });
 
+  it('normalizes non-positive limits and never returns more than the requested limit', () => {
+    const engine = new SmartMockEngine();
+    expect(engine.selectSpecialists('Audit keamanan server', undefined, 0)).toHaveLength(1);
+    expect(engine.selectSpecialists('Audit keamanan server', undefined, -3)).toHaveLength(1);
+    expect(engine.selectSpecialists('Audit keamanan server', undefined, 2.9)).toHaveLength(2);
+    expect(engine.selectSpecialists('Audit keamanan server', 'dba-engineer', 1)).toEqual(['dba-engineer']);
+  });
+
+  it('uses the default limit for non-finite values and falls back for unknown targets', () => {
+    const engine = new SmartMockEngine();
+    expect(engine.selectSpecialists('Audit keamanan server', undefined, Number.NaN)).toHaveLength(4);
+    expect(engine.selectSpecialists('Audit keamanan server', undefined, Number.POSITIVE_INFINITY)).toHaveLength(4);
+    expect(engine.selectSpecialists('Audit keamanan server', 'unknown-specialist')).toContain('qa-tester');
+  });
+
   it('emits a clearly labelled simulated workflow without claiming real execution', async () => {
     const events: Array<{ agentId: string; stream: string; data: Record<string, unknown> }> = [];
     const summary = await new SmartMockEngine().execute(
