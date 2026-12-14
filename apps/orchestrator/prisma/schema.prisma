@@ -411,7 +411,7 @@ model ToolWorkspaceGrant {
   projectId       String
   project         Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
   capabilities    String[]
-  expiresAt       DateTime?
+  expiresAt       DateTime
   revokedAt       DateTime?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
