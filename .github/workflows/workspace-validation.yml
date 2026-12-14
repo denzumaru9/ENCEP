@@ -93,6 +93,46 @@ jobs:
       - name: Build all workspace applications and packages
         run: pnpm build
 
+  webauthn-dependency-resolution:
+    name: Resolve trusted WebAuthn packages and produce pnpm lockfile
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Resolve official SimpleWebAuthn packages with pnpm
+        run: |
+          pnpm add --filter @encep/orchestrator --save-exact --lockfile-only --ignore-scripts @simplewebauthn/server
+          pnpm add --filter @encep/web --save-exact --lockfile-only --ignore-scripts @simplewebauthn/browser
+
+      - name: Verify generated lockfile is frozen-install compatible
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Upload package manifests and generated lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: encep-webauthn-pnpm-resolution-${{ github.event.pull_request.head.sha }}
+          path: |
+            apps/orchestrator/package.json
+            apps/web/package.json
+            pnpm-lock.yaml
+          if-no-files-found: error
+          retention-days: 14
+
   android:
     name: Android unit tests and debug APK
     runs-on: ubuntu-latest
