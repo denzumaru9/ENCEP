@@ -40,7 +40,7 @@ export class SmartMockEngine {
       { pattern: /beban|load test|stress test|performa|performance|throughput/i, ids: ['load-tester', 'sre-engineer'] },
       { pattern: /database|basis data|postgres|sql|prisma|query/i, ids: ['dba-engineer', 'backend-engineer'] },
       { pattern: /frontend|antarmuka|tampilan|\bui\b|\bux\b|desain|design/i, ids: ['frontend-engineer', 'ux-designer'] },
-      { pattern: /backend|api|server|endpoint/i, ids: ['backend-engineer', 'infra-engineer'] },
+      { pattern: /backend|\\bapi\\b|server|endpoint/i, ids: ['backend-engineer', 'infra-engineer'] },
       { pattern: /android|mobile|ios|aplikasi mobile/i, ids: ['app-developer', 'ux-designer'] },
       { pattern: /otomatis|automation|e2e|end.to.end|pengujian|testing|test/i, ids: ['automation-qa-tester', 'qa-tester'] },
       { pattern: /website|web app|toko online|e.commerce|aplikasi|platform/i, ids: ['technical-architect', 'frontend-engineer', 'backend-engineer'] },
