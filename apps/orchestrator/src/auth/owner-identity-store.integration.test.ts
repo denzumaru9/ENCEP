@@ -17,7 +17,7 @@ afterAll(async () => {
     ] } });
   }
   if (enabled && ownerId) {
-    await writer.ownerAuthChallenge.deleteMany({ where: { ownerIdentityId: createdOwnerId } });
+    await writer.ownerAuthChallenge.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerSession.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerPasskey.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerIdentity.deleteMany({ where: { id: ownerId } });
