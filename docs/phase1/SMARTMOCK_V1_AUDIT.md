@@ -117,3 +117,11 @@ The official roadmap's initial milestone explicitly asks for call-path mapping, 
 ### Next bounded action
 
 Create a shared routing fixture contract from existing representative cases, run it against both implementations, and record mismatches. Only then make a small parity fix with regression coverage. No behavior change is made in this follow-up audit.
+
+
+## Follow-up — 2026-12-15: shared routing invariants and hint parity
+
+- The shared Android/Orchestrator fixture tests now assert deterministic output, unique IDs, no CEA specialist selection, requested-limit bounds, and QA inclusion when the limit permits it.
+- Added spaced-separator regression vectors for `CI CD` and `e commerce`. The Orchestrator regular-expression hints accept these whitespace variants; Android's literal hints now include the matching forms.
+- Removed Cloudflare Worker/OpenNext config and dependency changes from this Phase 1 PR. They are unrelated to SmartMock acceptance and remain separate hosting work.
+- No Phase 2 features, D1/DO migration, production deployment, or merge were performed.
