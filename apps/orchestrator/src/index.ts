@@ -12,6 +12,7 @@ import { createAdapter } from './adapters/index.js';
 import { AGENT_ROLES } from '@encep/shared';
 import type { PrismaClient } from '@prisma/client';
 import { OwnerIdentityStore } from './auth/owner-identity-store.js';
+import { OwnerPasskeyHttpController } from './auth/owner-passkey-http-controller.js';
 
 async function main() {
   const config = loadConfig();
@@ -40,9 +41,23 @@ async function main() {
   hookReceiver.setDb(db);
   const fileWatcher = new FileWatcher(eventBus);
 
-  // HTTP server handles both hooks (POST /hooks/event) and WebSocket upgrades
+  // Owner passkey routes are enabled only with a complete, validated RP configuration.
+  const passkeyController = config.ENCEP_WEBAUTHN_RP_ID &&
+    config.ENCEP_WEBAUTHN_RP_NAME && config.ENCEP_WEBAUTHN_ORIGIN
+    ? new OwnerPasskeyHttpController(db, {
+        rpID: config.ENCEP_WEBAUTHN_RP_ID,
+        rpName: config.ENCEP_WEBAUTHN_RP_NAME,
+        origin: config.ENCEP_WEBAUTHN_ORIGIN,
+      })
+    : null;
+
+  // HTTP server handles owner passkeys, hooks, health checks, and WebSocket upgrades.
   const hookHandler = hookReceiver.handler();
   const httpServer = http.createServer((req, res) => {
+    if (passkeyController?.handles(req.url)) {
+      void passkeyController.handle(req, res);
+      return;
+    }
     if (req.method === 'GET' && req.url === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ status: 'ok', adapter: config.ENCEP_ADAPTER }));
