@@ -620,3 +620,20 @@ bertentangan dalam dokumen ini.
      penerimaan setiap fase.
    - Jika dokumen lain atau redaksi lama bertentangan, ketetapan terbaru
      ini yang berlaku dan dokumen terkait harus diselaraskan.
+
+ERRATA STATUS OPERASIONAL — PENYELARASAN DENGAN ROADMAP RESMI (2026-12-14)
+----------------------------------------------------------------------------
+Catatan ini mengoreksi redaksi historis pada bagian sebelumnya yang masih
+menyebut Fase 0 sebagai fase aktif. Redaksi tersebut sudah tidak berlaku.
+
+- Fase 0 — Repository Stabilization & Audit: DITERIMA pemilik proyek.
+- Fase 1 — SmartMock Engine v1: FASE PRODUK AKTIF; implementasi, integrasi,
+  cakupan tes, dan acceptance gate masih perlu dituntaskan.
+- ECEP-S4 — Evidence Registry and Verification: tahap program ECEP yang
+  sedang dikerjakan; implementasi fondasi dan CI pada PR #20 telah berhasil,
+  tetapi penerimaan pemilik proyek belum diberikan.
+- Fase aktif produk selalu mengikuti bagian STATUS ROADMAP pada ROADMAP.txt
+  terbaru. Subroadmap ECEP tidak dapat mengganti atau menggeser fase produk.
+- Perubahan status ini hanya memperbaiki konsistensi dokumentasi; tidak
+  mengubah nama, urutan, scope, dependency, atau acceptance gate fase resmi.
+
