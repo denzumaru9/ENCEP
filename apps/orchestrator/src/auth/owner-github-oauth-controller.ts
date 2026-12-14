@@ -131,7 +131,8 @@ export class OwnerGithubOAuthController {
       return;
     }
     if (path === '/auth/session') {
-      await this.sessionStatus(req, res);
+      try { await this.sessionStatus(req, res); }
+      catch { sendError(res, 503, 'Owner session status is temporarily unavailable'); }
       return;
     }
     if (path === '/auth/logout') {
