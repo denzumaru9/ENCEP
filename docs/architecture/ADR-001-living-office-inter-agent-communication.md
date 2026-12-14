@@ -9,7 +9,7 @@
 
 ## 1. Context and Motivation
 
-Today, aicomp has a static office floor where agents sit at fixed desks. Communication flows exclusively through CEA: the user talks to CEA, CEA delegates to a specialist via the Claude `Agent` tool, and the specialist works in isolation. There is no visual representation of agents talking to each other, no physical movement when collaboration happens, and no peer-to-peer communication.
+Today, encep has a static office floor where agents sit at fixed desks. Communication flows exclusively through CEA: the user talks to CEA, CEA delegates to a specialist via the Claude `Agent` tool, and the specialist works in isolation. There is no visual representation of agents talking to each other, no physical movement when collaboration happens, and no peer-to-peer communication.
 
 The goal is to create a **living office** where:
 
@@ -161,11 +161,11 @@ export const REDIS_CHANNELS = {
   // ... existing channels ...
 
   /** Collaboration lifecycle events */
-  COLLABORATIONS: 'aicomp:collaborations',
+  COLLABORATIONS: 'encep:collaborations',
 
   /** Per-collaboration message stream */
   collaborationMessages: (collabId: string) =>
-    `aicomp:collaboration:${collabId}:messages`,
+    `encep:collaboration:${collabId}:messages`,
 } as const;
 ```
 
@@ -176,7 +176,7 @@ export const REDIS_STREAMS = {
   // ... existing streams ...
 
   /** Collaboration event history */
-  COLLABORATIONS: 'aicomp:collaborations:stream',
+  COLLABORATIONS: 'encep:collaborations:stream',
 } as const;
 ```
 

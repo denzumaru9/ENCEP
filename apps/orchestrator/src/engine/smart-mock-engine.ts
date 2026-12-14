@@ -1,6 +1,6 @@
-import type { AgentEvent } from '@aicomp/shared';
+import type { AgentEvent } from '@encep/shared';
 import type { AgentEventCallback } from '../adapters/adapter.js';
-import { AGENT_CONFIGS, AGENT_ROLE_MAP, generateEventId, generateRunId } from '@aicomp/shared';
+import { AGENT_CONFIGS, AGENT_ROLE_MAP, generateEventId, generateRunId } from '@encep/shared';
 
 export interface MockExecutionSummary {
   runId: string;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useRef, useEffect } from 'react';
-import type { AgentRoleMeta } from '@aicomp/shared';
+import type { AgentRoleMeta } from '@encep/shared';
 
 interface ChatInputProps {
   onSend: (message: string) => void;
@@ -52,13 +52,13 @@ export function ChatInput({ onSend, agents, selectedAgent, onSelectAgent }: Chat
     : `Message ${selectedMeta?.name ?? selectedAgent}...`;
 
   return (
-    <div className="border-t border-aicomp-border">
+    <div className="border-t border-encep-border">
       {/* Agent selector */}
       <div className="px-3 pt-2 pb-1">
         <select
           value={selectedAgent}
           onChange={(e) => onSelectAgent(e.target.value)}
-          className="w-full text-xs bg-aicomp-bg text-aicomp-text border border-aicomp-border rounded-md px-2 py-1.5 outline-none focus:border-aicomp-blue cursor-pointer"
+          className="w-full text-xs bg-encep-bg text-encep-text border border-encep-border rounded-md px-2 py-1.5 outline-none focus:border-encep-blue cursor-pointer"
         >
           <option value="cea">Chief Executive Agent (default)</option>
           {agents
@@ -80,13 +80,13 @@ export function ChatInput({ onSend, agents, selectedAgent, onSelectAgent }: Chat
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           rows={1}
-          className="flex-1 bg-aicomp-bg border border-aicomp-border rounded-lg px-3 py-2 text-sm text-aicomp-text placeholder-aicomp-muted focus:outline-none focus:border-aicomp-blue resize-none overflow-y-auto"
+          className="flex-1 bg-encep-bg border border-encep-border rounded-lg px-3 py-2 text-sm text-encep-text placeholder-encep-muted focus:outline-none focus:border-encep-blue resize-none overflow-y-auto"
           style={{ maxHeight: 150 }}
         />
         <button
           type="submit"
           disabled={!value.trim()}
-          className="px-4 py-2 bg-aicomp-blue text-aicomp-bg rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
+          className="px-4 py-2 bg-encep-blue text-encep-bg rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
         >
           Send
         </button>

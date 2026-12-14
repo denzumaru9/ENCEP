@@ -1,0 +1,103 @@
+name: Android Offline Core
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - mobile/offline-first-android-core
+    paths:
+      - "apps/android/**"
+      - "apps/android/README.md"
+      - ".github/workflows/android-offline-core.yml"
+  pull_request:
+    paths:
+      - "apps/android/**"
+      - ".github/workflows/android-offline-core.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: encep-android-offline-core
+  cancel-in-progress: false
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    env:
+      ENCEP_ANDROID_KEYSTORE_BASE64: ${{ secrets.ENCEP_ANDROID_KEYSTORE_BASE64 }}
+      ENCEP_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ENCEP_ANDROID_KEYSTORE_PASSWORD }}
+      ENCEP_ANDROID_KEY_ALIAS: ${{ secrets.ENCEP_ANDROID_KEY_ALIAS }}
+      ENCEP_ANDROID_KEY_PASSWORD: ${{ secrets.ENCEP_ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Run local unit tests and build debug APK
+        working-directory: apps/android
+        run: gradle --no-daemon testDebugUnitTest assembleDebug
+
+      - name: Upload debug APK (not guaranteed update-compatible)
+        uses: actions/upload-artifact@v4
+        with:
+          name: encep-android-debug-fresh-install-only
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Configure persistent release signing
+        if: ${{ env.ENCEP_ANDROID_KEYSTORE_BASE64 != '' && env.ENCEP_ANDROID_KEYSTORE_PASSWORD != '' && env.ENCEP_ANDROID_KEY_ALIAS != '' && env.ENCEP_ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/encep-signing"
+          echo "$ENCEP_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/encep-signing/encep-release.jks"
+          echo "ENCEP_ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/encep-signing/encep-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        if: ${{ env.ENCEP_ANDROID_KEYSTORE_BASE64 != '' && env.ENCEP_ANDROID_KEYSTORE_PASSWORD != '' && env.ENCEP_ANDROID_KEY_ALIAS != '' && env.ENCEP_ANDROID_KEY_PASSWORD != '' }}
+        working-directory: apps/android
+        run: gradle --no-daemon assembleRelease
+
+      - name: Verify release package, version, and signing certificate
+        if: ${{ env.ENCEP_ANDROID_KEYSTORE_BASE64 != '' && env.ENCEP_ANDROID_KEYSTORE_PASSWORD != '' && env.ENCEP_ANDROID_KEY_ALIAS != '' && env.ENCEP_ANDROID_KEY_PASSWORD != '' }}
+        working-directory: apps/android
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          BADGING="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")"
+          echo "$BADGING" | grep -F "package: name='com.encep.app'"
+          echo "$BADGING" | grep -F "versionCode='7'"
+          echo "$BADGING" | grep -F "versionName='Beta 0.0.0.1'"
+          SIGNATURE="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK")"
+          echo "$SIGNATURE"
+          EXPECTED_CERT_SHA256="607a743e20c527a09f99750067816ba440b8caf694a13af0735478c7e5e55aa8"
+          ACTUAL_CERT_SHA256="$(printf '%s\\n' "$SIGNATURE" | sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]' | head -n 1)"
+          test -n "$ACTUAL_CERT_SHA256"
+          test "$ACTUAL_CERT_SHA256" = "$EXPECTED_CERT_SHA256"
+          echo "Release package, version, signature, and pinned certificate fingerprint verified."
+      - name: Upload signed release APK
+        if: ${{ env.ENCEP_ANDROID_KEYSTORE_BASE64 != '' && env.ENCEP_ANDROID_KEYSTORE_PASSWORD != '' && env.ENCEP_ANDROID_KEY_ALIAS != '' && env.ENCEP_ANDROID_KEY_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: encep-android-signed-release
+          path: apps/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30

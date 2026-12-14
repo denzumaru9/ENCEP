@@ -1,42 +1,44 @@
-# AIComp Rebrand Report
+# ENCEP Identity Migration Report
 
-**Product:** AIComp  
+**Product:** ENCEP  
 **Tagline:** AI Company Operating System
 
 ## Scope
 
-The source snapshot was rebranded from the previous RigelHQ/Claude Office naming to AIComp. The Mock-first V1 architecture and its behavior were intentionally retained.
+The source snapshot was rebranded from the previous RigelHQ/Claude Office naming to ENCEP. The Mock-first V1 architecture and its behavior were intentionally retained.
 
 ## Updated
 
-- Root workspace name: `aicomp`
-- Workspace packages: `@aicomp/shared`, `@aicomp/web`, `@aicomp/orchestrator`
-- Environment namespace: `AICOMP_*` and `NEXT_PUBLIC_AICOMP_*`
+- Root workspace name: `encep`
+- Workspace packages: `@encep/shared`, `@encep/web`, `@encep/orchestrator`
+- Environment namespace: `ENCEP_*` and `NEXT_PUBLIC_ENCEP_*`
 - Web title, description, top bar, backend logs and agent prompts
 - Redis channel/stream prefixes and Claude hook script path
 - Documentation, historical plans/specs, lockfile and root folder
-- CSS theme variable/class namespace: `aicomp-*` (colors unchanged)
+- CSS theme variable/class namespace: `encep-*` (colors unchanged)
 
 ## Compatibility notes
 
-1. Existing Codespaces `.env` files must be updated from `RIGELHQ_*` to `AICOMP_*`. The supplied `.env.example` contains the new names.
+1. Existing Codespaces `.env` files must be updated from `RIGELHQ_*` to `ENCEP_*`. The supplied `.env.example` contains the new names.
 2. Update any GitHub Codespaces secrets, repository secrets, deployment variables, or scripts that still use the old environment variable names.
 3. The archive does not change Git remotes, repository names, Codespaces secrets, or an already-running database volume.
-4. Existing browser theme preference is read from the new `aicomp-theme` key; users may need to choose their theme again.
+4. Existing browser theme preference is read from the new `encep-theme` key; users may need to choose their theme again.
 5. The existing local PostgreSQL role/database identifiers (`rigelhq`) are intentionally retained only as an internal compatibility detail so an existing Docker volume is not silently broken. They are not the product name and must not be used as production credentials.
 
-## Verification
+## Compatibility impact
 
-This report records static rebrand checks. Full install/build/typecheck/integration verification requires installing dependencies and running the project in its target Codespaces environment.
+- Android namespace and application ID are now `com.encep.app`. Android treats this as a separate application from older `com.aicomp.app` installs; it cannot update that app or inherit its private data automatically.
+- Runtime environment variables use only the `ENCEP_*` and `NEXT_PUBLIC_ENCEP_*` namespaces. Existing local environment files and deployment secrets must be renamed.
+- Workspace package scope is now `@encep/*`; run `pnpm install` after pulling these changes.
 
-## Static verification results
+## Verification status
 
-- 65 TypeScript/TSX source files scanned with the installed TypeScript transpiler: **0 syntax diagnostics**.
-- 10 JSON files parsed successfully.
-- 4 YAML files parsed successfully (`pnpm-lock.yaml`, both Docker Compose files, and `turbo.json`).
-- All workspace package names and `@aicomp/shared` workspace dependencies checked for consistency.
-- Relative TypeScript imports checked: **no missing relative imports** (including `.js` specifiers that resolve to TypeScript source under NodeNext conventions).
-- Claude hook shell script passed `bash -n`.
-- Legacy product identifiers are absent from executable source and runtime configuration. The old PostgreSQL role/database labels are deliberately retained only to preserve compatibility with an existing local Docker volume.
+The rebrand and Android offline-core code at commit `1583edd295ada7a8416e5924361c702db6c99bb6` passed the following GitHub Actions pull-request workflows:
 
-A full dependency-backed typecheck, production build, Prisma migration, and live integration test were not run because pnpm could not be bootstrapped in this environment (the package registry was unreachable). Run those checks in GitHub Codespaces after installing dependencies.
+- ENCEP Workspace Validation, run `49150119353`: dependency install with frozen lockfile, Prisma generation, TypeScript validation, backend unit tests, workspace build, Android unit tests, and debug APK build — **success**.
+- Android Offline Core, run `49150119295`: Android unit tests, debug APK build, persistent release signing setup, signed release build, package/version/fingerprint verification, and signed artifact upload — **success**.
+- Signed release artifact ID: `16691582123`; package `com.encep.app`; version `0.5.0` / versionCode `5`; certificate SHA-256 matches the pinned ENCEP fingerprint.
+
+These checks validate the code at the stated SHA, not device installation or data migration. The Android package identity change from `com.aicomp.app` to `com.encep.app` means the new app cannot update the old package in place. A physical-device install/update test and review of local data migration remain outstanding. Documentation-only commits after the tested code SHA must not be misrepresented as a new application-code validation.
+
+The previous static audit notes below describe an earlier source snapshot and are not evidence for the current branch.

@@ -1,4 +1,4 @@
-import type { AgentEvent } from '@aicomp/shared';
+import type { AgentEvent } from '@encep/shared';
 
 export type AgentEventCallback = (event: AgentEvent) => void | Promise<void>;
 

@@ -1,0 +1,97 @@
+name: ENCEP Workspace Validation
+
+on:
+  push:
+    branches:
+      - mobile/offline-first-android-core
+  pull_request:
+    branches:
+      - "**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: encep-workspace-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workspace:
+    name: Dependencies, TypeScript, backend tests, web build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: postgresql://encep:encep@localhost:5432/encep_ci
+      REDIS_URL: redis://localhost:6379
+      ENCEP_ADAPTER: mock
+      ENCEP_HOOK_SECRET: ci-only-hook-secret
+      ENCEP_ACCESS_TOKEN: ci-only-access-token
+      NEXT_PUBLIC_ENCEP_ACCESS_TOKEN: ci-only-access-token
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install workspace dependencies (lockfile frozen)
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @encep/orchestrator db:generate
+
+      - name: TypeScript validation
+        run: pnpm typecheck
+
+      - name: Backend unit tests
+        run: pnpm --filter @encep/orchestrator test
+
+      - name: Build all workspace applications and packages
+        run: pnpm build
+
+  android:
+    name: Android unit tests and debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Run Android unit tests and build debug APK
+        working-directory: apps/android
+        run: gradle --no-daemon testDebugUnitTest assembleDebug
+
+      - name: Upload debug APK (fresh install; signing compatibility not guaranteed)
+        uses: actions/upload-artifact@v4
+        with:
+          name: encep-android-debug-fresh-install-only
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

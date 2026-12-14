@@ -1,15 +1,58 @@
-DAFTAR COMMAND RESMI AICOMP
+DAFTAR COMMAND RESMI ENCEP
 ============================
 
 Command  Fungsi
 -------  ---------------------------------------------------------------
-S / s    Menampilkan status terkini AIComp, terutama status CI saat ini.
-P / p    Melanjutkan pekerjaan AIComp secara otonom dengan fokus jalur kritis.
+S / s    Menampilkan status terkini ENCEP, terutama status CI saat ini.
+P / p    Melanjutkan pekerjaan ENCEP secara otonom dengan fokus jalur kritis.
 F / f    Menampilkan Grafik roadmap resmi 31 fase (Fase 0–30) beserta status.
 G / g    Menampilkan laporan progres terperinci fase aktif.
 
 KETENTUAN UMUM
 --------------
+
+ATURAN WAJIB — ROADMAP ADALAH SUMBER ARAH UTAMA
+----------------------------------------------
+- Sebelum menjalankan command apa pun (S, P, F, atau G), baca dan periksa
+  ROADMAP.txt versi terbaru pada branch dan commit yang sedang dikerjakan.
+  Jangan hanya mengandalkan ingatan, ringkasan percakapan, roadmap lama,
+  atau status dari commit sebelumnya.
+- ROADMAP.txt adalah sumber kebenaran untuk tujuan produk, fase aktif,
+  urutan fase, ruang lingkup, dependency, milestone, prioritas, dan acceptance
+  gate. command.txt hanya mengatur cara menjalankan perintah; command.txt
+  tidak boleh menciptakan arah proyek yang bertentangan dengan roadmap.
+- Sebelum memulai pekerjaan P/p, identifikasi secara eksplisit:
+  (1) fase aktif yang tercatat dan apakah snapshot-nya masih valid;
+  (2) milestone/tujuan roadmap yang sedang dikejar;
+  (3) acceptance gate yang belum terpenuhi;
+  (4) dependency dan blocker;
+  (5) pekerjaan yang diusulkan serta alasan langsungnya terhadap jalur utama.
+- Pilih pekerjaan hanya jika mendukung acceptance gate fase aktif, memenuhi
+  dependency yang diperlukan, memperbaiki blocker/regresi, atau secara jelas
+  menjadi prasyarat milestone roadmap berikutnya. Jika tidak ada hubungan
+  langsung yang dapat dijelaskan, jangan kerjakan; masukkan sebagai backlog.
+- Dilarang memperluas ruang lingkup, membuat fitur sampingan, melakukan
+  redesign, refactor luas, mengganti arsitektur, atau mengubah prioritas hanya
+  karena ide tersebut menarik atau mudah dikerjakan. Perubahan seperti itu
+  harus ditautkan ke bagian/milestone/acceptance gate ROADMAP.txt.
+- Jika permintaan pengguna tampak menyimpang dari roadmap, jelaskan dampaknya
+  dan minta keputusan pengguna sebelum mengubah arah. Jangan diam-diam
+  mengganti jalur utama.
+- Jika ROADMAP.txt dan command.txt tidak konsisten, hentikan pekerjaan yang
+  terdampak, gunakan ROADMAP.txt sebagai acuan tujuan, lalu usulkan
+  penyelarasan command.txt. Jangan mengubah fase resmi atau acceptance gate
+  tanpa bukti dan otorisasi yang sesuai.
+- Setelah setiap perubahan yang memengaruhi tujuan, urutan, fase aktif,
+  dependency, milestone, atau acceptance gate, periksa ulang ROADMAP.txt
+  dan selaraskan command.txt bila diperlukan. Perubahan kode biasa tidak
+  otomatis mengubah status roadmap.
+- Catat pada setiap laporan P/p: bagian roadmap yang menjadi dasar pekerjaan,
+  fase/milestone terkait, acceptance gate yang dituju, hasil yang terbukti,
+  dan pekerjaan yang sengaja ditunda karena di luar jalur.
+- Jika roadmap tidak dapat dibaca atau statusnya ambigu/kedaluwarsa, jangan
+  menebak. Lakukan audit baca-saja atau minta klarifikasi sebelum perubahan
+  yang dapat menggeser arah proyek.
+
 - Semua command menerima huruf besar maupun kecil.
 - S bersifat read-only: hanya memeriksa dan melaporkan, tidak mengubah proyek.
 - P melanjutkan pekerjaan aman tanpa jeda atau perintah P berulang.
@@ -22,7 +65,7 @@ KETENTUAN UMUM
 
 PERINTAH S / s — STATUS CI SAAT INI
 -----------------------------------
-Tampilkan status CI AIComp yang paling baru dan sudah diverifikasi.
+Tampilkan status CI ENCEP yang paling baru dan sudah diverifikasi.
 Sertakan setidaknya:
 1. Branch, PR terkait, commit/head SHA yang sedang diperiksa.
 2. Status keseluruhan CI pada SHA tersebut: success, failure, pending,
@@ -70,7 +113,7 @@ Ketentuan pelaksanaan:
 
 PERINTAH F / f — GRAFIK ROADMAP RESMI
 -------------------------------------
-Tampilkan Grafik roadmap resmi AIComp, tepat 31 fase (Fase 0 sampai Fase 30),
+Tampilkan Grafik roadmap resmi ENCEP, tepat 31 fase (Fase 0 sampai Fase 30),
 dengan nama dan urutan tetap berikut:
 
 Fase 0  — Repository Stabilization & Audit
@@ -109,9 +152,15 @@ Informasi wajib pada Grafik:
 - Status fase yang sudah selesai.
 - Status fase aktif.
 - Status fase yang belum selesai.
-- Fase 11 harus ditampilkan sebagai fase aktif selama belum resmi diterima,
-  beserta hasil CI terbaru yang benar-benar sudah diverifikasi terhadap
-  commit/head SHA terkait.
+- Fase aktif wajib mengikuti bagian STATUS ROADMAP pada ROADMAP.txt
+  terbaru setelah validitas snapshot diperiksa terhadap branch, PR, commit,
+  CI, implementasi, dan acceptance gate yang benar-benar ada.
+- Jangan mengunci Fase 11 atau fase tertentu sebagai fase aktif hanya karena
+  instruksi lama. Jangan memajukan fase hanya karena kode atau CI tersedia.
+- Jika status fase dalam ROADMAP.txt terbukti usang/tidak cocok dengan kondisi
+  repository, lakukan audit baca-saja untuk mengumpulkan bukti, lalu selaraskan
+  bagian STATUS ROADMAP dan aturan F/f dalam command.txt. Pertahankan urutan
+  31 fase resmi dan jangan menandai fase diterima tanpa seluruh acceptance gate.
 - Untuk setiap fase, tampilkan status pekerjaan dengan membedakan:
   (a) sudah diimplementasikan,
   (b) masih diuji/divalidasi,
@@ -166,7 +215,7 @@ PEMISAHAN COMMAND CHATGPT DAN OTORISASI ENCEP
 ---------------------------------------------
 1. Command S/s, P/p, F/f, dan G/g dalam dokumen ini adalah instruksi
    operasional untuk ChatGPT yang membantu pengguna mengelola dan
-   mengembangkan repository AIComp melalui percakapan.
+   mengembangkan repository ENCEP melalui percakapan.
 2. Command-command tersebut bukan command internal Encep, bukan protokol
    runtime Encep, dan tidak boleh otomatis ditafsirkan sebagai instruksi
    atau pemberian kewenangan kepada Encep.
@@ -175,7 +224,7 @@ PEMISAHAN COMMAND CHATGPT DAN OTORISASI ENCEP
    Definisi command tersebut tidak mengubah identitas, kebijakan, maupun
    batas otorisasi internal Encep.
 4. Secara khusus, P/p mengarahkan ChatGPT untuk melanjutkan pekerjaan
-   AIComp sesuai ketentuan bagian PERINTAH P / p. P/p tidak memberikan
+   ENCEP sesuai ketentuan bagian PERINTAH P / p. P/p tidak memberikan
    izin kepada Encep untuk mengubah, memperbaiki, menulis ulang, atau
    melakukan refactor terhadap kode sumber dirinya sendiri.
 5. Self-modification Encep diatur secara terpisah oleh Bagian J
@@ -194,8 +243,338 @@ PEMISAHAN COMMAND CHATGPT DAN OTORISASI ENCEP
 
 CATATAN OPERASIONAL
 -------------------
-- File ini menjadi acuan command S, P, F, dan G dalam pengerjaan AIComp.
+- File ini menjadi acuan command S, P, F, dan G dalam pengerjaan ENCEP.
 - Status harus diperiksa dari sumber terbaru yang relevan.
 - Hasil lama hanya boleh digunakan jika masih valid untuk commit/kondisi
   yang sama; verifikasi ulang bila head atau kondisi berubah.
 - Jangan mengubah status resmi fase tanpa bukti acceptance gate yang lengkap.
+
+
+KEBIJAKAN KEAMANAN ANDROID YANG PROPORSIONAL
+-------------------------------------------
+- Prioritaskan penggunaan sederhana dan offline-first; jangan menambahkan
+  login, PIN, biometrik, atau autentikasi berulang untuk fitur lokal dasar.
+- Minta permission Android hanya saat fitur benar-benar membutuhkannya.
+  Jangan meminta akses kamera, mikrofon, kontak, lokasi, file, atau jaringan
+  tanpa alasan fungsional yang jelas.
+- Percakapan offline dan pengelolaan tugas lokal harus tetap berjalan tanpa
+  server atau autentikasi cloud.
+- Sinkronisasi, pairing perangkat, dan layanan cloud bersifat opsional.
+- Hindari konfirmasi berulang untuk tindakan lokal biasa yang mudah dibatalkan.
+- Tetap gunakan konfirmasi/otorisasi yang sesuai untuk penghapusan permanen,
+  eksekusi perintah sistem, kontrol perangkat, akses jarak jauh, dan tindakan
+  lain yang berdampak besar atau sulit dibatalkan.
+- Jangan menghapus validasi input, perlindungan secret, isolasi, atau kontrol
+  inti hanya demi mempercepat pengembangan. Jangan memberi akses root atau
+  permission luas sebagai jalan pintas.
+- Setiap pengurangan kontrol harus proporsional, memiliki alasan dan analisis
+  risiko, serta diuji. Detail kebijakan dan kriteria penerimaan ada di
+  Bagian K ROADMAP.txt.
+
+
+PENYELARASAN TUJUAN APK ANDROID DENGAN AICOMP/ENCEP
+--------------------------------------------------
+- APK ENCEP adalah antarmuka Android untuk ekosistem AICOMP yang telah
+  direbranding menjadi ENCEP, bukan produk catatan/chat sederhana yang
+  berdiri sendiri.
+- Sasaran akhirnya adalah client mobile untuk CEA, 21 peran agen (CEA dan
+  20 spesialis), workspace, task orchestration, knowledge, tools, dan hasil
+  kerja sesuai fase yang benar-benar tersedia.
+- HP menjadi client ringan; orchestrator/agent runtime dan komputasi berat
+  berjalan di komputer lokal atau runtime terotorisasi.
+- Tahap APK wajib mengikuti sasaran Android-A sampai Android-F pada Bagian L
+  ROADMAP.txt. Jangan mengubah nama atau urutan 31 fase resmi.
+- Seluruh pekerjaan P/p wajib mengikuti Bagian M ROADMAP.txt sebagai urutan
+  implementasi produk terpadu: dahulukan fase aktif dan blocker jalur utama,
+  kemudian dependency fase berikutnya; Android adalah jalur client lintas fase,
+  bukan pengganti atau roadmap tandingan.
+- Jangan memindahkan fokus fase aktif ke UI Android atau fitur tambahan yang
+  bukan prasyarat penerimaan. Integrasikan Android mengikuti API/backend,
+  CEA, orchestrator, agent, knowledge, dan tool yang benar-benar tersedia.
+- F/f tetap menampilkan 31 fase kanonis; gunakan Bagian M untuk menjelaskan
+  milestone dan hubungan jalur Android tanpa mengubah urutan fase.
+- Mode offline tetap menyediakan penyimpanan dan fungsi lokal, tetapi
+  responder rule-based dan SmartMock wajib diberi label sesuai kemampuan;
+  jangan menyebutnya AI generatif atau eksekusi agen nyata.
+- Penerimaan APK mencakup alur CEA/task/status, integrasi orchestrator,
+  batas otorisasi tool, sinkronisasi opsional, performa perangkat rendah,
+  signing/update, serta pengujian perangkat nyata sesuai tahap.
+- Catat implementasi, validasi, dan penerimaan secara terpisah. Build APK
+  yang sukses saja tidak menyatakan sasaran produk AICOMP/ENCEP telah tercapai.
+
+
+ATURAN WAJIB SIGNING ANDROID — IDENTITAS SERTIFIKAT TIDAK BOLEH BERUBAH
+-------------------------------------------------------------------------
+- Sebelum setiap build APK release, update aplikasi, atau perubahan konfigurasi
+  Android, periksa status signing terhadap konfigurasi resmi ENCEP yang sudah
+  dipakai pada release pertama yang diterima.
+- Keystore release ENCEP yang telah ditetapkan adalah identitas permanen
+  aplikasi. Jangan membuat, mengganti, menginisialisasi ulang, atau
+  menggunakan keystore lain untuk release/update berikutnya.
+- Jangan mengubah applicationId/package name, key alias, signing certificate,
+  algoritme/parameter kunci, atau konfigurasi signing yang dapat mengubah
+  identitas penandatangan aplikasi. Perubahan hanya boleh dilakukan jika
+  pengguna secara eksplisit menyetujui migrasi yang konsekuensinya dijelaskan.
+- Pertahankan keempat GitHub Actions Secrets berikut dan jangan menghapus,
+  mengganti nama, atau mengganti nilainya:
+  ENCEP_ANDROID_KEYSTORE_BASE64
+  ENCEP_ANDROID_KEYSTORE_PASSWORD
+  ENCEP_ANDROID_KEY_ALIAS
+  ENCEP_ANDROID_KEY_PASSWORD
+- Jangan pernah meminta pengguna mengirim isi keystore, Base64, password,
+  atau private key ke chat, issue, log, commit, maupun artefak publik.
+  Secret hanya boleh dibaca oleh workflow yang memang memerlukan signing.
+- Sebelum menyatakan APK siap, verifikasi pada artifact release terbaru:
+  (1) package/applicationId tepat sama dengan aplikasi ENCEP yang sudah
+      dipasang;
+  (2) APK lolos verifikasi signature;
+  (3) fingerprint sertifikat penandatangan sama persis dengan fingerprint
+      release ENCEP yang menjadi acuan;
+  (4) versionCode lebih tinggi daripada release terpasang untuk jalur update;
+  (5) build dan seluruh langkah verifikasi pada commit/head SHA terbaru sukses.
+- Fingerprint SHA-256 sertifikat release ENCEP yang sudah diverifikasi pada
+  build acuan adalah:
+  607a743e20c527a09f99750067816ba440b8caf694a13af0735478c7e5e55aa8
+  Fingerprint ini adalah identitas acuan tetap. Workflow wajib membandingkan
+  fingerprint APK release dengan nilai ini dan gagal jika berbeda.
+- Release acuan yang telah dibuat: applicationId com.encep.app,
+  versionCode 3, versionName 0.3.0. Update berikutnya wajib memakai
+  applicationId dan fingerprint yang sama serta versionCode lebih tinggi.
+  Setiap build berikutnya wajib dibandingkan dengan fingerprint acuan itu.
+  Jangan menetapkan fingerprint baru hanya karena build menghasilkan sertifikat
+  berbeda.
+- Jika fingerprint acuan belum tercatat atau tidak dapat diverifikasi,
+  hentikan distribusi APK release dan laporkan blocker. Jangan menganggap
+  signing valid hanya karena apksigner menyatakan APK memiliki signature.
+- Jika secret hilang, salah, atau keystore tidak tersedia, hentikan release.
+  Jangan membuat keystore pengganti dan jangan menghapus aplikasi lama
+  sebagai jalan pintas. Pulihkan keystore/backup asli terlebih dahulu.
+- Jangan mengklaim update kompatibel hanya berdasarkan kesamaan nama aplikasi
+  atau package ID. Kompatibilitas update juga mensyaratkan sertifikat signing
+  yang sama dan versionCode yang sesuai.
+- APK debug/fresh-install-only tidak boleh diperlakukan sebagai release
+  update-compatible. Distribusikan hanya artifact release yang sudah lolos
+  seluruh pemeriksaan di atas.
+- Perintah S/s wajib melaporkan status signing: secret tersedia/tidak
+  (tanpa menampilkan nilainya), fingerprint acuan, fingerprint artifact
+  terbaru, package ID, versionCode, serta hasil perbandingan.
+- Perintah P/p wajib memeriksa aturan ini sebelum menyentuh konfigurasi
+  signing atau membuat release. Jika ada potensi perubahan identitas
+  sertifikat, jangan lanjutkan tanpa persetujuan eksplisit pengguna.
+- Aturan ini adalah acceptance gate permanen untuk seluruh versi ENCEP
+  berikutnya. Signing identity tidak boleh berubah demi kemudahan build,
+  refactor, pembaruan dependensi, atau percepatan pengerjaan.
+
+
+
+ATURAN OPERASIONAL — ECEP LINTAS 31 FASE DAN IDENTITAS ENCEP
+------------------------------------------------------------
+
+- Encep adalah identitas/nama asisten ENCEP yang berinteraksi dengan
+  pengguna dan menjalankan tugas sesuai kemampuan serta otorisasi.
+- ECEP adalah Elite Engineering, yaitu program engineering yang mengarahkan
+  standar pengembangan, peningkatan kualitas, pemeliharaan, dan evolusi ENCEP.
+- Jangan menyamakan Encep dengan ECEP: Encep adalah asistennya; ECEP adalah
+  program engineering yang menjadi pedoman pengembangan dan peningkatannya.
+- ECEP bekerja lintas seluruh 31 fase resmi (Fase 0–30). ECEP bukan fase
+  tambahan/Fase 31 dan tidak boleh mengubah nama, urutan, ruang lingkup,
+  dependency, prioritas, atau acceptance gate roadmap.
+- Saat menjalankan S/s, P/p, F/f, atau G/g, baca status dan spesifikasi ECEP
+  dari ROADMAP.txt terbaru. Untuk setiap fase/pekerjaan, identifikasi
+  kontribusi ECEP yang relevan; jika tidak ada kontribusi langsung, jelaskan
+  alasannya secara singkat.
+- Laporkan status ECEP terpisah dari status fase, dan hubungkan kontribusinya
+  dengan fase terkait. Jangan menganggap ECEP sebagai fase atau milestone
+  tambahan yang menggeser jalur utama.
+- Semua klaim status ECEP wajib didukung bukti nyata: kode/dokumen/konfigurasi
+  atau artefak, pengujian, hasil CI pada SHA yang tepat, review, atau
+  benchmark sesuai jenis klaim. Bedakan rencana, proses, implementasi,
+  validasi, dan penerimaan.
+- Spesifikasi atau pencatatan definisi bukan bukti implementasi. Kode yang
+  ada atau CI sukses bukan bukti otomatis bahwa kapabilitas diterima.
+  Jika bukti tidak tersedia, tulis belum terverifikasi.
+- Gunakan istilah secara konsisten pada laporan dan dokumentasi: "Encep"
+  untuk identitas asisten; "ECEP" untuk program Elite Engineering.
+- Ketetapan ini harus dibaca bersama definisi dan tata kelola ECEP pada
+  ROADMAP.txt. Jika ada konflik arah atau urutan, ROADMAP.txt tetap menjadi
+  sumber utama dan 31 fase resmi tidak berubah.
+
+
+ATURAN WAJIB — PEMERIKSAAN SUBROADMAP ECEP
+------------------------------------------
+- subroadmap.txt adalah dokumen turunan khusus untuk tahapan teknis
+  pembangunan ECEP Core. Dokumen ini wajib dibaca bersama ROADMAP.txt
+  dan command.txt; bukan pengganti salah satunya.
+- Sebelum menjalankan setiap command S/s, P/p, F/f, atau G/g, periksa
+  subroadmap.txt versi terbaru pada branch dan commit yang sedang dikerjakan,
+  selain tetap wajib membaca ROADMAP.txt terbaru.
+- Urutan pemeriksaan wajib:
+  (1) identifikasi branch dan exact HEAD commit;
+  (2) baca ROADMAP.txt sebagai sumber arah utama dan validasi fase aktif;
+  (3) baca subroadmap.txt untuk status tahap ECEP, dependency, scope,
+      dan acceptance criteria;
+  (4) baca command.txt untuk aturan pelaksanaan;
+  (5) periksa CI, kode, tes, PR, dan bukti lain yang relevan.
+- Jika subroadmap.txt tidak tersedia, tidak dapat dibaca, atau bertentangan
+  dengan ROADMAP.txt, jangan menebak atau melanjutkan pekerjaan ECEP yang
+  terdampak. Lakukan audit baca-saja dan laporkan blocker.
+- Jika subroadmap.txt bertentangan dengan ROADMAP.txt, ROADMAP.txt selalu
+  menang. Hentikan pekerjaan yang terdampak dan usulkan penyelarasan
+  subroadmap.txt; jangan mengubah fase resmi atau acceptance gate utama.
+- Saat menjalankan S/s, laporkan tahap ECEP aktif, statusnya, bukti,
+  dependency, dan acceptance criteria yang masih terbuka.
+- Saat menjalankan P/p, pilih tahap ECEP hanya jika pekerjaannya mendukung
+  fase aktif, acceptance gate, dependency, atau prasyarat yang secara jelas
+  dibenarkan ROADMAP.txt. Periksa tahap aktif dan acceptance criteria
+  subroadmap.txt sebelum memilih pekerjaan. Jangan melompati dependency
+  atau memperluas scope.
+- Saat menjalankan F/f, tampilkan 31 fase resmi persis sesuai ROADMAP.txt.
+  Laporkan status subroadmap ECEP secara terpisah; ECEP-S0 sampai ECEP-S7
+  bukan fase tambahan dan tidak boleh dimasukkan sebagai fase 31–38.
+- Saat menjalankan G/g, sertakan kontribusi ECEP yang relevan dan tahap
+  subroadmap terkait, dengan status implementasi, validasi, dan penerimaan
+  dipisahkan serta didukung bukti.
+- Setiap perubahan pada subroadmap.txt harus ditinjau terhadap ROADMAP.txt.
+  Perubahan pada subroadmap tidak boleh mengubah tujuan, prioritas, fase,
+  dependency, atau acceptance gate roadmap utama.
+- Klaim tahap ECEP selesai wajib menyertakan bukti implementasi, pengujian,
+  exact commit SHA, review, dan acceptance criteria tahap tersebut. Dokumen
+  rencana saja bukan bukti implementasi.
+
+
+KETETAPAN WAJIB — OTORITAS REVIEW HANYA PEMILIK PROYEK
+------------------------------------------------------
+- Satu-satunya otoritas review penerimaan produk, keputusan desain/roadmap,
+  penerimaan fase, dan persetujuan merge/release/deploy adalah pemilik proyek
+  yang memberi instruksi langsung dalam percakapan ini.
+- Jangan meminta, menunggu, atau menggunakan review/persetujuan dari user
+  lain sebagai approval proyek. Review/komentar user lain tidak menggantikan
+  keputusan pemilik proyek.
+- CI, tes otomatis, lint/typecheck, build, pemeriksaan keamanan, dan audit
+  teknis berbasis bukti tetap wajib. Ketetapan ini bukan alasan melewati
+  verifikasi kualitas/keamanan.
+- Dokumentasi aturan ini tidak otomatis mengubah permission atau branch
+  protection GitHub. Jangan mengklaim akses kolaborator sudah dibatasi jika
+  pengaturan repository belum diverifikasi/dikonfigurasi oleh pemiliknya.
+- Jangan merge, release, atau deploy tanpa persetujuan eksplisit pemilik
+  proyek.
+
+ARAH UI ANDROID UNTUK MELANJUTKAN FASE 0
+---------------------------------------
+- Prioritaskan satu-satunya ruang komunikasi pengguna dengan ENCEP.
+- Hapus panel CEA dan katalog 20 spesialis dari tampilan utama Android.
+  CEA tetap merupakan koordinator internal pada arsitektur; spesialis
+  merupakan kemampuan internal yang dipanggil sesuai kebutuhan jika telah
+  benar-benar diimplementasikan.
+- Pertahankan Workspace/daftar tugas di menu samping; jangan menghapus
+  penyimpanan maupun fungsi daftar tugas lokal.
+- Komunikasi harus menampilkan satu identitas asisten, yaitu ENCEP.
+  Jangan tampilkan agen internal sebagai aktif tanpa bukti eksekusi nyata.
+- UI sederhana ini dikerjakan sebagai prasyarat usability terbatas untuk
+  memudahkan uji komunikasi, persistensi Room, dan perilaku offline Fase 0.
+  Tidak mengubah acceptance gate atau menggeser fase resmi.
+- Setelah UI diubah, wajib jalankan workspace/Android CI dan lanjutkan
+  pengujian perangkat nyata untuk instalasi/update, Room, percakapan, serta
+  tugas lokal. Jangan menyatakan Fase 0 diterima hanya karena UI/CI berhasil.
+
+
+KETETAPAN WAJIB — DEFINISI DAN KELANGSUNGAN ECEP
+------------------------------------------------
+- Gunakan definisi definitif ECEP pada Bagian J ROADMAP.txt: ECEP adalah
+  Elite Engineering Program yang mengarahkan, merancang, membangun,
+  memelihara, mengevaluasi, memperbaiki, dan meningkatkan ENCEP.
+- ECEP bukan asisten/produk AI kedua, bukan otak kedua, dan bukan fase
+  tambahan. Encep adalah identitas asisten; ENCEP adalah produk/ekosistem;
+  ECEP adalah program engineering.
+- Bedakan program dari pelaksana: ECEP menetapkan scope, standar, rencana,
+  koordinasi, quality/security gates, dan evaluasi. Kode ditulis oleh AI
+  coding tools/agen yang benar-benar tersedia dan diotorisasi atau
+  kontributor yang ditunjuk. Jangan mengklaim agen/kemampuan coding mandiri
+  sudah tersedia tanpa bukti implementasi dan pengujian.
+- Roadmap governance tetap diperlukan setelah aplikasi dibangun. Selama
+  Fase 0–30, jaga pembangunan awal mengikuti roadmap resmi. Setelah Fase 30,
+  kelola backlog pemeliharaan, perbaikan, keamanan, kompatibilitas,
+  optimasi, modernisasi, dan peningkatan sebagai siklus evolusi ECEP.
+- Fase 30 menutup roadmap pembangunan awal, bukan mengakhiri ECEP. Siklus
+  pasca-Fase 30 tidak menambah fase resmi dan tidak mengubah urutan Fase 0–30.
+- ECEP-S0 sampai ECEP-S7 hanya submilestone pembangunan ECEP Core; bukan
+  keseluruhan ECEP dan bukan batas akhir program engineering.
+- Setiap pekerjaan ECEP harus tetap berbasis bukti, sesuai scope, least
+  privilege, dan acceptance. Persetujuan pemilik proyek tetap diperlukan
+  untuk tindakan berisiko, merge, release, deploy, dan perubahan produksi.
+
+
+KETETAPAN OPERASIONAL — ECEP SEBAGAI OTAK ENGINEERING ENCEP
+------------------------------------------------------------
+- Definisi yang berlaku: ENCEP adalah asisten/produk utama; ECEP adalah
+  otak engineering internal ENCEP, bukan asisten atau produk kedua.
+- ECEP adalah sistem yang ditujukan untuk mengerjakan langsung tugas
+  engineering: membaca repository dan aturan, merencanakan, menulis/mengubah
+  kode, debugging, memperbaiki bug, refactoring, menjalankan tes/build,
+  memverifikasi, serta memelihara dan meningkatkan kode ENCEP.
+- Model/provider, coding tools, Git, shell, compiler, dan test runner adalah
+  tool/infrastruktur yang dipakai ECEP. Jangan mendefinisikan mereka sebagai
+  pengganti ECEP atau sebagai pihak yang mengambil alih tanggung jawabnya.
+- Sebelum bekerja, ECEP wajib memeriksa ROADMAP.txt, subroadmap.txt, dan
+  command.txt terbaru; mengidentifikasi fase aktif, acceptance gate,
+  dependency, blocker, scope, dan bukti yang diperlukan.
+- ECEP boleh membuat perubahan non-destruktif di workspace/branch yang
+  diizinkan. Merge, release, deploy, perubahan produksi, tindakan eksternal
+  berisiko, provisioning berbayar, perubahan signing/secret, dan perluasan
+  scope memerlukan persetujuan eksplisit pemilik proyek.
+- Kegagalan tes/build harus dianalisis dan diperbaiki bila masih dalam scope;
+  jangan menyembunyikan error atau menyatakan berhasil tanpa bukti pada exact
+  commit yang diuji.
+- Status ECEP sebagai otak engineering dan target code-writing/repair tidak
+  membuktikan runtime sudah aktif. Laporkan planned/implemented/tested/
+  validated/accepted secara terpisah.
+- Fase aktif tetap mengikuti ROADMAP.txt. Saat Fase 0, hanya kerjakan
+  prasyarat ECEP yang langsung mendukung stabilisasi/audit Fase 0. ECEP
+  bekerja lintas Fase 0–30 dan berlanjut untuk pemeliharaan setelah Fase 30;
+  ECEP bukan Fase 31.
+
+
+KETETAPAN TERBARU — KEWAJIBAN ECEP MENGIKUTI ROADMAP DAN OTORISASI FASE LANJUTAN (2026-12-14)
+---------------------------------------------------------------------------------------------
+Ketetapan ini mengikat dan mengesampingkan setiap redaksi terdahulu yang
+bertentangan dalam dokumen ini.
+
+1. KEWAJIBAN SELAMA FASE 0–30
+   - ECEP wajib bekerja mengikuti ROADMAP resmi ENCEP Fase 0–30.
+   - Sebelum setiap pekerjaan, ECEP harus memeriksa fase aktif, tujuan,
+     ruang lingkup, urutan, dependency, prioritas, dan acceptance gate.
+   - ECEP tidak boleh melewati fase, mengubah urutan, memperluas tujuan,
+     mengubah acceptance gate, atau menetapkan fase aktif baru secara sepihak.
+   - Pekerjaan harus tetap berada dalam scope fase aktif. Usulan di luar
+     scope dicatat sebagai backlog/usulan dan tidak boleh diam-diam dikerjakan
+     sebagai perubahan roadmap.
+
+2. SETELAH SELURUH FASE 0–30 TERPENUHI
+   - Syarat ini berarti setiap Fase 0 sampai Fase 30 telah memenuhi acceptance
+     gate dan penerimaannya telah diverifikasi berdasarkan bukti, bukan hanya
+     kode tersedia atau CI sukses.
+   - Setelah syarat tersebut terpenuhi, ECEP boleh menyusun dan mengusulkan
+     fase lanjutan beserta tujuan, ruang lingkup, dependency, prioritas,
+     dan acceptance gate yang diperlukan.
+   - ECEP hanya boleh membuat/menetapkan fase baru setelah memperoleh izin
+     eksplisit dari pemilik proyek/pengguna.
+   - Tanpa izin tersebut, fase lanjutan tetap berstatus usulan/draft dan
+     tidak boleh dianggap sebagai roadmap resmi atau pekerjaan aktif.
+   - Persetujuan harus jelas merujuk pada pembentukan fase baru; persetujuan
+     untuk pekerjaan lain tidak boleh ditafsirkan sebagai izin ini.
+
+3. PEMELIHARAAN DAN EVOLUSI
+   - ECEP tetap aktif untuk pemeliharaan, perbaikan bug, pembaruan keamanan
+     dan dependensi, kompatibilitas, optimasi, serta peningkatan ENCEP.
+   - Kebutuhan pemeliharaan rutin dapat dikelola sebagai backlog sesuai
+     otorisasi yang berlaku dan tidak otomatis membentuk fase baru.
+   - Jika peningkatan memerlukan fase baru setelah Fase 0–30, ikuti proses
+     usulan dan izin eksplisit pada butir 2.
+
+4. KONSISTENSI DAN BUKTI
+   - Ketetapan ini tidak mengubah nama, urutan, tujuan, dependency, atau
+     acceptance gate Fase 0–30 yang telah ditetapkan.
+   - Tidak boleh menyatakan seluruh Fase 0–30 terpenuhi tanpa bukti
+     penerimaan setiap fase.
+   - Jika dokumen lain atau redaksi lama bertentangan, ketetapan terbaru
+     ini yang berlaku dan dokumen terkait harus diselaraskan.

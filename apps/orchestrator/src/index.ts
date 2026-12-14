@@ -9,17 +9,17 @@ import { HookReceiver } from './services/hook-receiver.js';
 import { FileWatcher } from './services/file-watcher.js';
 import { WebSocketServer } from './services/websocket-server.js';
 import { createAdapter } from './adapters/index.js';
-import { AGENT_ROLES } from '@aicomp/shared';
+import { AGENT_ROLES } from '@encep/shared';
 import type { PrismaClient } from '@prisma/client';
 
 async function main() {
   const config = loadConfig();
-  const hookSecret = process.env.AICOMP_HOOK_SECRET || randomBytes(32).toString('hex');
-  process.env.AICOMP_HOOK_SECRET = hookSecret;
-  if (!process.env.AICOMP_ACCESS_TOKEN) {
-    console.warn('[AIComp] WARNING: AICOMP_ACCESS_TOKEN is not set; WebSocket access is unauthenticated. Keep the forwarded port private.');
+  const hookSecret = process.env.ENCEP_HOOK_SECRET || randomBytes(32).toString('hex');
+  process.env.ENCEP_HOOK_SECRET = hookSecret;
+  if (!(process.env.ENCEP_ACCESS_TOKEN)) {
+    console.warn('[ENCEP] WARNING: ENCEP_ACCESS_TOKEN is not set; WebSocket access is unauthenticated. Keep the forwarded port private.');
   }
-  console.log('[AIComp] Starting Session Gateway...');
+  console.log('[ENCEP] Starting Session Gateway...');
 
   // Initialize core services
   const db = getDb();
@@ -27,13 +27,13 @@ async function main() {
   const redisSub = getRedisSubscriber(config.REDIS_URL);
 
   await db.$queryRaw`SELECT 1`;
-  console.log('[AIComp] PostgreSQL connected');
+  console.log('[ENCEP] PostgreSQL connected');
   await redisPub.ping();
-  console.log('[AIComp] Redis connected');
+  console.log('[ENCEP] Redis connected');
 
   // Build service graph
   const eventBus = new EventBus(redisPub, redisSub);
-  const adapter = await createAdapter(config.AICOMP_ADAPTER);
+  const adapter = await createAdapter(config.ENCEP_ADAPTER);
   const sessionGateway = new SessionGateway(adapter, eventBus, db);
   const hookReceiver = new HookReceiver(eventBus, hookSecret);
   hookReceiver.setDb(db);
@@ -44,7 +44,7 @@ async function main() {
   const httpServer = http.createServer((req, res) => {
     if (req.method === 'GET' && req.url === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify({ status: 'ok', adapter: config.AICOMP_ADAPTER }));
+      res.end(JSON.stringify({ status: 'ok', adapter: config.ENCEP_ADAPTER }));
       return;
     }
     if (req.url === '/hooks/event') {
@@ -79,21 +79,21 @@ async function main() {
     };
     httpServer.once('error', onError);
     httpServer.once('listening', onListening);
-    httpServer.listen(config.AICOMP_ORCHESTRATOR_PORT);
+    httpServer.listen(config.ENCEP_ORCHESTRATOR_PORT);
   });
-  console.log(`[AIComp] Session Gateway on port ${config.AICOMP_ORCHESTRATOR_PORT}`);
+  console.log(`[ENCEP] Session Gateway on port ${config.ENCEP_ORCHESTRATOR_PORT}`);
 
-  if (config.AICOMP_ADAPTER === 'claude') {
+  if (config.ENCEP_ADAPTER === 'claude') {
     fileWatcher.start();
   }
-  console.log('[AIComp] Ready — awaiting user messages');
+  console.log('[ENCEP] Ready — awaiting user messages');
 
   // Graceful shutdown
   let shuttingDown = false;
   const shutdown = async () => {
     if (shuttingDown) return;
     shuttingDown = true;
-    console.log('[AIComp] Shutting down...');
+    console.log('[ENCEP] Shutting down...');
     const timeout = setTimeout(() => process.exit(1), 30_000);
     try {
       fileWatcher.stop();
@@ -104,7 +104,7 @@ async function main() {
       clearTimeout(timeout);
       process.exit(0);
     } catch (error) {
-      console.error('[AIComp] Shutdown error:', error);
+      console.error('[ENCEP] Shutdown error:', error);
       process.exit(1);
     }
   };
@@ -135,10 +135,10 @@ async function seedAgentMetadata(db: PrismaClient) {
       },
     });
   }
-  console.log(`[AIComp] ${mvpAgents.length} agents seeded`);
+  console.log(`[ENCEP] ${mvpAgents.length} agents seeded`);
 }
 
 main().catch((err) => {
-  console.error('[AIComp] Fatal error:', err);
+  console.error('[ENCEP] Fatal error:', err);
   process.exit(1);
 });

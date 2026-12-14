@@ -1,0 +1,54 @@
+plugins {
+    id "com.android.application"
+}
+
+def signingStorePath = System.getenv("ENCEP_ANDROID_KEYSTORE_PATH")
+def signingStorePassword = System.getenv("ENCEP_ANDROID_KEYSTORE_PASSWORD")
+def signingKeyAlias = System.getenv("ENCEP_ANDROID_KEY_ALIAS")
+def signingKeyPassword = System.getenv("ENCEP_ANDROID_KEY_PASSWORD")
+def hasReleaseSigning = [signingStorePath, signingStorePassword, signingKeyAlias, signingKeyPassword]
+    .every { value -> value != null && !value.trim().isEmpty() }
+
+android {
+    namespace "com.encep.app"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.encep.app"
+        minSdk 23
+        targetSdk 35
+        versionCode 7
+        versionName "Beta 0.0.0.1"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(signingStorePath)
+                storePassword signingStorePassword
+                keyAlias signingKeyAlias
+                keyPassword signingKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.room:room-runtime:2.6.1"
+    annotationProcessor "androidx.room:room-compiler:2.6.1"
+    testImplementation "junit:junit:4.13.2"
+}

@@ -1,15 +1,15 @@
-AICOMP — ROADMAP RESMI DAN PROGRAM ECEP
+ENCEP — ROADMAP RESMI DAN PROGRAM ECEP
 ========================================
 Versi: 1.2
 Tanggal pencatatan: 2026-12-13
-Repositori: https://github.com/denzumaru9/AIComp
+Repositori: https://github.com/denzumaru9/encep
 Status dokumen: ROADMAP DAN SPESIFIKASI PROGRAM (bukan bukti implementasi)
 
 ATURAN STRUKTUR ROADMAP
 ----------------------
-Roadmap resmi AIComp tetap terdiri dari tepat 31 fase (Fase 0–30).
+Roadmap resmi ENCEP tetap terdiri dari tepat 31 fase (Fase 0–30).
 Nama dan urutan fase tidak boleh diubah, digabung, dihapus, atau digeser.
-Program AIComp Elite Engineering & Continuous Evolution Program (ECEP)
+Program ENCEP Elite Engineering & Continuous Evolution Program (ECEP)
 ditetapkan sebagai PROGRAM LINTAS FASE yang berjalan berkelanjutan di atas
 roadmap 31 fase. ECEP bukan Fase 31 dan tidak menggantikan fase mana pun.
 
@@ -47,18 +47,92 @@ Fase 28 — Voice Intelligence — listening and natural speaking
 Fase 29 — Advanced Creator Interface
 Fase 30 — Proactive Intelligence & Production Readiness
 
-STATUS ROADMAP
---------------
-Fase aktif operasional terakhir yang tercatat: Fase 11 — Business Automation
-Engine. PR #14 merupakan implementasi MVP background task runtime yang
-masih Draft/open. CI pada head SHA
-5a74199fc183803b59faf0bf0baa39efe3c3f72d pernah terverifikasi success untuk
-workflow push #1096 dan pull_request #1097. Hal tersebut bukan penerimaan
-resmi fase. Acceptance gate yang masih terbuka meliputi penerimaan dashboard
-dan API Creator terautentikasi, tinjauan keamanan independen, penerimaan
-dependensi/review PR bertumpuk, serta tinjauan Security Gateway dan deployment.
-Status ini adalah snapshot historis dokumen dan harus diperiksa ulang sebelum
-dipakai sebagai status terkini.
+STATUS ROADMAP — STATUS OPERASIONAL TERKINI (PEMERIKSAAN 2026-12-14)
+-----------------------------------------------------------------------
+
+FASE AKTIF: FASE 0 — REPOSITORY STABILIZATION & AUDIT
+-----------------------------------------------------
+Branch kerja: mobile/offline-first-android-core.
+PR aktif: PR #1, "refactor(rebrand): standardize repository identity as ENCEP",
+Draft/open, belum di-merge. Commit kode terbaru yang diuji: b226cb66353afd1b8e9b6605e7476cb090faa729.
+Perbaikan startup pada apps/android/app/src/main/java/com/encep/app/MainActivity.java mencegah sidebar item ditambahkan dua kali ke parent; ini adalah perbaikan kandidat kuat untuk crash sebelum UI tampil, tetapi konfirmasi akhir tetap memerlukan uji perangkat nyata.
+CI pull_request pada exact commit kode b226cb66353afd1b8e9b6605e7476cb090faa729: ENCEP Workspace Validation run 49184392437 success dan Android Offline Core run 49184392433 success. Artifact signed release ID 16705706094 (encep-android-signed-release), digest ZIP sha256:c40f0235ac7a6cc77b715b1ac4344dc08ffdeb7dceca4f40f5144f8ca4631e51, tersedia dan belum kedaluwarsa.
+Log verifikasi release mengonfirmasi applicationId com.encep.app, versionCode 6, versionName Beta 0.0.0.1, signature verification berhasil, dan certificate SHA-256 cocok dengan fingerprint acuan permanen 607a743e20c527a09f99750067816ba440b8caf694a13af0735478c7e5e55aa8.
+Artifact release bukan bukti instalasi/update atau startup pada perangkat nyata. HEAD dokumentasi sebelum pembaruan status ini adalah b226cb66353afd1b8e9b6605e7476cb090faa729; commit dokumentasi yang dihasilkan harus dipisahkan dari commit kode yang diuji.
+Pemeriksaan metadata PR mengonfirmasi base branch main dan PR masih Draft/open.
+Tidak ada merge atau deploy yang dilakukan dalam pekerjaan ini.
+
+Alasan Fase 0 tetap aktif:
+- PR #1 masih mengerjakan stabilisasi identitas/rebranding ENCEP dan fondasi
+  Android offline-first.
+- CI, build, dan signing pada exact HEAD kini berhasil, tetapi tes instalasi/
+  update pada perangkat nyata, review penerimaan PR, serta bukti ketahanan
+  penyimpanan lokal/offline di perangkat belum lengkap.
+- Belum ada acceptance decision Fase 0; karena itu fase lanjutan tidak boleh
+  dijadikan fase aktif.
+
+BUKTI CI PADA EXACT HEAD 1583edd295ada7a8416e5924361c702db6c99bb6
+---------------------------------------------------------------------
+- ENCEP Workspace Validation, pull_request, run 49150119353: success.
+  Job mencakup install dependensi dengan frozen lockfile, Prisma client
+  generation, TypeScript validation, backend unit tests, dan build seluruh
+  workspace applications/packages. Job Android di workflow ini juga lulus
+  untuk Android unit tests dan debug APK.
+- Android Offline Core, pull_request, run 49150119295: success.
+  Langkah unit tests/debug APK, konfigurasi persistent signing, signed release
+  build, verifikasi package/version/fingerprint, dan upload signed release
+  artifact seluruhnya completed/success.
+- Artifact signed release: ID 16691582123, nama
+  encep-android-signed-release, tersedia pada GitHub Actions run 49150119295.
+  Digest ZIP artifact: sha256:c69c0d8393097fc0496ecd100eebe1788b5c7e182fa461c768ef31fa57dbe351.
+- Log verifikasi release mengonfirmasi applicationId com.encep.app,
+  versionCode 5, versionName 0.5.0, signature verification berhasil, dan
+  certificate SHA-256 cocok dengan fingerprint acuan permanen:
+  607a743e20c527a09f99750067816ba440b8caf694a13af0735478c7e5e55aa8.
+- Bukti ini hanya berlaku untuk exact HEAD di atas. Artifact release tersedia
+  sebagai Actions artifact, bukan bukti instalasi/update perangkat nyata.
+
+ACCEPTANCE GATE FASE 0 YANG MASIH TERBUKA
+-----------------------------------------
+1. Lakukan uji instalasi/update pada perangkat Android sasaran; pastikan
+   package ID dan signing certificate cocok dengan aplikasi yang saat ini
+   terpasang serta versionCode memenuhi syarat update. Jangan menghapus APK
+   lama sebelum kecocokan ini dipastikan.
+2. Verifikasi perilaku offline dan persistensi Room pada perangkat nyata,
+   termasuk restart aplikasi dan retensi percakapan/tugas lokal.
+3. Review penerimaan diff PR #1 dan keputusan produk dilakukan hanya oleh
+   pemilik proyek/pengguna yang ditetapkan. Pemeriksaan teknis otomatis,
+   CI, dan audit kualitas tetap berjalan; review atau persetujuan pengguna
+   lain tidak menjadi syarat maupun otoritas penerimaan. Dokumentasikan
+   dampak kompatibilitas rebranding serta periksa perubahan terhadap base/main.
+   Perubahan package Android dari com.aicomp.app menjadi com.encep.app berarti
+   tidak dapat menggantikan instalasi lama dengan package ID com.aicomp.app;
+   uji harus mengidentifikasi package aplikasi yang benar-benar terpasang
+   pada HP pengguna.
+4. Tinjau warning toolchain/deprecation dari log CI dan tentukan apakah
+   merupakan blocker atau backlog terukur; jangan mengubah dependency/action
+   tanpa dasar dan validasi.
+5. Lengkapi bukti audit, daftar blocker, dan keputusan penerimaan Fase 0.
+   PR tetap Draft/open sampai pengguna memberi persetujuan yang diperlukan;
+   tidak ada merge atau deploy otomatis.
+
+POSISI FASE 1 DAN FASE 2
+------------------------
+Komponen SmartMock Engine dan Smart Intelligence Core telah ditemukan dalam
+repository (termasuk adaptasi Android dan pengujian terkait). Keberadaan kode
+tersebut dicatat sebagai implementasi/pekerjaan awal Fase 1 dan Fase 2, bukan
+bukti bahwa fase-fase tersebut telah resmi diterima. Keduanya tidak menjadi
+fase aktif sebelum Fase 0 memenuhi acceptance gate dan transisi fase
+dikonfirmasi berdasarkan bukti serta urutan roadmap.
+
+ATURAN PEMUTAKHIRAN STATUS
+--------------------------
+Status ini menggantikan snapshot historis Fase 11 sebagai status operasional
+saat ini. Fase aktif berikutnya hanya boleh ditetapkan setelah acceptance gate
+fase sebelumnya diverifikasi. Jangan menganggap nomor PR, nama branch,
+keberadaan kode, atau CI dari SHA lama sebagai bukti penerimaan fase.
+Status fase lain harus ditampilkan sebagai belum dimulai, implementasi parsial,
+validasi, atau diterima sesuai bukti yang dapat diperiksa.
 
 Status implementasi fase lain tidak boleh disimpulkan dari keberadaan PR atau
 CI saja. Gunakan command S untuk CI, F untuk grafik status, dan G untuk laporan
@@ -66,7 +140,7 @@ fase aktif. Bedakan secara eksplisit: diimplementasikan, sedang diuji/
 divalidasi, dan resmi diterima. Hijau hanya untuk fase yang acceptance gate-nya
 telah terpenuhi dan penerimaannya terverifikasi.
 
-B. PROGRAM LINTAS FASE: AICOMP ELITE ENGINEERING & CONTINUOUS EVOLUTION
+B. PROGRAM LINTAS FASE: ENCEP ELITE ENGINEERING & CONTINUOUS EVOLUTION
 -------------------------------------------------------------------------
 Nama singkat: ECEP
 Status saat pencatatan: DITETAPKAN PADA ROADMAP / SPESIFIKASI; IMPLEMENTASI
@@ -76,7 +150,7 @@ pengujian, dan penerimaan tersendiri.
 TUJUAN
 ------
 Membangun kemampuan rekayasa perangkat lunak tingkat lanjut yang terus
-berkembang, terukur, aman, dan dapat dipelihara. AIComp harus mampu memahami
+berkembang, terukur, aman, dan dapat dipelihara. ENCEP harus mampu memahami
 codebase, merancang solusi, mengimplementasikan perubahan, mendiagnosis bug,
 melakukan refactor, menguji hasil, meninjau keamanan/kualitas, dan belajar
 dari hasil engineering secara berulang dengan otorisasi yang tepat.
@@ -263,13 +337,13 @@ Perbarui dokumen ini ketika milestone berubah, dengan bukti dan tanggal.
 I. KETETAPAN IDENTITAS ENCEP DAN POSISI ECEP (2026-12-13)
 --------------------------------------------------------
 Keputusan arsitektur dan penamaan:
-1. Encep adalah nama/identitas asisten AI utama AIComp.
-2. ECEP adalah singkatan dari AIComp Elite Engineering & Continuous
+1. Encep adalah nama/identitas asisten AI utama ENCEP.
+2. ECEP adalah singkatan dari ENCEP Elite Engineering & Continuous
    Evolution Program. ECEP bukan nama identitas asisten dan tidak
    menggantikan nama Encep.
-3. ECEP merupakan program resmi dalam tata kelola roadmap AIComp,
+3. ECEP merupakan program resmi dalam tata kelola roadmap ENCEP,
    terintegrasi ke fase-fase yang relevan dan menjadi standar peningkatan
-   kemampuan engineering Encep sepanjang pengembangan AIComp.
+   kemampuan engineering Encep sepanjang pengembangan ENCEP.
 4. ECEP bukan program sampingan dan bukan Fase 31. ECEP tidak menambah,
    mengubah, menggabungkan, menghapus, atau menggeser 31 fase resmi.
 5. Roadmap resmi tetap terdiri dari Fase 0–30 dengan nama dan urutan
@@ -312,7 +386,7 @@ J. KEBIJAKAN RESMI SELF-MODIFICATION ENCEP (2026-12-13)
 PRINSIP UTAMA
 -------------
 Encep boleh memiliki kemampuan untuk memeriksa, menganalisis, memperbaiki,
-memodifikasi, mengembangkan, dan menguji kode sumber AIComp/Encep sendiri.
+memodifikasi, mengembangkan, dan menguji kode sumber ENCEP/Encep sendiri.
 Namun, Encep tidak memiliki wewenang untuk menerapkan perubahan pada kode
 dirinya sendiri tanpa izin eksplisit dan permintaan dari pengguna yang
 berwenang.
@@ -354,7 +428,7 @@ PEMISAHAN DARI COMMAND OPERASIONAL CHATGPT
 ------------------------------------------
 1. Command S/s, P/p, F/f, dan G/g yang dijelaskan pada Bagian H merupakan
    instruksi operasional untuk ChatGPT yang membantu pengguna mengelola
-   pekerjaan AIComp dalam percakapan ini. Command tersebut bukan command
+   pekerjaan ENCEP dalam percakapan ini. Command tersebut bukan command
    internal Encep dan tidak otomatis menjadi kewenangan atau instruksi
    runtime bagi Encep.
 2. Khususnya, P/p tidak memberikan izin kepada Encep untuk memodifikasi
@@ -382,3 +456,676 @@ penetapan kebijakan.
 
 AKHIR DOKUMEN
 --------------
+
+
+K. KEBIJAKAN KEAMANAN ANDROID PROPORSIONAL (2026-12-14)
+------------------------------------------------------
+TUJUAN
+------
+Keamanan aplikasi Android ENCEP harus proporsional terhadap risiko dan
+kebutuhan fitur. Prioritaskan pengalaman yang sederhana, responsif, offline-
+first, dan minim hambatan. Jangan menerapkan autentikasi atau izin tambahan
+yang tidak mempunyai alasan teknis dan manfaat keamanan yang jelas.
+
+PRINSIP PENERAPAN
+-----------------
+1. Aplikasi dapat dibuka dan fitur lokal dasar digunakan tanpa login,
+   PIN, biometrik, atau autentikasi berulang.
+2. Percakapan offline, pencatatan pesan, dan pengelolaan tugas lokal tidak
+   boleh bergantung pada server, koneksi internet, atau autentikasi cloud.
+3. Terapkan izin Android seminimal mungkin. Minta izin kamera, mikrofon,
+   kontak, lokasi, notifikasi, atau akses file hanya ketika fitur terkait
+   benar-benar digunakan dan memerlukannya.
+4. Sinkronisasi cloud dan koneksi ke komputer/perangkat lain bersifat
+   opsional. Pengguna harus dapat memakai kemampuan lokal tanpa mengaktifkan
+   layanan tersebut.
+5. Hindari dialog konfirmasi berulang untuk tindakan lokal biasa yang mudah
+   dibatalkan, seperti membuat, mengedit, atau menyelesaikan tugas.
+6. Tetap minta konfirmasi yang jelas untuk penghapusan permanen atau tindakan
+   yang berdampak besar dan sulit dibatalkan.
+7. Eksekusi perintah sistem, akses lintas aplikasi, kontrol perangkat,
+   perubahan konfigurasi sensitif, dan operasi jarak jauh harus dibatasi
+   sesuai izin serta meminta persetujuan saat risikonya bermakna.
+8. Simpan data lokal dengan perlindungan Android yang wajar; jangan mencatat
+   token, kata sandi, atau rahasia ke log. Jangan menambah enkripsi atau
+   mekanisme berat tanpa kebutuhan dan evaluasi dampak performa yang jelas.
+9. Jangan meminta atau mempertahankan izin berbahaya hanya demi
+   mempermudah pengembangan. Fitur yang belum memerlukan akses jaringan
+   harus tetap dapat berjalan tanpa INTERNET permission.
+10. Sediakan pengaturan keamanan tambahan secara bertahap bila fitur
+    sinkronisasi, pairing perangkat, atau akses jarak jauh diperkenalkan.
+
+TINGKAT KONTROL BERDASARKAN RISIKO
+---------------------------------
+- Rendah: buka aplikasi, percakapan lokal, melihat/membuat/mengedit tugas.
+  Akses langsung tanpa autentikasi tambahan atau konfirmasi berulang.
+- Sedang: sinkronisasi, pairing perangkat, impor/ekspor, dan berbagi data.
+  Jelaskan data yang dipertukarkan dan minta persetujuan yang relevan.
+- Tinggi: penghapusan permanen, eksekusi perintah sistem, kontrol perangkat,
+  perubahan keamanan, atau tindakan jarak jauh yang berdampak besar.
+  Terapkan otorisasi eksplisit, konfirmasi yang sesuai, pembatasan cakupan,
+  dan audit untuk tindakan yang relevan.
+
+BATASAN
+--------
+Kebijakan proporsional bukan berarti menonaktifkan perlindungan inti.
+Jangan menghapus validasi input, isolasi proses, perlindungan secret,
+pemeriksaan izin, atau kontrol terhadap tindakan berisiko. Jangan memberi
+aplikasi akses root atau akses perangkat luas sebagai jalan pintas.
+Setiap pengurangan kontrol keamanan harus disertai alasan, analisis risiko,
+dan pengujian regresi yang sesuai.
+
+KRITERIA PENERIMAAN
+-------------------
+- Manifest hanya meminta permission yang dibutuhkan fitur aktif.
+- Fitur lokal dasar dapat digunakan saat offline tanpa login.
+- Tidak ada autentikasi berulang untuk tindakan lokal berisiko rendah.
+- Tindakan destruktif dan berisiko tinggi tetap memiliki kontrol yang sesuai.
+- Tidak ada secret pada log atau konfigurasi yang dikirim ke repository.
+- Pengujian memeriksa alur offline, permission, pembatalan tindakan, dan
+  perilaku saat otorisasi tidak tersedia.
+- Status implementasi harus dibuktikan melalui kode, tes, dan verifikasi
+  perangkat; pencatatan kebijakan saja bukan bukti implementasi selesai.
+
+Kebijakan ini berlaku untuk pekerjaan Android lintas fase. Fase 26 tetap
+bertanggung jawab atas hardening keamanan sesuai risiko; kebijakan ini
+mengatur agar hardening tidak berubah menjadi hambatan yang tidak perlu.
+
+
+
+L. PENYELARASAN TUJUAN APLIKASI ANDROID DENGAN AICOMP/ENCEP
+----------------------------------------------------------
+TUJUAN PRODUK
+-------------
+Aplikasi Android ENCEP adalah antarmuka mobile utama untuk ekosistem
+AICOMP yang telah direbranding menjadi ENCEP. Tujuannya bukan berhenti sebagai
+aplikasi catatan atau chatbot offline sederhana, melainkan menjadi pintu
+masuk mobile untuk Central Executive Assistant (CEA), 21 peran agen (CEA dan
+20 spesialis), workspace, task orchestration, knowledge, tools, dan hasil
+pekerjaan ENCEP sesuai kemampuan fase roadmap yang telah diimplementasikan.
+
+Penyelarasan ini tidak berarti seluruh kemampuan desktop/backend harus
+dipaksakan berjalan di HP. Android menjadi client ringan; orchestrator dan
+pekerjaan komputasi/agen yang berat dapat berjalan di komputer lokal atau
+runtime yang diotorisasi. Mode offline tetap menyediakan fungsi lokal yang
+jelas dan tidak berpura-pura menjalankan AI atau tugas yang belum tersedia.
+
+SASARAN BERTAHAP APK
+--------------------
+Android-A — Mobile Foundation
+- Aplikasi native, mobile-first, hemat memori dan responsif pada perangkat
+  dengan RAM 4 GB atau kurang.
+- Dashboard ENCEP, identitas aplikasi, navigasi, status koneksi, dan
+  workspace mobile yang konsisten dengan identitas produk AICOMP/ENCEP.
+- Penyimpanan lokal tugas dan percakapan; akses fungsi dasar tanpa server.
+- Kriteria: build reproducible, unit test lulus, data bertahan setelah app
+  ditutup/dibuka, serta uji pada perangkat Android nyata.
+
+Android-B — CEA Mobile Interface
+- Chat sebagai pintu masuk utama untuk meminta bantuan, membuat tujuan,
+  menyusun tugas, melihat status, dan menerima hasil.
+- Tampilkan status dengan jujur: lokal/draf, menunggu, berjalan, berhasil,
+  gagal, atau memerlukan persetujuan.
+- Hubungkan tampilan mobile ke model task dan identitas peran agen yang
+  memang tersedia pada backend; jangan membuat klaim agen aktif palsu.
+- Kriteria: alur percakapan-ke-tugas-ke-status teruji; riwayat dan status
+  konsisten antara UI dan penyimpanan.
+
+Android-C — Orchestrator Pairing and Remote Workspace
+- Pairing eksplisit ke orchestrator di komputer lokal melalui koneksi
+  terautentikasi; pengguna dapat melihat dan memutus koneksi.
+- Android mengirim permintaan dan menerima event/status; komputasi berat,
+  agent runtime, dan tool execution tetap pada orchestrator.
+- Kriteria: pairing, reconnect, timeout, offline fallback, pembatalan,
+  dan pemulihan koneksi diuji. Tidak ada port publik yang dibuka otomatis.
+
+Android-D — AICOMP/ENCEP Agent and Tool Workflow
+- Ekspos kemampuan CEA dan spesialis sesuai fase yang telah tersedia:
+  task routing, kolaborasi, knowledge/research, integrasi platform,
+  otomasi, dan tool/skill yang diizinkan.
+- Hasil kerja harus dapat ditinjau, memiliki provenance, dan menunjukkan
+  tool/action yang benar-benar dijalankan.
+- Kriteria: setiap integrasi memiliki test, batas izin, status eksekusi,
+  penanganan error, dan bukti hasil. Simulasi SmartMock diberi label mock.
+
+Android-E — Optional Sync, Voice, and Continuity
+- Sinkronisasi lokal/cloud bersifat opsional dan dapat dikendalikan pengguna.
+- Riwayat, preferensi, dan memori mengikuti fase terkait; tidak menganggap
+  database lokal otomatis tersinkron.
+- Voice, notifikasi, dan akses lintas perangkat ditambahkan hanya ketika
+  fase terkait siap dan permission diperlukan.
+- Kriteria: konflik data, retry, privasi, penggunaan data, dan mode offline
+  diuji; fitur dasar tetap berjalan tanpa layanan cloud.
+
+Android-F — Release and Device Acceptance
+- Build release ditandatangani dengan kunci persisten yang sah; identitas
+  package dan sertifikat cocok untuk update in-place.
+- Migrasi dari package AICOMP lama memerlukan jalur ekspor/impor atau strategi
+  package/signing yang tervalidasi; jangan mengklaim update otomatis.
+- Kriteria: instalasi baru, update, penyimpanan, upgrade database, performa,
+  konsumsi memori, permission, dan pemulihan kegagalan diuji pada perangkat
+  Android nyata yang didukung.
+
+PEMETAAN KE ROADMAP 31 FASE
+---------------------------
+Android merupakan jalur produk lintas fase, bukan fase baru dan tidak
+mengubah nama/urutan 31 fase resmi:
+- Fase 0–2: fondasi repository, SmartMock dan intelligence yang terekspos
+  secara jujur di UI mobile.
+- Fase 3–4: identitas Creator, kontrol akses yang relevan, tujuan dan task
+  intake pada client mobile.
+- Fase 5–7: reasoning, knowledge/research, dan integrasi melalui orchestrator.
+- Fase 8–14: kapabilitas bisnis/otomasi dan hasil kerja pada workspace mobile.
+- Fase 15–20: kapabilitas market/risk hanya sebagai fitur yang diotorisasi,
+  dengan disclosure dan kontrol risiko yang sesuai.
+- Fase 21–25: CEA, multi-agent, memori, provider, serta runtime hemat biaya.
+- Fase 26–27: keamanan proporsional, tool/skill, dan kontrol perangkat
+  dengan batas otorisasi yang sesuai risiko.
+- Fase 28–30: voice, interface lanjutan, proaktif, reliability, dan kesiapan
+  produksi.
+
+STATUS BASELINE SAAT PENYELARASAN
+---------------------------------
+Sudah diimplementasikan: native Android shell, UI dasar, Room/SQLite untuk
+task dan pesan, responder offline berbasis aturan, serta command sederhana
+untuk membuat tugas lokal. CI pada commit yang tercatat terpisah telah
+membangun APK debug dan menjalankan unit test; hasil CI tidak membuktikan
+uji perangkat nyata.
+
+Belum diimplementasikan/diterima: CEA generatif di Android, task routing
+nyata ke 21 peran, koneksi/pairing orchestrator, eksekusi tool/agent nyata,
+sinkronisasi, voice lengkap, migrasi data AICOMP lama, serta uji install/update
+pada perangkat fisik. SmartMock pada backend adalah simulasi, bukan bukti
+agen AI nyata. Status setiap kemampuan harus diperbarui berdasarkan kode,
+tes, CI pada SHA yang tepat, dan acceptance test perangkat.
+
+BATAS ARSITEKTUR
+----------------
+- Android adalah client ringan; jangan memindahkan PostgreSQL, Redis, atau
+  runtime agen berat ke HP.
+- Fitur lokal harus tetap berguna tanpa internet dan tanpa server.
+- Komunikasi ke komputer/cloud hanya melalui koneksi yang dipasangkan dan
+  diotorisasi; sinkronisasi bukan syarat untuk memakai fitur lokal.
+- Jangan menampilkan simulasi sebagai eksekusi nyata.
+- Pertahankan kebijakan keamanan Android proporsional pada Bagian K.
+- Tahapan Android di atas adalah sasaran implementasi lintas fase, bukan
+  klaim bahwa fase roadmap utama telah selesai.
+
+
+M. JALUR IMPLEMENTASI ENCEP TERPADU — KESELARASAN DENGAN JALUR UTAMA
+----------------------------------------------------------------------
+STATUS
+------
+Bagian ini menetapkan urutan pelaksanaan produk ENCEP agar pengembangan
+aplikasi Android, backend, intelligence, CEA, agen, dan ECEP mengikuti satu
+jalur utama. Bagian ini tidak mengganti 31 fase resmi, tidak mengubah nama
+atau urutan fase, dan tidak menyatakan fase mana pun telah diterima.
+
+PRINSIP ARSITEKTUR PRODUK
+-------------------------
+1. ENCEP adalah satu ekosistem produk. Android, web/workspace, backend,
+   orchestrator, AI/provider, knowledge, tools, dan agent runtime adalah
+   komponen terintegrasi, bukan produk atau roadmap yang saling bersaing.
+2. Jalur utama adalah roadmap 31 fase pada Bagian A. Fase aktif tidak
+   dilewati hanya karena pekerjaan antarmuka Android lebih mudah terlihat.
+3. Android adalah client mobile ringan dan command center. Android tidak
+   menjadi pengganti backend, orchestrator, runtime agen, atau infrastruktur
+   utama AICOMP/ENCEP.
+4. Kapabilitas hanya ditampilkan sebagai aktif jika backend/service terkait
+   benar-benar tersedia dan terhubung. Katalog, mock, rule-based response,
+   dan UI placeholder harus diberi label yang jujur.
+5. Implementasi lintas fase boleh dikerjakan lebih awal hanya jika merupakan
+   prasyarat nyata, tidak menggeser fase aktif, dan tidak mengklaim penerimaan
+   fase yang belum terpenuhi.
+6. Setiap milestone harus memiliki requirement, dependensi, bukti kode,
+   pengujian, CI pada SHA yang tepat, keamanan sesuai risiko, dan acceptance.
+
+JALUR UTAMA — URUTAN EKSEKUSI
+-----------------------------
+Jalur utama tetap mengikuti fase resmi dan dependency aktual. Snapshot fase
+aktif harus diverifikasi melalui command S/G sebelum pekerjaan dilanjutkan.
+Jika Fase 11 masih aktif, pekerjaan utama tetap menutup acceptance gate Fase 11
+sebelum memindahkan status fase aktif.
+
+MILESTONE 0 — STABILISASI DAN BASELINE
+Pemetaan fase: Fase 0–3.
+- Audit repository, branch, PR, dependency, build, test, CI, dan dokumentasi.
+- Pastikan fondasi SmartMock/Intelligence dibedakan dari kemampuan AI nyata.
+- Tetapkan identitas Creator dan batas keamanan/otorisasi.
+- Acceptance: baseline reproducible, test/build dasar, arsitektur dan blocker
+  tercatat dengan commit SHA serta bukti.
+
+MILESTONE 1 — MENUNTASKAN JALUR UTAMA YANG SEDANG AKTIF
+Pemetaan fase: fase aktif aktual; snapshot awal dokumen adalah Fase 11.
+- Selesaikan pekerjaan inti fase aktif beserta semua acceptance gate.
+- Untuk Fase 11, prioritaskan penerimaan dashboard/API Creator terautentikasi,
+  tinjauan keamanan independen, dependency/stacked PR review, Security Gateway,
+  serta kesiapan deployment sesuai spesifikasi fase.
+- Jangan mengganti fokus fase aktif dengan kosmetik UI, rebranding, atau
+  fitur Android yang tidak menjadi prasyarat penerimaan.
+- Acceptance: semua gate fase aktif memiliki bukti dan penerimaan terdokumentasi.
+
+MILESTONE 2 — KONTINUITAS KAPABILITAS UTAMA
+Pemetaan fase: Fase 4–10 dan 12–20 sesuai urutan resmi dan dependency.
+- Bangun goal/intake, reasoning, knowledge/research, integration hub,
+  opportunity/revenue, product/service, marketing/customer, financial,
+  business management, growth learning, market data, stock/crypto,
+  risk, backtesting, dan market learning.
+- Integrasikan hanya setelah kontrak API, model data, permission, provenance,
+  dan test tersedia.
+- Kapabilitas finansial/pasar harus memiliki batas risiko dan tidak boleh
+  melakukan transaksi nyata tanpa otorisasi serta kontrol yang sesuai.
+- Acceptance: tiap domain memiliki API/service, pengujian, provenance,
+  status eksekusi, error handling, dan gate penerimaan fasenya.
+
+MILESTONE 3 — CEA SEBAGAI PUSAT ORKESTRASI
+Pemetaan fase: Fase 21–22.
+- Implementasikan CEA sebagai entry point yang memahami permintaan,
+  memecah tujuan menjadi task, memilih spesialis yang tersedia, mengelola
+  status, dan menggabungkan hasil.
+- Integrasikan spesialis melalui kontrak input/output dan task lifecycle,
+  bukan hanya daftar nama pada UI.
+- Multi-agent harus memiliki routing, handoff, timeout, retry, cancellation,
+  konflik, provenance, dan batas izin.
+- Acceptance: alur permintaan → rencana → task → eksekusi agen/tool → hasil
+  dapat ditelusuri dan diuji end-to-end. Tidak boleh mengklaim agen aktif
+  hanya berdasarkan katalog atau mock.
+
+MILESTONE 4 — MEMORI, PROVIDER, DAN RUNTIME
+Pemetaan fase: Fase 23–25.
+- Terapkan persistent memory dengan kontrol pengguna, provenance,
+  retensi/penghapusan, dan isolasi data.
+- Sediakan abstraksi provider/model agar provider dapat diganti tanpa
+  mengikat UI ke satu layanan.
+- Sediakan runtime hemat biaya dengan batas resource, fallback, observability,
+  dan mode lokal/offline yang jelas.
+- Acceptance: memory dan provider diuji untuk isolasi, fallback, konsistensi,
+  biaya, serta perilaku ketika jaringan/provider tidak tersedia.
+
+MILESTONE 5 — SECURITY, TOOLS, DAN KONTROL PERANGKAT
+Pemetaan fase: Fase 26–27.
+- Terapkan permission boundary, sandbox, secret handling, audit trail,
+  Emergency Stop, tool registry, skill contracts, dan device pairing.
+- Kontrol perangkat hanya melalui tool yang terdaftar, diizinkan, dan
+  dibatasi ruang lingkupnya.
+- Pertahankan keamanan Android proporsional sesuai Bagian K.
+- Acceptance: pengujian unauthorized access, privilege escalation,
+  secret leakage, cancellation, sandbox boundary, dan audit berhasil.
+
+MILESTONE 6 — VOICE, EXPERIENCE, DAN PRODUCTION READINESS
+Pemetaan fase: Fase 28–30.
+- Tambahkan voice setelah alur percakapan dan provider siap.
+- Sempurnakan antarmuka mobile/web berdasarkan alur CEA/task/result nyata.
+- Terapkan proactive intelligence dengan preferensi, batas notifikasi,
+  kontrol pengguna, observability, reliability, backup/recovery, dan operasi.
+- Acceptance: uji end-to-end lintas platform, performa, aksesibilitas,
+  privasi, keamanan, pemulihan, dan kesiapan operasional terpenuhi.
+
+JALUR PRODUK ANDROID — LINTAS FASE, BUKAN JALUR UTAMA PENGGANTI
+----------------------------------------------------------------
+Android dikembangkan sebagai client yang mengikuti kapabilitas backend
+sesuai urutan milestone utama:
+A. Fondasi mobile: shell, navigasi ringkas, Room/local cache, offline state,
+   status koneksi, dan kompatibilitas perangkat rendah.
+B. CEA communication: chat menjadi area utama; pesan dapat menjadi tujuan/task
+   dengan status yang bersumber dari model task sebenarnya.
+C. Workspace: tampilkan task, hasil, riwayat, knowledge, dan artefak sesuai
+   API/service yang telah tersedia.
+D. Orchestrator pairing: koneksi ke komputer lokal/runtime yang diotorisasi;
+   Android mengirim permintaan dan menampilkan event/status, bukan menjalankan
+   runtime agen berat di HP.
+E. Agent/tool workflow: tampilkan spesialis dan tool hanya jika terdaftar,
+   tersedia, memiliki izin, dan dapat memberikan provenance hasil.
+F. Continuity: sinkronisasi opsional, memori, voice, dan notifikasi setelah
+   fase backend terkait siap.
+G. Release: signing, update in-place, migrasi data, performa, dan device
+   acceptance wajib lolos sebelum APK dinyatakan siap.
+
+ATURAN PRIORITAS PEKERJAAN
+--------------------------
+1. Pekerjaan fase aktif dan blocker jalur utama didahulukan.
+2. Berikutnya dependency yang menghalangi fase aktif atau milestone berikut.
+3. Integrasi Android dikerjakan ketika kontrak backend tersedia atau ketika
+   fondasi client memang menjadi prasyarat terukur.
+4. UI polish, animasi, katalog visual, dan fitur tambahan tidak boleh
+   menggeser pekerjaan core; masukkan ke backlog bila bukan blocker.
+5. ECEP berjalan lintas fase untuk meningkatkan kualitas engineering,
+   tetapi tidak menggantikan deliverable utama fase.
+6. Signing identity Android yang telah dikunci pada command.txt tetap wajib
+   dipertahankan untuk semua release/update.
+7. Jika fase aktif historis berbeda dengan status repository terkini,
+   verifikasi bukti terbaru; jangan mengubah status hanya dengan mengedit
+   dokumen roadmap.
+
+PENERIMAAN PRODUK ENCEP SECARA KESELURUHAN
+------------------------------------------
+ENCEP dinyatakan siap sebagai ekosistem terpadu hanya setelah:
+- Kapabilitas fase utama yang diklaim tersedia dan diterima dengan bukti.
+- CEA benar-benar mengorkestrasi task dan agen yang tersedia.
+- Android, backend, dan orchestrator terhubung melalui kontrak teruji.
+- Offline/local mode dan connected mode memiliki perilaku serta status jelas.
+- Permission, secret, pairing, tool execution, audit, dan Emergency Stop
+  memenuhi kontrol yang sesuai risiko.
+- Update APK terbukti kompatibel dengan package dan signing certificate sama.
+- Pengujian end-to-end, perangkat nyata, recovery, dan production readiness
+  selesai serta terdokumentasi.
+
+Bagian M menjadi panduan urutan pelaksanaan terpadu. Jika terdapat konflik
+dengan nama/urutan 31 fase Bagian A, Bagian A tetap kanonis; Bagian M hanya
+menjelaskan dependency, prioritas, dan hubungan delivery produk lintas fase.
+
+
+
+
+KEPUTUSAN ARSITEKTUR OTAK AI HYBRID ENCEP (2026-12-14)
+------------------------------------------------------
+- Arah arsitektur disetujui: AI cloud saat online dan kemampuan lokal yang
+  benar-benar tersedia saat offline. Encep tetap satu-satunya identitas
+  asisten; provider/model merupakan implementasi internal.
+- Spesifikasi dan batas implementasi dicatat pada
+  docs/architecture/HYBRID_AI_RUNTIME_DECISION.md.
+- Keputusan ini tidak mengubah fase aktif: Fase 0 tetap Repository
+  Stabilization & Audit. Pada Fase 0 pekerjaan dibatasi pada dokumentasi,
+  audit, dan pelabelan jujur kemampuan offline yang sudah ada.
+- Infrastruktur provider, gateway, adapter, routing, dan integrasi model
+  dipetakan ke Fase 24 — AI Provider Infrastructure. Evaluasi runtime
+  hemat biaya dan model lokal opsional dipetakan ke Fase 25 — Free &
+  Low-Cost Runtime. Memori/konteks terkait Fase 23; hardening terkait
+  Fase 26. Urutan dan acceptance gate 31 fase tidak berubah.
+- Tidak ada vendor/model, layanan berbayar, deployment, atau target performa
+  yang dipilih pada keputusan ini. API key tidak boleh ditanam dalam APK,
+  repository, atau log; akses cloud harus melalui boundary server tepercaya.
+- Status: keputusan arsitektur terdokumentasi; implementasi hybrid belum
+  dimulai dan belum divalidasi. Jangan menyebut ENCEP sudah memiliki
+  kecerdasan generatif cloud/offline sebelum integrasi dan pengujian terbukti.
+
+KETETAPAN DEFINITIF — PEMISAHAN ENCEP DAN PROGRAM ECEP (2026-12-14)
+------------------------------------------------------------
+
+DEFINISI
+--------
+1. Encep adalah identitas/nama asisten ENCEP yang berinteraksi dengan
+   pengguna, memahami permintaan, membantu, mengoordinasikan, dan menjalankan
+   tugas sesuai kemampuan serta otorisasi yang tersedia.
+2. ECEP adalah Elite Engineering: program engineering yang menetapkan,
+   mengarahkan, dan menjaga standar pengembangan, peningkatan kualitas,
+   pemeliharaan, dan evolusi ENCEP secara berkelanjutan.
+3. Encep dan ECEP saling mendukung tetapi bukan istilah yang sama:
+   Encep adalah asistennya; ECEP adalah program engineering yang menjadi
+   pedoman pengembangan asistennya dan seluruh ekosistem ENCEP.
+4. Penyebutan nama ECEP dalam dokumen, antarmuka, laporan, dan komunikasi
+   harus merujuk pada program Elite Engineering. ECEP bukan identitas
+   asisten dan tidak mengambil alih nama Encep.
+
+HUBUNGAN DENGAN ROADMAP
+-----------------------
+1. ECEP bekerja lintas seluruh 31 fase resmi, yaitu Fase 0 sampai Fase 30.
+2. Setiap fase wajib mempertimbangkan kontribusi ECEP yang relevan dengan
+   tujuan, risiko, dan kebutuhan engineering fase tersebut.
+3. ECEP bukan fase tambahan, bukan Fase 31, dan bukan jalur roadmap tandingan.
+   ECEP tidak mengubah nama, urutan, ruang lingkup, dependency, prioritas,
+   atau acceptance gate fase resmi.
+4. Kontribusi ECEP dicatat pada fase yang relevan dan status program ECEP
+   dilaporkan terpisah dari status penerimaan fase.
+5. Pemetaan kontribusi tidak berarti semua kapabilitas ECEP harus dibangun
+   sekaligus pada setiap fase. Penerapannya bertahap sesuai kebutuhan fase
+   dan jalur utama roadmap.
+
+BUKTI DAN STATUS
+----------------
+1. Status ECEP hanya boleh dinyatakan berdasarkan bukti nyata yang dapat
+   diperiksa, seperti kode, konfigurasi, dokumentasi teknis, pengujian,
+   hasil CI pada commit yang tepat, review, benchmark, atau artefak kerja.
+2. Bedakan secara eksplisit: direncanakan, sedang dikerjakan,
+   diimplementasikan, diuji/divalidasi, dan diterima.
+3. Pencatatan definisi atau spesifikasi ECEP bukan bukti implementasi.
+   Keberadaan kode atau CI sukses saja juga bukan bukti penerimaan.
+4. Setiap klaim kemajuan harus menyebutkan bukti, lokasi/komponen, hasil
+   verifikasi, dan commit/versi yang relevan jika tersedia.
+5. Jika bukti belum tersedia, nyatakan belum terverifikasi; jangan
+   mengasumsikan kemampuan telah ada.
+
+PENERAPAN OPERASIONAL
+---------------------
+- Perencanaan setiap fase harus mengidentifikasi kontribusi ECEP yang
+  relevan, atau menjelaskan bila tidak ada kontribusi langsung pada pekerjaan
+  tersebut.
+- Perubahan kode, konfigurasi, workflow, integrasi, dan infrastruktur harus
+  mengikuti siklus engineering ECEP: pahami konteks, kumpulkan bukti,
+  rencanakan, implementasikan secara terukur, verifikasi, tinjau, dan catat.
+- Pekerjaan ECEP tetap tunduk pada prioritas fase aktif, aturan otorisasi,
+  kebijakan signing Android, dan larangan merge/release/deploy tanpa izin.
+- Ketetapan ini memperjelas terminologi dan tata kelola ECEP. Jika terdapat
+  redaksi terdahulu yang dapat menyamakan Encep dengan ECEP atau menempatkan
+  ECEP sebagai fase tersendiri, gunakan ketetapan ini sebagai definisi yang
+  berlaku. Tidak ada perubahan terhadap 31 fase resmi.
+
+
+KETETAPAN OTORITAS REVIEW DAN ARAH UI (2026-12-14)
+-------------------------------------------------
+
+OTORITAS REVIEW DAN PERSETUJUAN
+- Pemilik proyek/pengguna yang memberi instruksi langsung dalam percakapan
+  ini adalah satu-satunya pihak yang berwenang memberi review penerimaan
+  produk, menyetujui keputusan desain/roadmap, menerima fase, serta memberi
+  izin merge, release, dan deploy.
+- Review, komentar, atau persetujuan dari pengguna lain tidak diminta dan
+  tidak dipakai sebagai persetujuan proyek.
+- Pemeriksaan teknis otomatis tetap wajib: CI, unit/integration tests,
+  build, lint/typecheck, security checks, serta audit teknis berbasis bukti.
+  Ketetapan ini tidak menghapus verifikasi kualitas atau keamanan.
+- Kebijakan ini adalah aturan tata kelola proyek. Pengaturan akses/review
+  GitHub yang bersifat teknis harus dikonfigurasi terpisah oleh pemilik
+  repository jika fitur/izin repository mendukungnya.
+
+UI ANDROID SEBAGAI PEKERJAAN AWAL UNTUK MELANJUTKAN FASE 0
+- Sederhanakan UI Android agar komunikasi hanya berlangsung antara pengguna
+  dan satu identitas asisten: ENCEP.
+- Hapus panel CEA dan katalog 20 spesialis dari tampilan utama. CEA tetap
+  dipertahankan sebagai koordinator internal dalam arsitektur; spesialis
+  adalah kemampuan internal yang hanya dapat digunakan jika benar-benar
+  diimplementasikan dan tersedia.
+- Pertahankan Workspace/daftar tugas pada menu samping dan jadikan
+  COMMUNICATION sebagai area utama.
+- Jangan tampilkan CEA atau spesialis sebagai agen aktif jika belum ada
+  eksekusi nyata yang dapat dibuktikan.
+- UI ini adalah prasyarat usability yang dibatasi untuk membantu uji
+  komunikasi, persistensi lokal, dan alur perangkat Fase 0. Ketetapan ini
+  tidak mengubah nama, urutan, scope, dependency, atau acceptance gate
+  resmi Fase 0; seluruh gate perangkat nyata dan audit tetap wajib.
+
+
+J. KETETAPAN DEFINITIF — DEFINISI DAN SIKLUS HIDUP ECEP (2026-12-14)
+-----------------------------------------------------------------------
+Ketetapan ini memperjelas dan menjadi acuan utama untuk menafsirkan seluruh
+uraian ECEP sebelumnya. Jika istilah atau uraian lama berbeda, gunakan
+ketetapan berikut tanpa mengubah 31 fase resmi ENCEP.
+
+1. NAMA DAN DEFINISI
+   ECEP adalah Elite Engineering Program: program engineering yang
+   mengarahkan, merancang, membangun, memelihara, mengevaluasi, memperbaiki,
+   dan meningkatkan seluruh sistem ENCEP secara berkelanjutan.
+2. KEDUDUKAN
+   ECEP bukan produk AI, bukan identitas asisten percakapan, bukan otak
+   kedua, bukan agen pengguna yang terpisah, dan bukan Fase 31. ECEP adalah
+   program/kerangka kerja engineering lintas seluruh Fase 0–30 serta
+   berlanjut setelah roadmap pembangunan awal selesai.
+3. HASIL YANG DIKERJAKAN
+   Objek engineering ECEP adalah produk dan ekosistem ENCEP: aplikasi,
+   backend, AI runtime, integrasi, data layer, infrastruktur, dokumentasi,
+   workflow, dan komponen pendukung yang benar-benar termasuk dalam scope.
+4. TANGGUNG JAWAB ECEP
+   a. Arsitektur dan standar engineering.
+   b. Perencanaan dan pengendalian pekerjaan sesuai roadmap serta prioritas.
+   c. Implementasi perubahan kode melalui pelaksana engineering yang
+      diotorisasi, termasuk AI coding tools/agen engineering bila tersedia.
+   d. Debugging, root-cause analysis, refactoring, dan optimasi.
+   e. Testing, validasi, quality assurance, dan security engineering.
+   f. Pemeliharaan kode, dependensi, kompatibilitas, dokumentasi, dan
+      infrastruktur.
+   g. Evaluasi, modernisasi, dan peningkatan kemampuan ENCEP.
+   h. Pencatatan bukti, keputusan, risiko, hasil, dan riwayat perubahan.
+5. SIAPA YANG MENULIS KODE
+   ECEP sebagai program menetapkan scope, standar, rencana, gate, dan
+   pengawasan engineering. Kode ditulis/diubah oleh pelaksana engineering:
+   AI coding tools/agen yang tersedia dan diotorisasi, atau kontributor
+   engineering yang ditunjuk. Pelaksana bekerja di bawah work item dan
+   batas izin ECEP. ECEP tidak boleh mengklaim memiliki agen atau runtime
+   penulis kode mandiri sebelum komponen itu benar-benar diimplementasikan
+   dan diuji. Pemilik proyek tetap menentukan arah dan memberikan approval
+   untuk keputusan/tindakan yang memerlukannya.
+6. ROADMAP GOVERNANCE
+   Fungsi roadmap governance tetap diperlukan setelah aplikasi dibangun.
+   Selama Fase 0–30, fungsi ini menjaga pembangunan awal sesuai urutan,
+   dependency, scope, dan acceptance gate. Setelah Fase 30, fungsi ini
+   beralih menjadi perencanaan backlog pemeliharaan, perbaikan, kompatibilitas,
+   keamanan, modernisasi, dan peningkatan. Perubahan pasca-Fase 30 tidak
+   membuat fase resmi baru dan tidak mengubah urutan Fase 0–30 secara
+   retroaktif; pekerjaan pasca-roadmap dicatat sebagai siklus pemeliharaan
+   dan evolusi ECEP dengan prioritas, bukti, dan persetujuan yang sesuai.
+7. DUA PERIODE SIKLUS HIDUP
+   PERIODE A — PEMBANGUNAN AWAL:
+   arsitektur, implementasi fitur, integrasi, pengujian, validasi, dan
+   penerimaan bertahap melalui 31 fase resmi.
+   PERIODE B — OPERASI, PEMELIHARAAN, DAN PENINGKATAN:
+   perbaikan bug, pembaruan dependensi, kompatibilitas, penguatan keamanan,
+   optimasi performa, pemantauan kualitas, modernisasi arsitektur, serta
+   pengembangan kemampuan baru berdasarkan kebutuhan dan persetujuan.
+   ECEP tetap aktif pada kedua periode; Fase 30 menutup roadmap pembangunan
+   awal, bukan mengakhiri tanggung jawab engineering ECEP.
+8. OTORITAS DAN PENGAMAN
+   Pemilik proyek adalah otoritas keputusan produk, desain, roadmap,
+   acceptance, dan persetujuan merge/release/deploy. CI, pengujian, audit,
+   dan pemeriksaan teknis tetap wajib. ECEP maupun pelaksana kode tidak
+   memperoleh izin otomatis untuk tindakan berisiko, perubahan produksi,
+   provisioning berbayar, atau self-modification di luar scope yang disetujui.
+9. BUKTI DAN STATUS
+   Definisi ini adalah ketetapan tata kelola, bukan bukti bahwa seluruh
+   kapabilitas ECEP telah dibangun. Setiap kemampuan harus dibedakan sebagai
+   direncanakan, diimplementasikan, diuji, divalidasi, atau diterima dengan
+   bukti yang terikat pada versi/commit yang tepat.
+10. HUBUNGAN DENGAN ECEP CORE
+    ECEP Core adalah fondasi perangkat lunak untuk mendukung praktik
+    engineering ECEP. ECEP Core bukan produk/assistant kedua dan bukan
+    keseluruhan program ECEP. Tahapan ECEP-S0 sampai ECEP-S7 tetap
+    submilestone internal, tunduk pada roadmap utama dan acceptance-nya.
+
+
+KETETAPAN DEFINITIF — ECEP SEBAGAI OTAK ENGINEERING ENCEP (2026-12-14)
+-----------------------------------------------------------------------
+Ketetapan ini merupakan koreksi atas redaksi terdahulu yang menyebut ECEP
+hanya sebagai program pengarah atau menempatkan AI coding tools/agen lain
+sebagai penulis kode utama. Jika terdapat pertentangan, ketetapan ini yang
+berlaku. Urutan dan acceptance gate 31 fase resmi tidak berubah.
+
+1. HUBUNGAN ENCEP DAN ECEP
+   - ENCEP adalah produk/asisten utama yang berinteraksi dengan pengguna.
+   - ECEP adalah otak engineering yang dimiliki dan digunakan ENCEP untuk
+     memahami, membangun, memperbaiki, menguji, memelihara, dan meningkatkan
+     kode serta sistem ENCEP.
+   - ECEP bukan asisten percakapan kedua atau produk terpisah. ECEP bekerja
+     sebagai kemampuan internal/mesin engineering di dalam ekosistem ENCEP.
+   - Dengan demikian, ungkapan "ENCEP memiliki otak bernama ECEP" adalah
+     definisi hubungan produk dan komponen kecerdasannya.
+
+2. TUGAS LANGSUNG ECEP
+   ECEP ditujukan menjadi pelaksana engineering, bukan hanya pemberi arahan.
+   Kapabilitas targetnya meliputi:
+   a. Membaca dan memahami repository, struktur, kode, dependensi, dan aturan.
+   b. Memeriksa ROADMAP.txt, subroadmap.txt, dan command.txt sebelum bekerja.
+   c. Menganalisis permintaan, menyusun rencana dan menentukan file terdampak.
+   d. Menulis, membuat, dan mengubah kode pada workspace/branch yang diizinkan.
+   e. Mendiagnosis bug, menemukan akar masalah, dan memperbaiki kode.
+   f. Melakukan refactoring dan optimasi dalam scope yang disetujui.
+   g. Menjalankan test, lint, typecheck, build, dan pemeriksaan keamanan.
+   h. Memeriksa hasil, memperbaiki kegagalan, serta mengulang verifikasi.
+   i. Menyimpan bukti, diff, hasil tes, commit, risiko, dan status pekerjaan.
+   j. Memelihara serta meningkatkan seluruh komponen ENCEP secara berkelanjutan.
+
+3. IMPLEMENTASI TEKNIS OTAK ECEP
+   ECEP harus diwujudkan sebagai sistem engineering yang memiliki model/
+   reasoning runtime, repository intelligence, planner, code generation dan
+   editing, debugging, execution/test runner, evidence registry, serta
+   permission dan approval controller. Komponen dapat memakai layanan model
+   cloud saat online dan kemampuan lokal yang benar-benar tersedia saat
+   offline, mengikuti keputusan arsitektur Hybrid AI ENCEP.
+   AI coding tool, model provider, compiler, shell, Git, atau runner adalah
+   tool/infrastruktur yang dapat dipakai ECEP; mereka bukan identitas atau
+   pemilik tugas engineering. ECEP mengarahkan dan menggunakan tool tersebut
+   untuk menghasilkan serta memverifikasi perubahan kode.
+
+4. OTORITAS DAN PENGAMAN
+   - ECEP boleh mengerjakan perubahan kode non-destruktif dalam workspace dan
+     scope yang diizinkan, tanpa meminta persetujuan untuk setiap baris kode.
+   - ECEP wajib berhenti dan meminta persetujuan pemilik proyek sebelum
+     merge, release, deploy, perubahan produksi, tindakan eksternal berisiko,
+     provisioning berbayar, perubahan signing/secret, atau perluasan scope.
+   - Eksekusi kode harus memiliki isolasi, least privilege, batas resource,
+     timeout, audit trail, cancellation, dan kontrol secret/network.
+   - ECEP tidak boleh menaikkan izin sendiri, menghapus bukti, menyembunyikan
+     kegagalan, atau menyatakan pekerjaan berhasil tanpa hasil verifikasi.
+   - Pemilik proyek tetap menjadi otoritas akhir atas arah produk, roadmap,
+     desain, acceptance, dan tindakan yang memerlukan persetujuan.
+
+5. STATUS KEMAMPUAN
+   Ketetapan ini menetapkan arah arsitektur dan peran ECEP, bukan klaim bahwa
+   seluruh otak engineering telah tersedia. Kapabilitas harus dibangun
+   bertahap dan statusnya dilaporkan berdasarkan kode, tes, CI pada exact
+   commit, bukti eksekusi, dan acceptance yang relevan. Saat ini ECEP sebagai
+   otak engineering masih merupakan target arsitektur; jangan mengklaim
+   autonomous code-writing runtime sudah aktif sebelum dibuktikan.
+
+6. POSISI PADA ROADMAP
+   ECEP tetap bekerja lintas Fase 0–30 dan berlanjut pada pemeliharaan setelah
+   Fase 30. Pada Fase 0, pekerjaan ECEP dibatasi pada audit, baseline,
+   dokumentasi, dan prasyarat nyata stabilisasi repository. Implementasi
+   runtime coding otonom penuh tidak boleh menggeser acceptance gate Fase 0.
+   Pembangunan kemampuan reasoning, provider, tool execution, keamanan,
+   memori, dan orkestrasi mengikuti fase serta dependency resmi yang relevan.
+   ECEP bukan Fase 31 dan tidak mengubah urutan roadmap.
+
+
+KETETAPAN TERBARU — KEWAJIBAN ECEP MENGIKUTI ROADMAP DAN OTORISASI FASE LANJUTAN (2026-12-14)
+---------------------------------------------------------------------------------------------
+Ketetapan ini mengikat dan mengesampingkan setiap redaksi terdahulu yang
+bertentangan dalam dokumen ini.
+
+1. KEWAJIBAN SELAMA FASE 0–30
+   - ECEP wajib bekerja mengikuti ROADMAP resmi ENCEP Fase 0–30.
+   - Sebelum setiap pekerjaan, ECEP harus memeriksa fase aktif, tujuan,
+     ruang lingkup, urutan, dependency, prioritas, dan acceptance gate.
+   - ECEP tidak boleh melewati fase, mengubah urutan, memperluas tujuan,
+     mengubah acceptance gate, atau menetapkan fase aktif baru secara sepihak.
+   - Pekerjaan harus tetap berada dalam scope fase aktif. Usulan di luar
+     scope dicatat sebagai backlog/usulan dan tidak boleh diam-diam dikerjakan
+     sebagai perubahan roadmap.
+
+2. SETELAH SELURUH FASE 0–30 TERPENUHI
+   - Syarat ini berarti setiap Fase 0 sampai Fase 30 telah memenuhi acceptance
+     gate dan penerimaannya telah diverifikasi berdasarkan bukti, bukan hanya
+     kode tersedia atau CI sukses.
+   - Setelah syarat tersebut terpenuhi, ECEP boleh menyusun dan mengusulkan
+     fase lanjutan beserta tujuan, ruang lingkup, dependency, prioritas,
+     dan acceptance gate yang diperlukan.
+   - ECEP hanya boleh membuat/menetapkan fase baru setelah memperoleh izin
+     eksplisit dari pemilik proyek/pengguna.
+   - Tanpa izin tersebut, fase lanjutan tetap berstatus usulan/draft dan
+     tidak boleh dianggap sebagai roadmap resmi atau pekerjaan aktif.
+   - Persetujuan harus jelas merujuk pada pembentukan fase baru; persetujuan
+     untuk pekerjaan lain tidak boleh ditafsirkan sebagai izin ini.
+
+3. PEMELIHARAAN DAN EVOLUSI
+   - ECEP tetap aktif untuk pemeliharaan, perbaikan bug, pembaruan keamanan
+     dan dependensi, kompatibilitas, optimasi, serta peningkatan ENCEP.
+   - Kebutuhan pemeliharaan rutin dapat dikelola sebagai backlog sesuai
+     otorisasi yang berlaku dan tidak otomatis membentuk fase baru.
+   - Jika peningkatan memerlukan fase baru setelah Fase 0–30, ikuti proses
+     usulan dan izin eksplisit pada butir 2.
+
+4. KONSISTENSI DAN BUKTI
+   - Ketetapan ini tidak mengubah nama, urutan, tujuan, dependency, atau
+     acceptance gate Fase 0–30 yang telah ditetapkan.
+   - Tidak boleh menyatakan seluruh Fase 0–30 terpenuhi tanpa bukti
+     penerimaan setiap fase.
+   - Jika dokumen lain atau redaksi lama bertentangan, ketetapan terbaru
+     ini yang berlaku dan dokumen terkait harus diselaraskan.

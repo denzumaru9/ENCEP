@@ -2,9 +2,9 @@ import http from 'http';
 import { timingSafeEqual } from 'node:crypto';
 import { AgentStatus } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
-import type { EventStream } from '@aicomp/shared';
-import { AGENT_ROLE_MAP } from '@aicomp/shared';
-import { generateEventId, generateRunId } from '@aicomp/shared';
+import type { EventStream } from '@encep/shared';
+import { AGENT_ROLE_MAP } from '@encep/shared';
+import { generateEventId, generateRunId } from '@encep/shared';
 import type { EventBus } from './event-bus.js';
 
 /** Color palette for communication lines */

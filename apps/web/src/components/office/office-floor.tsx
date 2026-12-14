@@ -4,7 +4,7 @@ import { useAgentStore } from '@/store/agent-store';
 import { AgentAvatar } from './agent-avatar';
 import { BabyAvatar } from './baby-avatar';
 import { CommunicationLines } from './communication-lines';
-import type { BabyAgent } from '@aicomp/shared';
+import type { BabyAgent } from '@encep/shared';
 
 // Helper: shorthand for var()
 const v = (name: string) => `var(--office-${name})`;

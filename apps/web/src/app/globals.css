@@ -3,17 +3,17 @@
 /* ── Theme variables (light/dark) ──────────────────────────── */
 
 :root {
-  --aicomp-bg: #f0f2f5;
-  --aicomp-surface: #ffffff;
-  --aicomp-border: #d8dce3;
-  --aicomp-text: #1f2328;
-  --aicomp-muted: #656d76;
-  --aicomp-blue: #2563eb;
-  --aicomp-green: #16a34a;
-  --aicomp-orange: #c2610c;
-  --aicomp-purple: #7c3aed;
-  --aicomp-cyan: #0891b2;
-  --aicomp-red: #dc2626;
+  --encep-bg: #f0f2f5;
+  --encep-surface: #ffffff;
+  --encep-border: #d8dce3;
+  --encep-text: #1f2328;
+  --encep-muted: #656d76;
+  --encep-blue: #2563eb;
+  --encep-green: #16a34a;
+  --encep-orange: #c2610c;
+  --encep-purple: #7c3aed;
+  --encep-cyan: #0891b2;
+  --encep-red: #dc2626;
 
   /* Office floor */
   --office-bg: #f0f2f5;
@@ -66,17 +66,17 @@
 }
 
 .dark {
-  --aicomp-bg: #0d1117;
-  --aicomp-surface: #141920;
-  --aicomp-border: #252b33;
-  --aicomp-text: #b8c0cc;
-  --aicomp-muted: #6e7681;
-  --aicomp-blue: #4d94db;
-  --aicomp-green: #37a34a;
-  --aicomp-orange: #cc7a3a;
-  --aicomp-purple: #b196d4;
-  --aicomp-cyan: #4bb8c0;
-  --aicomp-red: #d4493f;
+  --encep-bg: #0d1117;
+  --encep-surface: #141920;
+  --encep-border: #252b33;
+  --encep-text: #b8c0cc;
+  --encep-muted: #6e7681;
+  --encep-blue: #4d94db;
+  --encep-green: #37a34a;
+  --encep-orange: #cc7a3a;
+  --encep-purple: #b196d4;
+  --encep-cyan: #4bb8c0;
+  --encep-red: #d4493f;
 
   /* Office floor */
   --office-bg: #0a0e14;
@@ -129,15 +129,15 @@
 }
 
 @theme {
-  --color-aicomp-bg: var(--aicomp-bg);
-  --color-aicomp-surface: var(--aicomp-surface);
-  --color-aicomp-border: var(--aicomp-border);
-  --color-aicomp-text: var(--aicomp-text);
-  --color-aicomp-muted: var(--aicomp-muted);
-  --color-aicomp-blue: var(--aicomp-blue);
-  --color-aicomp-green: var(--aicomp-green);
-  --color-aicomp-orange: var(--aicomp-orange);
-  --color-aicomp-purple: var(--aicomp-purple);
-  --color-aicomp-cyan: var(--aicomp-cyan);
-  --color-aicomp-red: var(--aicomp-red);
+  --color-encep-bg: var(--encep-bg);
+  --color-encep-surface: var(--encep-surface);
+  --color-encep-border: var(--encep-border);
+  --color-encep-text: var(--encep-text);
+  --color-encep-muted: var(--encep-muted);
+  --color-encep-blue: var(--encep-blue);
+  --color-encep-green: var(--encep-green);
+  --color-encep-orange: var(--encep-orange);
+  --color-encep-purple: var(--encep-purple);
+  --color-encep-cyan: var(--encep-cyan);
+  --color-encep-red: var(--encep-red);
 }

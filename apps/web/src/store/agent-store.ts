@@ -3,8 +3,8 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import { enableMapSet } from 'immer';
-import type { AgentStatus, AgentEvent, BabyAgentType, SessionStatus } from '@aicomp/shared';
-import { AGENT_ROLES, BABY_AGENT_ICONS } from '@aicomp/shared';
+import type { AgentStatus, AgentEvent, BabyAgentType, SessionStatus } from '@encep/shared';
+import { AGENT_ROLES, BABY_AGENT_ICONS } from '@encep/shared';
 import {
   calculateMeetingPoint,
   calculateGroupMeetingPositions,
@@ -108,7 +108,7 @@ export interface BabyAgentState {
 /**
  * Shape of a collaboration event's data payload.
  * These are local types that mirror what the backend will emit;
- * import from @aicomp/shared once that package ships the types.
+ * import from @encep/shared once that package ships the types.
  */
 interface CollaborationEventData {
   phase: 'start' | 'message' | 'end';

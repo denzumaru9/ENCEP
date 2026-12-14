@@ -1,6 +1,6 @@
 import type Redis from 'ioredis';
-import type { AgentEvent } from '@aicomp/shared';
-import { REDIS_CHANNELS, REDIS_STREAMS } from '@aicomp/shared';
+import type { AgentEvent } from '@encep/shared';
+import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 
 export class EventBus {
   constructor(

@@ -1,5 +1,5 @@
-import type { AgentConfig } from '@aicomp/shared';
-import { AGENT_CONFIGS, AGENT_CONFIG_MAP } from '@aicomp/shared';
+import type { AgentConfig } from '@encep/shared';
+import { AGENT_CONFIGS, AGENT_CONFIG_MAP } from '@encep/shared';
 import type { AgentDefinition } from '@anthropic-ai/claude-agent-sdk';
 
 /** The CEA (Chief Executive Agent) is the team lead — it runs as the main session, not as a subagent. */

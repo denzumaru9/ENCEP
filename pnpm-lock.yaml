@@ -23,7 +23,7 @@ importers:
       '@prisma/client':
         specifier: ^6.0.0
         version: 6.19.2(prisma@6.19.2(typescript@5.9.3))(typescript@5.9.3)
-      '@aicomp/shared':
+      '@encep/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       ioredis:
@@ -57,7 +57,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@aicomp/shared':
+      '@encep/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       animejs:

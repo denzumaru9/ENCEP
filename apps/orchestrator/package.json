@@ -1,5 +1,5 @@
 {
-  "name": "@aicomp/orchestrator",
+  "name": "@encep/orchestrator",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -19,7 +19,7 @@
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.2.76",
     "@prisma/client": "^6.0.0",
-    "@aicomp/shared": "workspace:*",
+    "@encep/shared": "workspace:*",
     "ioredis": "^5.4.0",
     "socket.io": "^4.8.0",
     "yaml": "^2.7.0",

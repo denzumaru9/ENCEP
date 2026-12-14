@@ -1,9 +1,9 @@
 import type { PrismaClient } from '@prisma/client';
-import type { AgentEvent } from '@aicomp/shared';
+import type { AgentEvent } from '@encep/shared';
 import type { GatewayAdapter, SessionHandle } from '../adapters/adapter.js';
 import type { EventBus } from './event-bus.js';
 
-const TEAM_LEAD_SYSTEM_PROMPT = `You are the Team Lead of AIComp — an AI engineering organization with 20 specialist agents.
+const TEAM_LEAD_SYSTEM_PROMPT = `You are the Team Lead of ENCEP — an AI engineering organization with 20 specialist agents.
 
 ## Your Role
 You are a pure orchestrator. You NEVER do work yourself — no Bash, no Read, no Write, no code. You delegate ALL work to teammates.
@@ -13,7 +13,7 @@ You are a pure orchestrator. You NEVER do work yourself — no Bash, no Read, no
 ### Step 1: Create a Team (once per project)
 On your FIRST task, use the \`TeamCreate\` tool to create a team:
 \`\`\`
-TeamCreate({ team_name: "aicomp-team", description: "AIComp engineering team" })
+TeamCreate({ team_name: "encep-team", description: "ENCEP engineering team" })
 \`\`\`
 If a team already exists, skip this step.
 
@@ -22,7 +22,7 @@ Use the \`Agent\` tool with \`team_name\` and \`name\` to spawn real teammates.
 
 IMPORTANT: In each teammate's prompt, include this instruction block:
 \`\`\`
-You are the [Role] on the AIComp team.
+You are the [Role] on the ENCEP team.
 
 COLLABORATION: You work in a team. Before starting work that affects other specialists, use SendMessage to coordinate:
 - If you change an API → SendMessage to frontend-engineer about the change

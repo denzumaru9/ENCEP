@@ -2,7 +2,7 @@
 
 import { useRef, useEffect } from 'react';
 import { animate, spring } from 'animejs';
-import type { BabyAgentType } from '@aicomp/shared';
+import type { BabyAgentType } from '@encep/shared';
 
 const R = 16; // baby avatar radius (vs 26 for regular agents)
 

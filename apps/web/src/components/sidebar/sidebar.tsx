@@ -2,8 +2,8 @@
 
 import { useMemo, useRef, useEffect, useState } from 'react';
 import { useAgentStore, type AgentState } from '@/store/agent-store';
-import { AGENT_ROLES, AGENT_ROLE_MAP } from '@aicomp/shared';
-import type { AgentEvent } from '@aicomp/shared';
+import { AGENT_ROLES, AGENT_ROLE_MAP } from '@encep/shared';
+import type { AgentEvent } from '@encep/shared';
 import { SidebarAvatar } from '../office/agent-avatar';
 import { useTheme } from '../theme/theme-provider';
 
@@ -21,7 +21,7 @@ function ChevronIcon({ open }: { open: boolean }) {
 
 function SearchIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="text-aicomp-muted">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="text-encep-muted">
       <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.2" />
       <path d="M9.5 9.5L12 12" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
     </svg>
@@ -80,17 +80,17 @@ function Section({
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <div className="border-b border-aicomp-border">
+    <div className="border-b border-encep-border">
       <button
         onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center justify-between w-full px-3 py-2 text-xs font-semibold text-aicomp-muted uppercase tracking-wider hover:bg-aicomp-bg/50 transition-colors"
+        className="flex items-center justify-between w-full px-3 py-2 text-xs font-semibold text-encep-muted uppercase tracking-wider hover:bg-encep-bg/50 transition-colors"
       >
         <div className="flex items-center gap-1.5">
           <ChevronIcon open={open} />
           <span>{title}</span>
         </div>
         {badge !== undefined && (
-          <span className="text-[10px] font-medium text-aicomp-text bg-aicomp-bg px-1.5 py-0.5 rounded">
+          <span className="text-[10px] font-medium text-encep-text bg-encep-bg px-1.5 py-0.5 rounded">
             {badge}
           </span>
         )}
@@ -121,10 +121,10 @@ function MetricsPanel() {
     <div className="grid grid-cols-3 gap-2 px-3 py-2">
       <MetricCard label="Active" value={stats.active} total={stats.total} color="text-green-500/80" />
       <MetricCard label="Thinking" value={stats.thinking} color="text-blue-400/80" />
-      <MetricCard label="Errors" value={stats.errors} color={stats.errors > 0 ? 'text-red-400/80' : 'text-aicomp-muted'} />
+      <MetricCard label="Errors" value={stats.errors} color={stats.errors > 0 ? 'text-red-400/80' : 'text-encep-muted'} />
       <div className="col-span-3 flex items-center gap-1.5 mt-1">
         <div className={`w-1.5 h-1.5 rounded-full ${connected ? 'bg-green-600/80 animate-pulse' : 'bg-red-600/80'}`} />
-        <span className="text-[10px] text-aicomp-muted">
+        <span className="text-[10px] text-encep-muted">
           {connected ? 'Connected to orchestrator' : 'Disconnected'}
         </span>
       </div>
@@ -136,11 +136,11 @@ function MetricCard({ label, value, total, color }: {
   label: string; value: number; total?: number; color: string;
 }) {
   return (
-    <div className="bg-aicomp-bg/60 rounded px-2 py-1.5">
+    <div className="bg-encep-bg/60 rounded px-2 py-1.5">
       <div className={`text-base font-bold ${color}`}>
-        {value}{total !== undefined && <span className="text-xs text-aicomp-muted font-normal">/{total}</span>}
+        {value}{total !== undefined && <span className="text-xs text-encep-muted font-normal">/{total}</span>}
       </div>
-      <div className="text-[10px] text-aicomp-muted">{label}</div>
+      <div className="text-[10px] text-encep-muted">{label}</div>
     </div>
   );
 }
@@ -180,14 +180,14 @@ function AgentList() {
     <div>
       {/* Search */}
       <div className="px-3 py-1.5">
-        <div className="flex items-center gap-1.5 bg-aicomp-bg rounded px-2 py-1">
+        <div className="flex items-center gap-1.5 bg-encep-bg rounded px-2 py-1">
           <SearchIcon />
           <input
             type="text"
             placeholder="Search agents..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="bg-transparent text-xs text-aicomp-text placeholder:text-aicomp-muted outline-none flex-1"
+            className="bg-transparent text-xs text-encep-text placeholder:text-encep-muted outline-none flex-1"
           />
         </div>
       </div>
@@ -200,8 +200,8 @@ function AgentList() {
             onClick={() => setTab(t.key)}
             className={`text-[10px] px-2 py-0.5 rounded-full transition-colors ${
               tab === t.key
-                ? 'bg-aicomp-blue/20 text-aicomp-blue font-medium'
-                : 'text-aicomp-muted hover:text-aicomp-text'
+                ? 'bg-encep-blue/20 text-encep-blue font-medium'
+                : 'text-encep-muted hover:text-encep-text'
             }`}
           >
             {t.label}
@@ -212,7 +212,7 @@ function AgentList() {
       {/* Agent rows */}
       <div className="max-h-[280px] overflow-y-auto">
         {filtered.length === 0 && (
-          <div className="text-[10px] text-aicomp-muted text-center py-4">No agents match</div>
+          <div className="text-[10px] text-encep-muted text-center py-4">No agents match</div>
         )}
         {filtered.map((agent) => (
           <AgentRow key={agent.configId} agent={agent} />
@@ -226,15 +226,15 @@ function AgentRow({ agent }: { agent: AgentState }) {
   const dotColor = STATUS_DOT_COLORS[agent.status] ?? 'bg-gray-500';
 
   return (
-    <div className="group flex items-center gap-2 px-3 py-1.5 hover:bg-aicomp-bg/40 transition-colors cursor-default">
+    <div className="group flex items-center gap-2 px-3 py-1.5 hover:bg-encep-bg/40 transition-colors cursor-default">
       <SidebarAvatar agentId={agent.configId} size={24} />
       <div className="flex-1 min-w-0">
-        <div className="text-xs text-aicomp-text truncate">{agent.name}</div>
-        <div className="text-[10px] text-aicomp-muted truncate">{agent.role}</div>
+        <div className="text-xs text-encep-text truncate">{agent.name}</div>
+        <div className="text-[10px] text-encep-muted truncate">{agent.role}</div>
       </div>
       <div className="flex items-center gap-1 flex-shrink-0">
         <div className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
-        <span className="text-[10px] text-aicomp-muted">{statusLabel(agent.status)}</span>
+        <span className="text-[10px] text-encep-muted">{statusLabel(agent.status)}</span>
 
       </div>
     </div>
@@ -251,7 +251,7 @@ const STREAM_COLORS: Record<string, string> = {
 };
 
 const STREAM_TEXT_COLORS: Record<string, string> = {
-  lifecycle: 'text-aicomp-muted',
+  lifecycle: 'text-encep-muted',
   tool: 'text-amber-500/80',
   assistant: 'text-purple-400/80',
   error: 'text-red-400/80',
@@ -296,22 +296,22 @@ function EventTimeline() {
   return (
     <div className="max-h-[200px] overflow-y-auto px-3 py-1">
       {recent.length === 0 && (
-        <div className="text-[10px] text-aicomp-muted text-center py-4">
+        <div className="text-[10px] text-encep-muted text-center py-4">
           Waiting for agent activity...
         </div>
       )}
       {recent.map((event) => {
         const meta = AGENT_ROLE_MAP.get(event.agentId);
         const borderColor = STREAM_COLORS[event.stream] ?? 'border-gray-500';
-        const textColor = STREAM_TEXT_COLORS[event.stream] ?? 'text-aicomp-muted';
+        const textColor = STREAM_TEXT_COLORS[event.stream] ?? 'text-encep-muted';
 
         return (
           <div key={event.id} className={`flex items-start gap-2 py-1 border-l-2 pl-2 ${borderColor}`}>
-            <span className="text-[10px] text-aicomp-muted flex-shrink-0 w-[52px]">
+            <span className="text-[10px] text-encep-muted flex-shrink-0 w-[52px]">
               {formatTime(event.timestamp)}
             </span>
             <div className="min-w-0">
-              <span className="text-[10px] text-aicomp-text font-medium">
+              <span className="text-[10px] text-encep-text font-medium">
                 {meta?.name ?? event.agentId}
               </span>
               <span className={`text-[10px] ml-1 ${textColor}`}>
@@ -334,7 +334,7 @@ function ThemeToggle() {
   return (
     <button
       onClick={toggleTheme}
-      className="p-1.5 rounded-md hover:bg-aicomp-bg/60 text-aicomp-muted hover:text-aicomp-text transition-colors"
+      className="p-1.5 rounded-md hover:bg-encep-bg/60 text-encep-muted hover:text-encep-text transition-colors"
       title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
     >
       {theme === 'dark' ? (
@@ -364,10 +364,10 @@ export function Sidebar() {
   }, [agents]);
 
   return (
-    <div className="flex flex-col h-full bg-aicomp-surface border-l border-aicomp-border">
+    <div className="flex flex-col h-full bg-encep-surface border-l border-encep-border">
       {/* Sidebar header with theme toggle */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-aicomp-border">
-        <span className="text-xs font-semibold text-aicomp-muted uppercase tracking-wider">Dashboard</span>
+      <div className="flex items-center justify-between px-3 py-2 border-b border-encep-border">
+        <span className="text-xs font-semibold text-encep-muted uppercase tracking-wider">Dashboard</span>
         <ThemeToggle />
       </div>
 
