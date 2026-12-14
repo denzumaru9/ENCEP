@@ -140,5 +140,7 @@ Create a shared routing fixture contract from existing representative cases, run
 
 - Static review found that the backend hint `/api/` in Orchestrator and Android substring matching treated the letters `api` inside `rapid` as an API request.
 - Both implementations now require token boundaries for the standalone `api` hint while preserving the existing backend/server/endpoint hints.
-- Added the shared `rapid-response-is-not-api` fixture to exercise the false-positive regression on Android and Orchestrator.
+- Added the shared `rapid-adjustment-is-not-api` fixture to exercise the false-positive regression on Android and Orchestrator.
 - This is a narrow SmartMock routing correctness fix within Phase 1. Validation is pending on the resulting commit; no acceptance, merge, or deployment is implied.
+
+- Follow-up test analysis showed the same substring also affected Orchestrator broad-task detection and Android broad-task detection. Both paths now apply the standalone-token check there as well; the shared fixture uses `Rapid adjustment` to isolate that false positive from legitimate `response` metadata scoring.
