@@ -34,7 +34,7 @@ describe('SmartMockEngine', () => {
       stream: string;
       seq: number;
       runId: string;
-      sessionKey: string;
+      sessionKey?: string;
       data: Record<string, unknown>;
     }> = [];
     const sessionId = 'mock-session-lifecycle';
