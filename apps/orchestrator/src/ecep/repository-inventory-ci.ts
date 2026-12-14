@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { GitHubRepositoryTreeSource } from './github-repository-tree-source.js';
 import { buildRepositoryInventory } from './repository-intelligence.js';
 
@@ -27,6 +28,8 @@ if (inventory.identity.commitSha !== commitSha) {
 if (inventory.totals.trackedFiles === 0 || inventory.fingerprint.length !== 64) {
   throw new Error('Repository inventory is empty or has an invalid fingerprint');
 }
+
+await writeFile('ecep-inventory.json', JSON.stringify(inventory, null, 2), { flag: 'wx' });
 
 console.log(JSON.stringify({
   repository: inventory.identity.repository,
