@@ -230,6 +230,39 @@ describe('ECEP policy context and kernel', () => {
     expect(kernel.getState()).toBe('stopped');
   });
 
+  it('runs module cleanup only once when shutdown is called concurrently', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    let markStopping!: () => void;
+    let releaseStop!: () => void;
+    const stopping = new Promise<void>((resolve) => { markStopping = resolve; });
+    const stopGate = new Promise<void>((resolve) => { releaseStop = resolve; });
+    let stopCalls = 0;
+
+    kernel.register({
+      id: 'slow-stop',
+      start: () => undefined,
+      stop: async () => {
+        stopCalls += 1;
+        markStopping();
+        await stopGate;
+      },
+    });
+
+    await kernel.initialize();
+    const firstShutdown = kernel.shutdown();
+    await stopping;
+    expect(kernel.getState()).toBe('stopping');
+
+    const secondShutdown = kernel.shutdown();
+    expect(stopCalls).toBe(1);
+    releaseStop();
+    await Promise.all([firstShutdown, secondShutdown]);
+
+    expect(stopCalls).toBe(1);
+    expect(kernel.getState()).toBe('stopped');
+  });
+
   it('rejects duplicate modules and shuts down started modules in reverse order', async () => {
     const dir = await fixture();
     const kernel = new EcepKernel(dir);
