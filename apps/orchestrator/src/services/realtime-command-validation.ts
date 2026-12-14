@@ -42,3 +42,46 @@ export function validateChatMessage(input: unknown): ValidationResult<ChatMessag
     },
   };
 }
+
+
+export interface SessionCreateCommand {
+  projectName: string;
+  message?: string;
+}
+
+export interface SessionIdCommand {
+  sessionId: string;
+}
+
+/** Validate untrusted session:create payloads without changing transport behavior. */
+export function validateSessionCreate(input: unknown): ValidationResult<SessionCreateCommand> {
+  if (!input || typeof input !== 'object') {
+    return { ok: false, error: 'Project name must contain 1–120 characters' };
+  }
+  const data = input as Record<string, unknown>;
+  if (typeof data.projectName !== 'string' || !data.projectName.trim() ||
+      data.projectName.length > 120 ||
+      (data.message !== undefined &&
+        (typeof data.message !== 'string' || data.message.length > 10000))) {
+    return { ok: false, error: 'Project name must contain 1–120 characters' };
+  }
+  return {
+    ok: true,
+    value: {
+      projectName: data.projectName,
+      ...(data.message === undefined ? {} : { message: data.message }),
+    },
+  };
+}
+
+/** Validate untrusted session:switch and session:stop payloads. */
+export function validateSessionId(input: unknown): ValidationResult<SessionIdCommand> {
+  if (!input || typeof input !== 'object') {
+    return { ok: false, error: 'A valid session ID is required' };
+  }
+  const sessionId = (input as Record<string, unknown>).sessionId;
+  if (typeof sessionId !== 'string' || !sessionId.trim()) {
+    return { ok: false, error: 'A valid session ID is required' };
+  }
+  return { ok: true, value: { sessionId } };
+}
