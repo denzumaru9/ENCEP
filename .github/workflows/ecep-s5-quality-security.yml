@@ -219,13 +219,13 @@ jobs:
       contents: read
     steps:
       - name: Pull pinned Node runtime image
-        run: docker pull node:22.23.5-alpine3.22
+        run: docker pull node:22.23.5-alpine3.24
 
       - name: Verify network, filesystem, privilege, and resource boundaries
         shell: bash
         run: |
           set -euo pipefail
-          image="node:22.23.5-alpine3.22"
+          image="node:22.23.5-alpine3.24"
           image_digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")"
           echo "Sandbox image: $image_digest"
           name="ecep-s5-sandbox-${{ github.run_id }}-${{ github.run_attempt }}"
