@@ -75,7 +75,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ecep-s5-pnpm-lockfile-${{ github.sha }}
-          path: pnpm-lock.yaml
+          path: |
+            package.json
+            apps/orchestrator/package.json
+            apps/web/package.json
+            packages/shared/package.json
+            pnpm-lock.yaml
           if-no-files-found: error
           retention-days: 14
 
@@ -134,11 +139,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pnpm-lock.yaml
+          git add package.json apps/orchestrator/package.json apps/web/package.json packages/shared/package.json pnpm-lock.yaml
           if git diff --cached --quiet; then
-            echo "Generated pnpm lockfile is already current."
+            echo "Generated pnpm manifests and lockfile are already current."
           else
-            git commit -m "chore(deps): refresh pnpm lockfile with pnpm"
+            git commit -m "chore(deps): refresh workspace manifests and lockfile with pnpm"
             git push origin "HEAD:${HEAD_REF}"
           fi
 
