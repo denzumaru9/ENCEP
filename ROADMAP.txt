@@ -53,7 +53,7 @@ STATUS ROADMAP — STATUS OPERASIONAL TERKINI (PEMERIKSAAN 2026-12-14)
 RINGKASAN REPOSITORY DAN PENERIMAAN
 -----------------------------------
 Branch utama: main.
-Exact HEAD sebelum pembaruan status ini: 161d843463aea62a6452edc18d3d6135118721f1.
+Baseline main sebelum pembaruan status ECEP-S4 ini: 3ea650cc80461a4ffdd5c311394363c5652b95be.
 
 PR lanjutan yang telah ditinjau, lolos CI pada exact head masing-masing,
 dan di-merge ke main pada 2026-12-14:
@@ -67,6 +67,9 @@ dan di-merge ke main pada 2026-12-14:
   Merge commit: 03b4d95c5f801ece4ef763e2dbc1957250ad37a7.
 - PR #7 — pengujian kontrak event lifecycle SmartMock.
   Merge commit: 161d843463aea62a6452edc18d3d6135118721f1.
+- PR #19 — ECEP-S3 Planning and Change Traceability.
+  Diterima pemilik proyek dan squash-merged pada 2026-12-14.
+  Merge commit: 3ea650cc80461a4ffdd5c311394363c5652b95be.
 
 Perubahan tersebut memperkuat pengujian dan dokumentasi Fase 1; tidak
 mengubah tujuan, urutan, dependency, atau acceptance gate Fase 1. Fase 1
