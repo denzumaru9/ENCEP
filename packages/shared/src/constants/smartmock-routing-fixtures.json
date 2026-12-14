@@ -1,0 +1,359 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Cross-platform SmartMock v1 routing parity baseline",
+  "defaultLimit": 4,
+  "expectedInvariants": [
+    "selection is deterministic",
+    "selected specialist IDs are unique",
+    "CEA is never selected as a specialist",
+    "selection contains qa-tester when the effective limit permits it",
+    "selection length never exceeds the effective limit"
+  ],
+  "cases": [
+    {
+      "id": "indonesian-security-server-audit",
+      "prompt": "Lakukan audit keamanan server",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "security-engineer",
+        "code-review-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Existing Orchestrator and Android representativeRoutingVectors tests"
+    },
+    {
+      "id": "android-mobile-app-fix",
+      "prompt": "Perbaiki aplikasi Android mobile",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "app-developer",
+        "ux-designer",
+        "technical-architect",
+        "qa-tester"
+      ],
+      "source": "Existing Orchestrator and Android representativeRoutingVectors tests"
+    },
+    {
+      "id": "hyphenated-ecommerce-platform",
+      "prompt": "Buat platform e-commerce",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "technical-architect",
+        "frontend-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Orchestrator e.commerce hint regex; regression vector for Android literal matching"
+    },
+    {
+      "id": "ci-cd-pipeline",
+      "prompt": "Atur CI/CD pipeline",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "infra-engineer",
+        "devops-engineer",
+        "sre-engineer",
+        "qa-tester"
+      ],
+      "source": "Orchestrator ci.cd hint regex; regression vector for Android literal matching"
+    },
+    {
+      "id": "explicit-dba-target",
+      "prompt": "Tugas umum",
+      "targetAgent": "dba-engineer",
+      "limit": 4,
+      "expected": [
+        "dba-engineer",
+        "qa-tester"
+      ],
+      "source": "Existing direct-target behavior tests in Orchestrator and Android"
+    },
+    {
+      "id": "unknown-target-falls-back-to-prompt-routing",
+      "prompt": "Lakukan audit keamanan server",
+      "targetAgent": "unknown-specialist",
+      "limit": 4,
+      "expected": [
+        "security-engineer",
+        "code-review-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Existing unknown-target fallback behavior tests in Android and Orchestrator"
+    },
+    {
+      "id": "ci-cd-spaced",
+      "prompt": "Atur CI CD pipeline",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "infra-engineer",
+        "devops-engineer",
+        "sre-engineer",
+        "qa-tester"
+      ],
+      "source": "Orchestrator ci.cd regex accepts whitespace separator; Android literal parity regression"
+    },
+    {
+      "id": "ecommerce-spaced",
+      "prompt": "Buat e commerce",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "technical-architect",
+        "frontend-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Orchestrator e.commerce regex accepts whitespace separator; Android literal parity regression"
+    },
+    {
+      "id": "rapid-adjustment-is-not-api",
+      "prompt": "Rapid adjustment",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "qa-tester"
+      ],
+      "source": "Regression: the substring api inside rapid must not activate API hint or broad-task routing"
+    },
+    {
+      "id": "security-api-server-mixed-domain",
+      "prompt": "Audit keamanan API server",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "security-engineer",
+        "code-review-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform mixed security/backend hint priority regression"
+    },
+    {
+      "id": "performance-database-mixed-domain",
+      "prompt": "Optimalkan performa database",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "load-tester",
+        "sre-engineer",
+        "dba-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform mixed performance/database hint priority regression"
+    },
+    {
+      "id": "cloud-deployment",
+      "prompt": "Atur deployment cloud",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "infra-engineer",
+        "devops-engineer",
+        "sre-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform cloud/deployment hint parity"
+    },
+    {
+      "id": "automated-testing",
+      "prompt": "Jalankan automated testing",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "automation-qa-tester",
+        "qa-tester",
+        "load-tester"
+      ],
+      "source": "Observed deterministic Orchestrator output; Android fixture test verifies parity"
+    },
+    {
+      "id": "backend-api-endpoint",
+      "prompt": "Rancang backend API endpoint",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "backend-engineer",
+        "infra-engineer",
+        "technical-architect",
+        "qa-tester"
+      ],
+      "source": "Observed deterministic Orchestrator output; Android fixture test verifies parity"
+    },
+    {
+      "id": "empty-prompt-default",
+      "prompt": "",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "qa-tester"
+      ],
+      "source": "Cross-platform empty-input deterministic fallback"
+    },
+    {
+      "id": "direct-target-single-slot",
+      "prompt": "Tugas umum",
+      "targetAgent": "dba-engineer",
+      "limit": 1,
+      "expected": [
+        "dba-engineer"
+      ],
+      "source": "Cross-platform direct-target behavior at a one-result limit"
+    },
+    {
+      "id": "load-test-throughput",
+      "prompt": "Jalankan load test throughput",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "load-tester",
+        "sre-engineer",
+        "automation-qa-tester",
+        "qa-tester"
+      ],
+      "source": "Cross-platform load/performance and testing mixed-domain scoring"
+    },
+    {
+      "id": "design-ui-dashboard",
+      "prompt": "Design UI dashboard",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "frontend-engineer",
+        "ux-designer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform frontend/UI design hint parity"
+    },
+    {
+      "id": "database-schema-design",
+      "prompt": "Implement database schema",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "dba-engineer",
+        "backend-engineer",
+        "devops-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform database/schema routing hint parity"
+    },
+    {
+      "id": "cloud-service-deployment",
+      "prompt": "Deploy cloud service",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "infra-engineer",
+        "devops-engineer",
+        "sre-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform cloud/deployment hint ordering"
+    },
+    {
+      "id": "website-creation",
+      "prompt": "Create website",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "technical-architect",
+        "frontend-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform website specialist hint ordering"
+    },
+    {
+      "id": "api-endpoint-design",
+      "prompt": "Rancang API endpoint",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "backend-engineer",
+        "infra-engineer",
+        "technical-architect",
+        "qa-tester"
+      ],
+      "source": "Cross-platform standalone API token and endpoint scoring"
+    },
+    {
+      "id": "backend-api-build",
+      "prompt": "Build backend API",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "backend-engineer",
+        "infra-engineer",
+        "technical-architect",
+        "qa-tester"
+      ],
+      "source": "Cross-platform build stop-word and standalone API token regression"
+    },
+    {
+      "id": "ci-cd-underscore",
+      "prompt": "Atur CI_CD pipeline",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "infra-engineer",
+        "devops-engineer",
+        "sre-engineer",
+        "qa-tester"
+      ],
+      "source": "Regression: Orchestrator ci.cd regex accepts underscore separators; Android literal hint must match."
+    },
+    {
+      "id": "ecommerce-underscore",
+      "prompt": "Buat e_commerce platform",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "technical-architect",
+        "frontend-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Regression: Orchestrator e.commerce regex accepts underscore separators; Android literal hint must match."
+    },
+    {
+      "id": "end-to-end-hyphenated",
+      "prompt": "Jalankan end-to-end testing",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "automation-qa-tester",
+        "qa-tester",
+        "load-tester"
+      ],
+      "source": "Regression: Orchestrator end.to.end regex accepts hyphen separators; Android literal hint must match."
+    },
+    {
+      "id": "end-to-end-spaced",
+      "prompt": "Jalankan end to end testing",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "automation-qa-tester",
+        "qa-tester",
+        "load-tester"
+      ],
+      "source": "Regression: Orchestrator end.to.end regex accepts whitespace separators; Android literal hint must match."
+    }
+  ],
+  "notYetSpecified": [
+    "ambiguous prompts",
+    "misspellings and typos",
+    "mixed-domain priority beyond the explicit regression vectors",
+    "very long or repetitive prompts",
+    "cross-language tokenization and locale edge cases",
+    "a canonical cross-platform event schema; Android currently renders text"
+  ]
+}

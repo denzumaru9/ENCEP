@@ -10,6 +10,9 @@ public class SmartIntelligenceCoreTest {
         assertTrue(result.contains("TINGGI"));
         assertTrue(result.contains("validasi input"));
         assertTrue(result.contains("RULE-BASED LOCAL"));
+        assertTrue(result.contains("security-engineer"));
+        assertTrue(result.contains("qa-tester"));
+        assertTrue(result.contains("Spesialis hanya rekomendasi"));
     }
 
     @Test public void explicitPlanningCommandReturnsStructuredSteps() {
@@ -25,5 +28,15 @@ public class SmartIntelligenceCoreTest {
         assertTrue(result.contains("SIMULASI MOCK"));
         assertTrue(result.contains("simulasi saja"));
         assertTrue(result.contains("tidak ada panggilan AI"));
+    }
+
+    @Test public void buildSubstringDoesNotTriggerUiDomainClassification() {
+        String result = SmartIntelligenceCore.respond("Build backend API", 0);
+        assertFalse(result.contains("UI / UX"));
+    }
+
+    @Test public void standaloneUiTokenStillTriggersUiDomainClassification() {
+        String result = SmartIntelligenceCore.respond("UI untuk dashboard", 0);
+        assertTrue(result.contains("UI / UX"));
     }
 }

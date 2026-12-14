@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Android adaptation of the repository SmartMockEngine v1.
@@ -18,7 +19,7 @@ public final class SmartMockEngine {
     private static final Set<String> STOP_WORDS = new HashSet<>(Arrays.asList(
             "yang", "dan", "atau", "untuk", "dengan", "dari", "pada", "dalam",
             "buat", "tolong", "saya", "kami", "kita", "the", "and", "for",
-            "with", "from", "this", "that", "your", "you", "please", "complete", "lengkap"
+            "with", "from", "this", "that", "your", "you", "please", "complete", "lengkap", "build"
     ));
 
     private static final class Specialist {
@@ -52,12 +53,12 @@ public final class SmartMockEngine {
             new Specialist("ux-designer", "UX Designer", "ux ui design interface usability user experience accessibility"),
             new Specialist("qa-tester", "QA Tester", "qa quality test testing regression validation"),
             new Specialist("automation-qa-tester", "Automation QA Tester", "automation e2e end to end testing test runner"),
-            new Specialist("load-tester", "Load Tester", "load stress performance throughput benchmark"),
+            new Specialist("load-tester", "Load Tester", "load stress performance throughput benchmark load testing stress testing performance analysis capacity planning bottleneck identification load tests stress tests soak tests performance baselines"),
             new Specialist("sre-engineer", "SRE Engineer", "reliability performance operations monitoring incident"),
             new Specialist("infra-engineer", "Infra Engineer", "infrastructure cloud server networking"),
             new Specialist("dba-engineer", "DBA Engineer", "database sql postgres prisma query schema indexing"),
             new Specialist("platform-engineer", "Platform Engineer", "platform infrastructure developer platform"),
-            new Specialist("devops-engineer", "DevOps Engineer", "devops ci cd deployment pipeline automation"),
+            new Specialist("devops-engineer", "DevOps Engineer", "devops ci cd deployment pipeline automation implement"),
             new Specialist("noc-engineer", "NOC Engineer", "network monitoring observability operations"),
             new Specialist("operations-engineer", "Operations Engineer", "operations process automation batch runbook"),
             new Specialist("projects-manager", "Projects Manager", "project management planning milestone dependency risk"),
@@ -94,15 +95,16 @@ public final class SmartMockEngine {
         addHint(text, hintedIds, new String[]{"frontend", "antarmuka", "tampilan", "desain", "design"},
                 "frontend-engineer", "ux-designer");
         if (containsUiToken(text)) hintedIds.addAll(Arrays.asList("frontend-engineer", "ux-designer"));
-        addHint(text, hintedIds, new String[]{"backend", "api", "server", "endpoint"},
+        addHint(text, hintedIds, new String[]{"backend", "server", "endpoint"},
                 "backend-engineer", "infra-engineer");
+        if (containsToken(text, "api")) hintedIds.addAll(Arrays.asList("backend-engineer", "infra-engineer"));
         addHint(text, hintedIds, new String[]{"android", "mobile", "ios", "aplikasi mobile"},
                 "app-developer", "ux-designer");
-        addHint(text, hintedIds, new String[]{"otomatis", "automation", "e2e", "end.to.end", "pengujian", "testing", "test"},
+        addHint(text, hintedIds, new String[]{"otomatis", "automation", "e2e", "end.to.end", "end-to-end", "end to end", "end_to_end", "pengujian", "testing", "test"},
                 "automation-qa-tester", "qa-tester");
-        addHint(text, hintedIds, new String[]{"website", "web app", "toko online", "e.commerce", "aplikasi", "platform"},
+        addHint(text, hintedIds, new String[]{"website", "web app", "toko online", "e.commerce", "e-commerce", "e commerce", "e_commerce", "aplikasi", "platform"},
                 "technical-architect", "frontend-engineer", "backend-engineer");
-        addHint(text, hintedIds, new String[]{"cloud", "infrastruktur", "infrastructure", "deploy", "deployment", "ci.cd"},
+        addHint(text, hintedIds, new String[]{"cloud", "infrastruktur", "infrastructure", "deploy", "deployment", "ci.cd", "ci/cd", "ci-cd", "ci cd", "ci_cd"},
                 "infra-engineer", "devops-engineer", "sre-engineer");
 
         List<ScoredSpecialist> scored = new ArrayList<>();
@@ -135,7 +137,7 @@ public final class SmartMockEngine {
         boolean broadTask = containsAny(text, "website", "web app", "aplikasi", "application",
                 "platform", "sistem", "system", "project", "proyek", "build", "buat",
                 "develop", "kembangkan", "audit", "test", "pengujian", "server",
-                "database", "api", "code", "kode");
+                "database", "code", "kode") || containsToken(text, "api");
         if (broadTask && chosen.size() < 2) {
             if (!chosen.contains("technical-architect")) chosen.add("technical-architect");
             if (chosen.size() < 2 && !chosen.contains("backend-engineer")) chosen.add("backend-engineer");
@@ -167,6 +169,11 @@ public final class SmartMockEngine {
         out.append("Batasan: tidak ada panggilan AI, akses jaringan, eksekusi tool, pembuatan file, atau pengujian nyata. ");
         out.append("Hasil ini bukan deliverable implementasi.");
         return out.toString();
+    }
+
+    private static boolean containsToken(String text, String token) {
+        String expression = "(?<![a-z0-9])" + Pattern.quote(token) + "(?![a-z0-9])";
+        return Pattern.compile(expression).matcher(text).find();
     }
 
     private static boolean containsUiToken(String text) {

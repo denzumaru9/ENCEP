@@ -5,9 +5,60 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import static org.junit.Assert.*;
 
 public class SmartMockEngineTest {
+    @Test public void matchesRepositoryWideSharedRoutingFixtures() throws Exception {
+        InputStream stream = getClass().getClassLoader().getResourceAsStream("smartmock-routing-fixtures.json");
+        assertNotNull("shared SmartMock routing fixture resource must be present", stream);
+        String json;
+        try (InputStream input = stream) {
+            json = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+
+        Pattern casePattern = Pattern.compile(
+                "\\{\\s*\"id\"\\s*:\\s*\"([^\"]+)\".*?\"prompt\"\\s*:\\s*\"([^\"]*)\".*?\"targetAgent\"\\s*:\\s*(null|\"([^\"]*)\").*?\"limit\"\\s*:\\s*(\\d+).*?\"expected\"\\s*:\\s*\\[(.*?)\\]",
+                Pattern.DOTALL);
+        Matcher cases = casePattern.matcher(json);
+        Matcher fixtureIds = Pattern.compile("\\\"id\\\"\\s*:").matcher(json);
+        int declaredFixtureCount = 0;
+        while (fixtureIds.find()) declaredFixtureCount++;
+
+        SmartMockEngine engine = new SmartMockEngine();
+        int count = 0;
+
+        while (cases.find()) {
+            String id = cases.group(1);
+            String prompt = cases.group(2);
+            String target = "null".equals(cases.group(3)) ? null : cases.group(4);
+            int limit = Integer.parseInt(cases.group(5));
+            Matcher ids = Pattern.compile("\"([^\"]+)\"").matcher(cases.group(6));
+            java.util.ArrayList<String> expected = new java.util.ArrayList<>();
+            while (ids.find()) expected.add(ids.group(1));
+
+            List<String> selected = engine.selectSpecialists(prompt, target, limit);
+            System.out.println("SMARTMOCK_FIXTURE " + id + " expected=" + expected + " actual=" + selected);
+            assertEquals("shared fixture " + id + " expected " + expected + " but was " + selected, expected, selected);
+            assertEquals("shared fixture must be deterministic: " + id, selected,
+                    engine.selectSpecialists(prompt, target, limit));
+            assertEquals("shared fixture must not duplicate specialists: " + id,
+                    new HashSet<>(selected).size(), selected.size());
+            assertFalse("shared fixture must never select CEA: " + id, selected.contains("cea"));
+            assertTrue("shared fixture must respect limit: " + id, selected.size() <= limit);
+            if (limit > 1) assertTrue("shared fixture must include QA when limit permits: " + id,
+                    selected.contains("qa-tester"));
+            count++;
+        }
+
+        assertTrue("at least one shared routing fixture must be exercised", declaredFixtureCount > 0);
+        assertEquals("every declared shared routing fixture must be parsed and exercised",
+                declaredFixtureCount, count);
+    }
+
     @Test public void routesSecurityRequestToSecurityAndQa() {
         List<String> selected = new SmartMockEngine().selectSpecialists("Lakukan audit keamanan server");
         assertTrue(selected.contains("security-engineer"));
@@ -111,6 +162,11 @@ public class SmartMockEngineTest {
             assertTrue(first.contains("qa-tester"));
             assertTrue(first.size() <= 4);
         }
+    }
+
+
+    @Test public void rapidSubstringDoesNotTriggerApiRouting() {
+        assertEquals(Arrays.asList("qa-tester"), new SmartMockEngine().selectSpecialists("Rapid adjustment"));
     }
 
 }

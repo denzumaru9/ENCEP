@@ -10,3 +10,4 @@ dist/
 # Editor swap/temporary files
 *.swp
 *.swo
+.open-next/
