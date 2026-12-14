@@ -51,20 +51,29 @@ export class EcepKernel {
       // Fail closed: no module starts until all mandatory policy documents validate.
       this.context = await loadPolicyContext(this.repositoryRoot);
       for (const module of this.modules.values()) {
-        await module.start(this.context, this.dependencies);
+        // Track the module before start so partial startup can be rolled back.
         this.started.push(module);
+        await module.start(this.context, this.dependencies);
       }
       this.state = 'ready';
       return this.context;
     } catch (error) {
       this.state = 'failed';
+      let cleanupError: unknown;
       try {
         await this.stopStartedModules();
-      } catch {
-        // Preserve the initialization error; cleanup failures must not hide it.
+      } catch (rollbackError) {
+        cleanupError = rollbackError;
       }
       this.context = undefined;
       this.dependencies.clear();
+      if (cleanupError) {
+        throw new AggregateError(
+          [error, cleanupError],
+          'ECEP kernel initialization failed and rollback encountered errors',
+          { cause: error },
+        );
+      }
       throw error;
     }
   }
