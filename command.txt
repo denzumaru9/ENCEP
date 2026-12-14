@@ -622,3 +622,93 @@ bertentangan dalam dokumen ini.
      penerimaan setiap fase.
    - Jika dokumen lain atau redaksi lama bertentangan, ketetapan terbaru
      ini yang berlaku dan dokumen terkait harus diselaraskan.
+
+ADDENDUM WAJIB — PENYELESAIAN APLIKASI TANPA AUDIT BERULANG
+==========================================================
+
+Addendum ini menyelaraskan cara kerja command S/P/F/G dengan Aturan.txt.
+Jika ketentuan operasional dalam command.txt bertentangan dengan addendum ini,
+addendum ini berlaku untuk metode dan urutan pelaksanaan. ROADMAP.txt tetap
+menjadi sumber kebenaran tunggal untuk arah produk, fase, scope, dependency,
+milestone, dan acceptance gate. Addendum ini tidak mengubah roadmap atau
+status penerimaan fase.
+
+TARGET OPERASIONAL UTAMA
+------------------------
+- Target konkret pekerjaan P/p saat ini adalah membuat ENCEP dapat dibangun
+  dan dijalankan pada target aplikasi/runtime yang memang ditetapkan roadmap.
+- Pilih satu blocker langsung yang menghalangi target tersebut. Kerjakan
+  perbaikan sampai tuntas sebelum berpindah ke pekerjaan lain.
+- Jangan memulai audit tambahan, riset luas, redesign, refactor umum,
+  hardening tambahan, atau dokumentasi yang tidak diperlukan untuk
+  menghilangkan blocker build/run.
+- Pemeriksaan hanya dilakukan jika hasilnya diperlukan untuk menemukan
+  penyebab kegagalan, memvalidasi perbaikan, atau memenuhi acceptance gate
+  yang secara langsung memblokir target saat ini.
+
+URUTAN KERJA P/p YANG DIUTAMAKAN
+-------------------------------
+1. Baca command.txt, ROADMAP.txt, dan subroadmap.txt pada branch aktif.
+   Periksa Aturan.txt sebagai batas metode kerja.
+2. Tetapkan target build/run yang spesifik berdasarkan fase aktif dan
+   platform aplikasi yang benar-benar dituju; jangan mencampur target APK,
+   dashboard web, backend, dan runtime menjadi satu klaim.
+3. Periksa bukti terbaru yang sudah tersedia. Gunakan kembali hasil yang
+   masih valid pada commit dan konfigurasi yang sama.
+4. Identifikasi satu kegagalan atau blocker nyata yang paling langsung
+   menghalangi target.
+5. Perbaiki akar penyebabnya secara langsung dengan perubahan sekecil dan
+   sejelas mungkin, tetap dalam scope dan otorisasi yang berlaku.
+6. Jalankan hanya pemeriksaan terarah yang diperlukan untuk membuktikan
+   perbaikan, lalu satu rangkaian build/run relevan pada commit terbaru.
+7. Jika gagal, gunakan keluaran kegagalan untuk memperbaiki penyebabnya.
+   Jangan mengulang seluruh audit atau rangkaian pemeriksaan yang sama
+   tanpa perubahan kode, konfigurasi, lingkungan, atau bukti baru.
+8. Setelah target build/run terbukti tercapai, nyatakan target tersebut
+   selesai berdasarkan bukti. Lanjutkan ke tahap berikutnya yang memang
+   ditentukan roadmap dan memiliki dependency siap; jangan menciptakan
+   pekerjaan tambahan hanya agar proses terus berjalan.
+
+BATAS KELANJUTAN OTOMATIS
+------------------------
+- Kelanjutan otomatis P/p hanya berlaku untuk langkah yang langsung
+  diperlukan bagi target build/run saat ini dan pekerjaan jalur kritis
+  fase aktif yang sudah diotorisasi.
+- Kalimat lama yang meminta audit independen, riset, hardening, refactor,
+  atau pekerjaan paralel saat CI berjalan tidak boleh ditafsirkan sebagai
+  kewajiban melakukan pekerjaan tersebut bila tidak menghalangi target.
+- Jangan melanjutkan pekerjaan tanpa batas setelah target konkret tercapai.
+  Laporkan hasil dan blocker/keputusan berikutnya secara ringkas.
+- Hentikan hanya bagian yang benar-benar membutuhkan akses, credential,
+  keputusan pemilik, atau persetujuan tindakan berisiko. Jangan mengarang
+  keberhasilan atau menganggap persetujuan untuk satu tindakan mencakup
+  tindakan lain.
+
+DEFINISI BUKTI BUILD DAN RUN
+----------------------------
+- Build sukses berarti perintah build yang relevan selesai dengan status
+  sukses pada commit yang disebutkan.
+- APK berhasil dibangun tidak membuktikan dashboard/backend berjalan.
+  Preview Worker berhasil dibangun/deploy tidak membuktikan seluruh alur
+  produksi, database, autentikasi, atau runtime eksternal berfungsi.
+- Klaim "ENCEP berjalan" harus menyebut komponen, lingkungan, URL/perangkat
+  yang diuji, commit, dan hasil pemeriksaan runtime yang benar-benar
+  dilakukan. Jika baru build, sebut "build berhasil; runtime belum
+  diverifikasi".
+- CI yang sudah hijau pada SHA lama boleh digunakan sebagai bukti historis,
+  bukan sebagai bukti untuk HEAD terbaru jika commit telah berubah.
+- Status implementasi, pengujian, validasi, dan penerimaan pemilik tetap
+  dibedakan. Addendum ini tidak mengubah acceptance gate ROADMAP.txt.
+
+COMMAND S/s, F/f, DAN G/g
+-------------------------
+- S/s tetap read-only, tetapi cukup tampilkan status dan bukti terbaru yang
+  relevan dengan target build/run dan fase aktif. Jangan memicu audit baru.
+- F/f tetap menampilkan 31 fase resmi persis sesuai ROADMAP.txt; jangan
+  melakukan audit tambahan jika status roadmap dan bukti yang tersedia
+  masih valid.
+- G/g tetap melaporkan fase aktif, tetapi prioritaskan blocker yang
+  menghalangi target build/run, bukti yang tersedia, dan langkah konkret
+  berikutnya. Jangan memperluas laporan menjadi audit baru.
+- Semua batas keamanan, persetujuan eksplisit, least privilege, dan larangan
+  klaim tanpa bukti tetap berlaku.
