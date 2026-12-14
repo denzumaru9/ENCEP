@@ -1,17 +1,22 @@
 import http from 'http';
 import { timingSafeEqual } from 'node:crypto';
-import { AgentStatus } from '@prisma/client';
-import type { PrismaClient } from '@prisma/client';
 import type { EventStream } from '@encep/shared';
 import { AGENT_ROLE_MAP } from '@encep/shared';
 import { generateEventId, generateRunId } from '@encep/shared';
 import type { EventBus } from './event-bus.js';
+import type { AgentLifecycleStatus, AgentRepository } from '../ports/agents.js';
+
+const AgentStatus = {
+  IDLE: 'IDLE',
+  THINKING: 'THINKING',
+  TOOL_CALLING: 'TOOL_CALLING',
+} as const;
 
 /** Color palette for communication lines */
 const LINE_COLORS = ['#14b8a6', '#f59e0b', '#f43f5e', '#8b5cf6', '#84cc16', '#06b6d4', '#ec4899', '#22c55e'];
 
 export class HookReceiver {
-  private db: PrismaClient | null = null;
+  private agentRepository: AgentRepository | null = null;
 
   /** Track active collaborations for line lifecycle: agentName → collabId */
   private activeCollabs = new Map<string, string>();
@@ -29,8 +34,8 @@ export class HookReceiver {
 
   constructor(private eventBus: EventBus, private hookSecret: string) {}
 
-  setDb(db: PrismaClient): void {
-    this.db = db;
+  setAgentRepository(repository: AgentRepository): void {
+    this.agentRepository = repository;
   }
 
   handler(): (req: http.IncomingMessage, res: http.ServerResponse) => void {
@@ -336,23 +341,18 @@ export class HookReceiver {
   }
 
   /** Update agent status in DB and broadcast via WebSocket */
-  private async updateAgentStatus(agentId: string, status: AgentStatus): Promise<void> {
+  private async updateAgentStatus(agentId: string, status: AgentLifecycleStatus): Promise<void> {
     console.log(`[Hook] 📡 ${agentId} → ${status}`);
-    if (this.db) {
+    if (this.agentRepository) {
       const roleMeta = AGENT_ROLE_MAP.get(agentId);
       if (roleMeta) {
         try {
-          await this.db.agent.upsert({
-            where: { configId: agentId },
-            update: { status },
-            create: {
-              configId: agentId,
-              name: roleMeta.name,
-              role: roleMeta.role,
-              icon: roleMeta.icon,
-              status,
-            },
-          });
+          await this.agentRepository.upsertStatus({
+            configId: agentId,
+            name: roleMeta.name,
+            role: roleMeta.role,
+            icon: roleMeta.icon,
+          }, status);
         } catch (err) {
           console.error(`[Hook] DB error for ${agentId}:`, err);
         }
