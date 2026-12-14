@@ -1,3 +1,10 @@
+export interface AgentMetadata {
+  configId: string;
+  name: string;
+  role: string;
+  icon: string;
+}
+
 export interface AgentStatusSnapshot {
   configId: string;
   status: string;
@@ -7,4 +14,6 @@ export interface AgentStatusSnapshot {
 export interface AgentRepository {
   setIdle(configId: string): Promise<void>;
   listStatusSnapshots(): Promise<AgentStatusSnapshot[]>;
+  resetAllOffline(): Promise<void>;
+  upsertMetadata(agent: AgentMetadata): Promise<void>;
 }
