@@ -56,7 +56,9 @@ export class PrismaLifecycleStore implements LifecycleStore {
         id: event.id, workItemId, revision: event.revision, eventType: event.eventType,
         fromStatus: event.fromStatus, toStatus: event.toStatus, commitSha: event.commitSha,
         actorId: event.actorId, actorKind: event.actorKind, reason: event.reason,
-        evidenceIds: event.evidenceIds, approval: event.approval ?? undefined,
+        evidenceIds: event.evidenceIds, approval: event.approval ? { id: event.approval.id, workItemId: event.approval.workItemId,
+          revision: event.approval.revision, commitSha: event.approval.commitSha, action: event.approval.action,
+          approvedBy: event.approval.approvedBy, approvedAt: event.approval.approvedAt } : undefined,
         createdAt: new Date(event.createdAt),
       } });
     });
