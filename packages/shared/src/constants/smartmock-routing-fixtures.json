@@ -271,7 +271,7 @@
     },
     {
       "id": "api-endpoint-design",
-      "prompt": "Design API endpoint",
+      "prompt": "Rancang API endpoint",
       "targetAgent": null,
       "limit": 4,
       "expected": [
