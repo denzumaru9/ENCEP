@@ -60,7 +60,8 @@ export class GitHubRepositoryTreeSource implements RepositoryTreeSource {
   }
 
   async getIdentity(): Promise<RepositoryIdentity> {
-    const commit = await this.getJson<GitHubCommitResponse>(`/commits/${encodeURIComponent(this.branch)}`);
+    const branchRef = this.branch.split('/').map(encodeURIComponent).join('/');
+    const commit = await this.getJson<GitHubCommitResponse>(`/commits/${branchRef}`);
     if (typeof commit.sha !== 'string' || !/^[a-f0-9]{40}$/i.test(commit.sha)) {
       throw new Error('GitHub did not return a valid branch commit SHA');
     }
