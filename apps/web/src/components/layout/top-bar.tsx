@@ -1,6 +1,7 @@
 'use client';
 
 import { useAgentStore } from '@/store/agent-store';
+import { OwnerAuthControls } from './owner-auth-controls';
 
 export function TopBar() {
   const agents = useAgentStore((s) => s.agents);
@@ -22,6 +23,7 @@ export function TopBar() {
 
       {/* Status indicators */}
       <div className="flex items-center gap-5 text-xs">
+        <OwnerAuthControls />
         {/* Connection status */}
         <div className="flex items-center gap-1.5">
           <div className={`w-2 h-2 rounded-full ${connected ? 'bg-encep-green animate-pulse' : 'bg-encep-red'}`} />
