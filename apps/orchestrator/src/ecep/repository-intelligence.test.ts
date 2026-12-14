@@ -59,6 +59,13 @@ describe('ECEP repository intelligence baseline', () => {
       ...base,
       readFile: async (path, sha) => {
         readPaths.push(path);
+        if (path === 'apps/orchestrator/package.json') {
+          return JSON.stringify({
+            name: '@encep/orchestrator',
+            scripts: { test: 'echo PRIVATE_SCRIPT_VALUE' },
+            customToken: 'PRIVATE_TOKEN_VALUE',
+          });
+        }
         return base.readFile(path, sha);
       },
     });
@@ -67,6 +74,8 @@ describe('ECEP repository intelligence baseline', () => {
     expect(inventory.files.some((file) => file.path === '.env.local')).toBe(false);
     expect(inventory.files.some((file) => file.path === '.env.example')).toBe(true);
     expect(inventory.files.some((file) => file.path.includes('credentials'))).toBe(false);
+    expect(JSON.stringify(inventory)).not.toContain('PRIVATE_SCRIPT_VALUE');
+    expect(JSON.stringify(inventory)).not.toContain('PRIVATE_TOKEN_VALUE');
   });
 
   it('marks inventory stale when branch, commit, repository, or tree changes', async () => {
