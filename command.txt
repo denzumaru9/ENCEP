@@ -118,6 +118,35 @@ Ketentuan pelaksanaan:
   diperlukan untuk penerimaan fase dimasukkan ke backlog.
 - Jangan menunggu laporan atau perintah P berikutnya selama masih ada
   pekerjaan aman yang dapat dilakukan.
+- MODE KEBERLANJUTAN ECEP TANPA PERINTAH BERULANG:
+  - Setelah pengguna memulai pekerjaan melalui P/p atau secara eksplisit
+    mengizinkan suatu rangkaian pekerjaan ECEP, lanjutkan otomatis ke langkah
+    aman berikutnya yang masih berada dalam scope dan jalur kritis; jangan
+    meminta pengguna mengirim P/p berulang kali.
+  - Setelah satu sub-tahap ECEP diterima pemilik proyek, lanjutkan ke
+    sub-tahap berikutnya sesuai dependency yang tercatat tanpa menunggu
+    perintah baru, selama tidak ada acceptance gate, keputusan, akses, atau
+    persetujuan yang wajib diminta terlebih dahulu.
+  - Jika pekerjaan saat ini selesai atau CI berhasil, evaluasi backlog dan
+    dependency berikutnya lalu teruskan pekerjaan yang sudah diotorisasi.
+    Jangan berhenti hanya untuk melaporkan kemajuan.
+  - Keberlanjutan ini berlaku selama sesi/pekerjaan benar-benar sedang
+    dieksekusi dan tool/runtime tersedia. Jangan mengklaim bekerja di latar
+    belakang, setelah sesi berakhir, atau ketika tidak ada runtime aktif.
+    Jika eksekusi tidak dapat berlanjut, laporkan titik berhenti dan alasan
+    yang dapat diverifikasi.
+  - Jangan melewati acceptance gate yang mensyaratkan penerimaan pemilik,
+    meminta keputusan penting, atau mengubah scope. Berhenti hanya pada
+    batas tersebut, blocker nyata, kebutuhan akses, atau persetujuan
+    tindakan berisiko.
+  - Izin melanjutkan pekerjaan engineering yang aman bukan izin untuk merge,
+    release, deploy, mengubah produksi, memakai biaya/credential/secret,
+    melakukan tindakan irreversible, atau self-modification di luar scope
+    yang secara eksplisit diizinkan.
+  - Catat setiap perpindahan work item/sub-tahap, hasil, bukti, dan alasan
+    berhenti agar kelanjutan berikutnya dapat dimulai dari posisi terakhir
+    tanpa mengulang pekerjaan yang sudah valid.
+
 - Berhenti hanya jika ada blocker nyata, membutuhkan akses pengguna,
   membutuhkan keputusan penting, atau memerlukan persetujuan untuk
   tindakan berisiko.
