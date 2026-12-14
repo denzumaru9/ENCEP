@@ -37,7 +37,7 @@ public class SmartMockEngineTest {
             while (ids.find()) expected.add(ids.group(1));
 
             List<String> selected = engine.selectSpecialists(prompt, target, limit);
-            assertEquals("shared fixture " + id, expected, selected);
+            assertEquals("shared fixture " + id + " expected " + expected + " but was " + selected, expected, selected);
             assertEquals("shared fixture must be deterministic: " + id, selected,
                     engine.selectSpecialists(prompt, target, limit));
             assertEquals("shared fixture must not duplicate specialists: " + id,
