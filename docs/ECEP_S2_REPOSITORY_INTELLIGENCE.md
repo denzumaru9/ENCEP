@@ -78,9 +78,13 @@ Source: `apps/orchestrator/src/ecep/repository-intelligence.ts`.
 - Produces deterministic sorted records and a SHA-256 fingerprint.
 - Exposes stale detection for repository, branch, commit, or tree changes.
 
-The provider interface is deliberately separate from the inventory builder.
-A GitHub tree adapter or a local Git adapter can be added later without
-granting the inventory module shell execution or repository write access.
+The GitHub provider is implemented in
+`apps/orchestrator/src/ecep/github-repository-tree-source.ts`. It resolves
+branch identity, pins the expected commit SHA, rejects truncated trees, and
+reads only package.json manifests through read-only GitHub API requests.
+The CI runner reproduces the inventory on the exact PR head using the
+workflow's contents:read token; it emits provenance and aggregate counts,
+not file contents. No shell execution or repository write access is granted.
 
 ## 5. Tests added
 
@@ -88,6 +92,7 @@ Source: `apps/orchestrator/src/ecep/repository-intelligence.test.ts`.
 
 Tests cover:
 - Deterministic inventory and provenance fields.
+- GitHub adapter exact-commit pinning, truncated-tree rejection, and manifest-only reads.
 - Package/dependency and workspace-boundary discovery.
 - Test, API and workflow classification.
 - Secret-path exclusion and proof that excluded paths are never read.
@@ -108,10 +113,9 @@ S2 acceptance requires all of the following:
    missing workspace areas.
 
 The historical `ECEP-S0 Inventory Reproduction` workflow verifies a separate
-older S0 audit commit; it is not evidence that this S2 inventory builder has
-been run against the current repository. The S2 builder currently has unit
-coverage and a provider interface, but a real-repository provider/adapter and
-an end-to-end reproduction are still required. Workspace, TypeScript,
-backend tests, web build, Android tests and debug APK all passed on the PR
-head checked before this clarification. S2 remains unaccepted. No shell execution, code execution,
+older S0 audit commit and is not counted as S2 evidence. A dedicated
+workspace-validation step now invokes the S2 GitHub provider against the
+exact pull-request head SHA, rejects a moved branch or truncated tree, and
+prints only aggregate inventory data. This new step must pass on the final
+PR head before S2 can be accepted. S2 remains unaccepted. No shell execution, code execution,
 merge, release or deployment capability is implied by S2.
