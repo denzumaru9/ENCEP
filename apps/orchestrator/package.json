@@ -19,7 +19,7 @@
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.2.141",
     "@encep/shared": "workspace:*",
-    "@prisma/client": "^6.19.3",
+    "@prisma/client": "^7.10.1",
     "@simplewebauthn/server": "14.2.0",
     "ioredis": "^5.11.1",
     "socket.io": "^4.8.4",
