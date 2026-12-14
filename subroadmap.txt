@@ -664,3 +664,23 @@ PEMBARUAN STATUS ECEP-S4 — PR #20 TELAH MERGED (2026-12-14)
   ceremony, verifikasi kriptografi library tepercaya, session/cookie,
   CSRF, step-up, lifecycle authorization, dan tes negatif terverifikasi.
 - Fase produk aktif tetap Fase 1 — SmartMock Engine v1.
+
+
+PENERIMAAN PEMILIK PROYEK DAN TRANSISI ECEP-S4 KE ECEP-S5 (2026-12-14)
+-----------------------------------------------------------------------
+- Pemilik proyek menyatakan ECEP-S4 valid dan menerima hasilnya secara
+  eksplisit pada 2026-12-14.
+- Status ECEP-S4: ACCEPTED oleh pemilik proyek.
+- Dasar implementasi: PR #20 merged ke main pada
+  0de43601c2fab15755ece95fdc32a0a324e30edb; CI run #271 dan ECEP-S0 run
+  #99 sukses pada exact PR head 498b217497bd3ce801d4d0904c43ee3abec17d50.
+  Bukti tersebut tidak boleh diklaim sebagai CI pada setiap HEAD main.
+- ECEP-S5 — Quality and Security Gate: AKTIF, pekerjaan dimulai.
+- ECEP-S5 akan membangun pemeriksaan test, typecheck, build, dependency
+  audit, secret hygiene, timeout/resource boundary, dan isolasi eksekusi.
+  Status tiap kontrol wajib dibedakan implemented/tested/validated/accepted.
+- S5 belum dinyatakan selesai: network deny-by-default, isolasi runtime,
+  secret leakage tests, dan bukti batas resource harus dibuktikan sebelum
+  acceptance S5.
+- Fase produk aktif tetap Fase 1 — SmartMock Engine v1. ECEP-S5 adalah
+  sub-tahap lintas fase dan tidak menggeser roadmap produk.
