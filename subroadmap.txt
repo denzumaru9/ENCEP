@@ -154,9 +154,11 @@ audit; jangan menetapkan format penyimpanan atau dependency baru tanpa dasar.
 TAHAPAN SUBROADMAP
 ------------------
 
+Fase aktif saat ini: Fase 1
+
+
 ECEP-S0 — Scope, Architecture, and Contract Baseline
-Status: SEDANG DIKERJAKAN — baseline repository dan arsitektur dicatat pada
-  docs/ECEP_S0_ARCHITECTURE_BASELINE.md (audit SHA 1837fb6deabac6458a1ff01acf59086aef54ca2f); reproduksi independen, review, dan CI pada commit dokumen akhir masih terbuka.
+Status: DITERIMA PEMILIK PROYEK pada 2026-12-14 setelah reproduksi Git API dan Git CLI di GitHub Actions, review baseline, serta CI exact-head berhasil. Bukti: audit commit 1837fb6deabac6458a1ff01acf59086aef54ca2f; tree 3236fe0f5e3ace24b337ea32a0443ca75cd93b3d; PR #12.
 Tujuan:
 - Menetapkan batas ECEP Core dan hubungan dengan roadmap utama.
 - Memetakan modul, dependency, alur data, dan kontrak awal.
@@ -176,7 +178,7 @@ Batas:
 - Tidak mengubah fase aktif atau acceptance gate roadmap utama.
 
 ECEP-S1 — Kernel and Policy Context
-Status: BELUM DIMULAI.
+Status: SEDANG DIKERJAKAN pada branch feat/ecep-s1-policy-kernel; implementasi awal policy loader, validasi konflik/versi, dan lifecycle kernel sedang diuji.
 Tujuan:
 - Membangun kernel ringan dan pemuatan konteks kebijakan secara deterministik.
 Pekerjaan:
