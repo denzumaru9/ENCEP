@@ -10,6 +10,12 @@ def hasReleaseSigning = [signingStorePath, signingStorePassword, signingKeyAlias
     .every { value -> value != null && !value.trim().isEmpty() }
 
 android {
+    sourceSets {
+        test {
+            resources.srcDir "../../../packages/shared/src/constants"
+        }
+    }
+
     namespace "com.encep.app"
     compileSdk 35
 
