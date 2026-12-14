@@ -55,7 +55,7 @@ FASE AKTIF: FASE 0 — REPOSITORY STABILIZATION & AUDIT
 Branch kerja: mobile/offline-first-android-core.
 PR aktif: PR #1, "refactor(rebrand): standardize repository identity as ENCEP",
 Draft/open, belum di-merge. Commit kode yang divalidasi penuh: 1583edd295ada7a8416e5924361c702db6c99bb6.
-HEAD branch terbaru saat pembaruan dokumen: 0b1b7c7b59c6d98825dba714ea74e18ef676a197; commit setelah SHA validasi tersebut hanya memperbarui ROADMAP, baseline ECEP, README, dan laporan rebrand, tanpa mengubah kode aplikasi/workspace. CI untuk HEAD dokumentasi terbaru sedang berjalan dan tetap harus diperiksa ulang.
+HEAD branch terbaru saat audit ulang: 78dbaa462194d95923dd3e11372878b92502db9a. Perubahan setelah snapshot 0b1b7c7 hanya memperbarui metadata versi Android pada apps/android/app/build.gradle dan pemeriksaan versionName pada workflow; tidak mengubah alur runtime aplikasi. CI pull_request pada exact HEAD 78dbaa462194d95923dd3e11372878b92502db9a: ENCEP Workspace Validation run 49160160531 success dan Android Offline Core run 49160160507 success. Bukti CI ini tidak membuktikan aplikasi berjalan pada perangkat nyata.
 Pemeriksaan metadata PR mengonfirmasi base branch main dan PR masih terbuka.
 Tidak ada merge atau deploy yang dilakukan dalam pekerjaan ini.
 
