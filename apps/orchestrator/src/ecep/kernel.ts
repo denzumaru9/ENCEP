@@ -1,9 +1,10 @@
 import type { PolicyContext } from './policy-context.js';
 import { loadPolicyContext } from './policy-context.js';
+import { DependencyContainer } from './dependency-container.js';
 
 export interface EcepModule {
   id: string;
-  start(context: PolicyContext): Promise<void> | void;
+  start(context: PolicyContext, dependencies: DependencyContainer): Promise<void> | void;
   stop?(): Promise<void> | void;
 }
 
@@ -13,6 +14,7 @@ export class EcepKernel {
   private state: KernelState = 'created';
   private context?: PolicyContext;
   private readonly modules = new Map<string, EcepModule>();
+  private readonly dependencies = new DependencyContainer();
   private readonly started: EcepModule[] = [];
 
   constructor(private readonly repositoryRoot: string) {}
@@ -21,7 +23,7 @@ export class EcepKernel {
     return this.state;
   }
 
-  getContext(): PolicyContext {
+  getDependencies(): DependencyContainer {\n    if (this.state !== 'ready') throw new Error('ECEP dependency container is unavailable until initialization succeeds');\n    return this.dependencies;\n  }\n\n  getContext(): PolicyContext {
     if (this.state !== 'ready' || !this.context) {
       throw new Error('ECEP kernel context is unavailable until initialization succeeds');
     }
@@ -42,7 +44,7 @@ export class EcepKernel {
       // Fail closed: no module starts until all mandatory policy documents validate.
       this.context = await loadPolicyContext(this.repositoryRoot);
       for (const module of this.modules.values()) {
-        await module.start(this.context);
+        await module.start(this.context, this.dependencies);
         this.started.push(module);
       }
       this.state = 'ready';
