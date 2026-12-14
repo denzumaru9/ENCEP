@@ -158,8 +158,8 @@ describe('OwnerPasskeyService registration', () => {
     expect(tx.ownerSession.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({
         OR: [
-          { createdAt: { gt: new Date(now.getTime() - 5 * 60 * 1000) } },
-          { stepUpAt: { gt: new Date(now.getTime() - 5 * 60 * 1000) } },
+          { createdAt: { gt: new Date(now.getTime() - 5 * 60 * 1000), lte: now } },
+          { stepUpAt: { gt: new Date(now.getTime() - 5 * 60 * 1000), lte: now } },
         ],
       }),
     }));
