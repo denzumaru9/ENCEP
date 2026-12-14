@@ -132,3 +132,133 @@ Official references checked 2026-12-14:
 - [ ] Owner separately approves staging/production actions.
 
 Current result: architecture audit baseline documented; migration implementation and production readiness remain unverified.
+
+## M0 — completed source-contract inventory (read-only)
+
+Inventory scope: current branch `chore/cloudflare-free-hosting`, Orchestrator TypeScript source, Prisma schema, shared event constants, and web Socket.IO hook. This is a source-level inventory, not runtime traffic capture. No data was migrated and no service was provisioned.
+
+### Prisma schema inventory
+
+All 18 models and 18 enums were enumerated from `apps/orchestrator/prisma/schema.prisma`.
+
+| Model | Main data shape | D1 compatibility assessment |
+|---|---|---|
+| Session | IDs, strings, status enum, timestamps, optional JSON | High after enum-to-text and timestamp mapping; unique sessionId and status indexes must be preserved. |
+| Agent | Strings, status enum, optional JSON, self-relation and relations | Medium; self-relations and foreign-key behavior need explicit SQLite tests. |
+| Task | Strings, status/priority enums, optional JSON, self-relation and relations, timestamps | Medium; preserve nullable FKs, cascade/restrict semantics and indexes. |
+| Message | Conversation/Agent relations, enums, text, optional JSON, timestamp | High/medium; FK integrity and chronological ordering required. |
+| Conversation | String array participants, enum, Message relation | Medium; String[] must become JSON text or a normalized child table. |
+| ActivityLog | Agent FK, text, required JSON, timestamp | High after JSON encoding and index review. |
+| Project | Strings, enum, Task relation, String[] agentsAssigned | Medium; String[] requires JSON text or normalized relation. |
+| AgentOverride | Unique composite key, JSON value, timestamp | High after composite-unique and JSON parity tests. |
+| EvidenceRecord | String ID, enums, SHA/source/summary, optional artifact ref, timestamp | High; preserve deterministic ID uniqueness and commit/time indexes. |
+| QualityGateResult | Enum, timestamps, five String[]/enum[] collections | Medium; arrays need JSON text or normalized rows; query and uniqueness behavior must be defined. |
+| EngineeringWorkItem | String ID, enum, Int revision, optional SHA, timestamp and audit relations | High/medium; optimistic concurrency and update semantics are critical. |
+| EngineeringLifecycleTransition | FK, Int revision, enums, String[] evidence IDs, optional JSON approval | Medium; array conversion and unique(workItemId, revision) must remain atomic. |
+| EngineeringLifecycleAudit | FK, revision, enums, text, timestamp | High/medium; preserve append-only audit semantics and FK restrictions. |
+| OwnerIdentity | Unique singleton/provider IDs, enum, timestamps, relations | High/medium; uniqueness and bootstrap transaction must be atomic. |
+| OwnerPasskey | FK, unique credential ID, Bytes, BigInt signCount, String[] transports, Boolean and timestamps | Medium/low; BLOB, safe counter representation and transport array conversion need explicit compatibility tests. |
+| OwnerSession | FK, unique token hash, CSRF hash, timestamps and nullable revocation/step-up times | High/medium; session lookup, expiry and revocation must remain atomic and indexed. |
+| OwnerAuthChallenge | Optional FK, unique challenge hash, enum, expiry/consumption timestamps | High/medium; one-time consume must remain atomic under concurrency. |
+| OwnerAuthAudit | Optional FK, optional identifiers, text, enum, timestamp | High; append-only behavior and audit indexes must be preserved. |
+
+PostgreSQL-specific constructs requiring redesign or proof: `String[]`, enum arrays, PostgreSQL enums, `Bytes`, `BigInt`, JSON, relational constraints, transaction isolation, and all generated Prisma query semantics. D1 must use a separately generated SQLite-compatible schema/client or a deliberate D1 SQL adapter; the existing PostgreSQL Prisma client must not be pointed at D1.
+
+### Observed Prisma query surface
+
+| Source | Observed model operations |
+|---|---|
+| `services/session-gateway.ts` | Session upsert/update/findUnique/findMany/updateMany; Agent update |
+| `services/websocket-server.ts` | Agent findMany |
+| `index.ts` | Session updateMany; Agent updateMany/upsert |
+| `auth/owner-identity-store.ts` | OwnerAuthAudit create; OwnerIdentity findUnique/create; OwnerSession create/findUnique/update/updateMany; OwnerAuthChallenge create/updateMany |
+| `auth/owner-lifecycle-authorizer.ts` | OwnerIdentity findFirst |
+| `ecep/prisma-evidence-store.ts` | EvidenceRecord create/findMany; QualityGateResult create/findMany |
+| `ecep/prisma-lifecycle-store.ts` | EngineeringWorkItem create/findUnique/updateMany; EngineeringLifecycleAudit create; EngineeringLifecycleTransition create |
+
+No query adapter was observed for every schema model. In particular, AgentOverride, Task, Message, Conversation, ActivityLog, Project and OwnerPasskey have schema presence but no direct query call site in the inspected Orchestrator source set. This is not proof that the broader application never uses them; client and other package usage must be checked before removal or migration.
+
+### Redis contract inventory
+
+Commands observed in the Redis service/event bus:
+- `XADD`: append global and per-agent event streams, approximate MAXLEN 10,000 and 2,000.
+- `XRANGE`: replay after an exclusive stream cursor.
+- `XREVRANGE`: initial replay of most recent events.
+- `PUBLISH`: global/per-agent event notifications and per-agent status.
+- `SUBSCRIBE`: live event fan-out.
+
+Channels and keys declared in shared constants:
+- `encep:events`
+- `encep:agent:{configId}:events`
+- `encep:agent:{configId}:status`
+- `encep:tasks:updates`
+- `encep:chat:messages`
+- `encep:collaborations`
+- `encep:collaboration:{collabId}:messages`
+
+Stream keys declared:
+- `encep:events:stream`
+- `encep:agent:{configId}:stream`
+- `encep:collaborations:stream`
+
+Observed implementation currently publishes global/per-agent event streams and status; some declared task/chat/collaboration channels are not exercised by the inspected EventBus implementation. Required semantics include append-before-publish ordering, bounded approximate retention, replay cursor exclusivity, initial reverse replay followed by chronological ordering, per-agent partitioning, and duplicate-safe consumers. Cloudflare Queues are at-least-once background delivery, not a replacement for the replayable event store; keep durable event history and live fan-out as distinct responsibilities.
+
+### Realtime and hook contract inventory
+
+Socket.IO server inbound events:
+- `chat:message`
+- `session:create`
+- `session:switch`
+- `session:stop`
+- `session:list`
+- `session:open-terminal`
+- transport lifecycle `connection` / `disconnect`
+
+Server outbound events:
+- `event:history`
+- `agent:status-snapshot`
+- `session:list`
+- `chat:error`
+- `chat:user-message`
+- `session:created`
+- `session:switched`
+- `session:stopped`
+- `agent:event`
+
+The browser Socket.IO hook also references collaboration snapshots, baby-agent events, and streaming/message events. Those are additional client-side contract dependencies and must be reconciled against the active server and any legacy handlers before a transport cutover. The Android client must be separately searched and tested; this source inventory does not assert protocol parity for Android.
+
+Hook receiver event types observed:
+- `SessionStart`, `SessionEnd`
+- `SubagentStart`, `SubagentStop`
+- `PreToolUse`, `PostToolUse`
+- `Stop`, `UserPromptSubmit`, `Notification`
+
+Authentication and authorization requirements include owner-session cookie resolution, legacy shared-token handling for ordinary sockets, origin/CORS policy, constant-time token comparison, owner-only lifecycle authorization, and authenticated hook secret validation. A native WebSocket replacement must explicitly preserve or intentionally revise these boundaries; never silently downgrade authentication.
+
+### Agent runtime and filesystem contract
+
+Observed runtime dependencies:
+- Claude adapter launches the `claude` executable with `child_process.spawn`, streams JSON over stdin/stdout/stderr, and kills processes on close.
+- Teammate completion polling imports `child_process.execSync` and invokes OS process inspection commands.
+- Adapter uses `process.env`, `process.cwd()`, filesystem-backed project working directories and session resume IDs.
+- SessionGateway holds live process handles and active-agent state in an in-memory Map and uses idle timers to hibernate/reopen sessions.
+- FileWatcher uses filesystem watch APIs.
+- Configuration reads a root `.env` file.
+- Repository intelligence reads files; repository inventory CI writes generated inventory files.
+
+This runtime cannot be ported by swapping Node compatibility flags. It requires an isolated execution service with explicit filesystem/workspace lifecycle, process supervision, network egress policy, secret injection, resource limits, cancellation, durable session state and cost controls. Until a suitable runtime is proven, real CLI agent execution remains unavailable on the Cloudflare-only target; mock mode must remain clearly labelled as mock.
+
+### M0 acceptance and next gate
+
+- [x] Enumerated all 18 Prisma models and 18 enums.
+- [x] Recorded observed Prisma query call sites and identified schema-only models in inspected Orchestrator files.
+- [x] Recorded Redis commands, declared channels/stream keys and replay/retention semantics.
+- [x] Recorded Socket.IO server inbound/outbound events and hook receiver event types.
+- [x] Recorded browser-client extra event dependencies and noted Android protocol parity is not yet verified.
+- [x] Recorded Claude CLI process, filesystem, timer, session and environment dependencies.
+- [x] No paid resources, billing settings, database, binding, migration or deployment touched.
+- [ ] Confirm all Android and web client event contracts against active server implementations.
+- [ ] Add exact payload schemas and authentication matrix for every event/hook.
+- [ ] Confirm no Prisma usage in additional packages or generated/runtime paths outside inspected source scope.
+
+M0 source inventory is substantially complete for the Orchestrator source set, but the three remaining client-wide/payload checks above are prerequisites before claiming full cross-client contract closure. Proceed to M1 only as interface design or non-breaking extraction work; do not begin D1/DO migration or agent runtime provisioning until the relevant parity tests, cost review and approval gates are satisfied.
