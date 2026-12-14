@@ -185,4 +185,36 @@ describe('SmartMockEngine', () => {
     }
   });
 
+
+  it('emits distinct typed event envelopes for each simulated stream record', async () => {
+    const events: Array<{
+      id: string;
+      agentId: string;
+      runId: string;
+      seq: number;
+      timestamp: number;
+      stream: string;
+      sessionKey?: string;
+      data: Record<string, unknown>;
+    }> = [];
+    const sessionId = 'mock-session-event-contract';
+
+    const summary = await new SmartMockEngine().execute(
+      'Audit keamanan API server',
+      sessionId,
+      async (event) => { events.push(event); },
+    );
+
+    expect(events.length).toBeGreaterThan(0);
+    expect(new Set(events.map((event) => event.id)).size).toBe(events.length);
+    expect(events.map((event) => event.seq)).toEqual(events.map((_, index) => index + 1));
+    expect(events.every((event) => event.runId === summary.runId)).toBe(true);
+    expect(events.every((event) => event.sessionKey === sessionId)).toBe(true);
+    expect(events.every((event) => Number.isFinite(event.timestamp) && event.timestamp > 0)).toBe(true);
+    expect(new Set(events.map((event) => event.stream))).toEqual(
+      new Set(['lifecycle', 'assistant', 'collaboration', 'tool']),
+    );
+    expect(events.some((event) => event.stream === 'tool' && event.data.tool === 'mock.analysis')).toBe(true);
+  });
+
 });
