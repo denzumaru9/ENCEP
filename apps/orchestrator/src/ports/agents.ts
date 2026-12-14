@@ -1,3 +1,5 @@
+export type AgentLifecycleStatus = 'OFFLINE' | 'IDLE' | 'THINKING' | 'TOOL_CALLING' | 'SPEAKING' | 'COLLABORATING' | 'ERROR';
+
 export interface AgentMetadata {
   configId: string;
   name: string;
@@ -16,4 +18,5 @@ export interface AgentRepository {
   listStatusSnapshots(): Promise<AgentStatusSnapshot[]>;
   resetAllOffline(): Promise<void>;
   upsertMetadata(agent: AgentMetadata): Promise<void>;
+  upsertStatus(agent: AgentMetadata, status: AgentLifecycleStatus): Promise<void>;
 }
