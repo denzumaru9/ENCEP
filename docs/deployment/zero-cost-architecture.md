@@ -1,48 +1,34 @@
-# ENCEP zero-cost deployment architecture
+# ENCEP deployment architecture — superseded hybrid proposal
 
-## Decision
+> **Superseded:** This document's former proposal to run the Orchestrator on an owner-controlled computer and use Neon/Upstash is no longer the project decision. The owner has explicitly stated that no personal computer is available and selected a Cloudflare-native target. Do not use the former hybrid proposal as an implementation instruction.
 
-Do not deploy ENCEP services to Render. Keep the existing Cloudflare Worker dashboard deployment and use a hybrid architecture that can be operated without provisioning paid compute:
+## Current target
 
-- **Dashboard and edge API:** existing Cloudflare Worker `encep`.
-- **Node.js Orchestrator:** run on an owner-controlled computer or always-on device, exposed only through an outbound Cloudflare Tunnel. The machine must remain online for remote sessions.
-- **PostgreSQL:** Neon free tier (external managed PostgreSQL). Keep the current Prisma PostgreSQL schema; configure the connection string as a server-side secret only.
-- **Redis:** Upstash Redis free tier using TLS. Keep ioredis only in the Node.js Orchestrator; never connect to Redis from browser code.
-- **Sandbox and agent execution:** keep execution in the Node.js runtime / isolated local environment. Do not run arbitrary agent shell commands inside the dashboard Worker.
-- **WebSocket:** initially retain Socket.IO on the Node.js Orchestrator behind the Tunnel. Evaluate a Durable Objects/WebSocket gateway migration separately; it is not a drop-in Socket.IO replacement.
+- **Dashboard / edge API:** retain the existing Cloudflare Worker while compatible.
+- **Relational persistence:** Cloudflare D1, after a deliberate SQLite-compatible schema and repository migration. The current PostgreSQL Prisma client must not be pointed at D1.
+- **Realtime coordination:** Durable Objects and native WebSockets, after protocol, authentication, reconnect and concurrency parity tests.
+- **Asynchronous jobs:** Cloudflare Queues for duplicate-safe background delivery; Queues are not the durable event-history store.
+- **Object/artifact storage:** R2 only where required.
+- **Agent execution:** unresolved blocker. The existing Claude CLI adapter requires OS processes, filesystem access and process supervision. Do not claim that it runs inside Workers. A secure compatible cloud runtime must be separately identified and validated before real agent execution is enabled.
 
-## Why this is the lowest-friction path
+## Cost and safety rules
 
-The current Orchestrator is a Node.js HTTP server and depends on Prisma Client for PostgreSQL, ioredis, Socket.IO, filesystem access, process signals, and a dynamically loaded Claude Agent SDK adapter. Moving the entire process into a Worker is not a configuration-only change. The current code also expects PostgreSQL semantics and Redis pub/sub/streams, so replacing these with D1/KV would require a deliberate data and event-bus migration.
+- Prefer free/no-cost services, but verify current quotas, limits, retention and whether payment details are required.
+- Do not enable billing, provision paid resources, or accept recurring charges without explicit approval.
+- Do not promise 24/7 availability or production capacity from free tiers without evidence.
+- Keep all credentials in provider-managed secrets; never commit them or paste them into chat.
+- No database migration, production data cutover, paid resource provisioning or deployment is authorized by this architecture document.
 
-A self-hosted Node process behind Cloudflare Tunnel avoids a paid always-on application host. It is not highly available: the host computer and its internet connection must stay online. If the owner needs 24/7 availability without maintaining a machine, a free-tier host may sleep, impose quotas, or request billing details; that must be checked before selecting it.
+## Implementation sequence
 
-## Required configuration (do not commit secrets)
+1. Audit and extract runtime-neutral application ports while preserving the current Node adapter as the behavior reference.
+2. Add contract tests for session, authentication, evidence, lifecycle and event semantics.
+3. Implement and test D1-compatible schema/repositories with explicit handling for PostgreSQL-only types and transaction behavior.
+4. Implement Durable Object realtime gateway and validate auth, origin, reconnect, replay and client event parity.
+5. Integrate Queues for asynchronous work with idempotency and duplicate handling.
+6. Resolve the isolated agent runtime blocker; keep mock mode clearly labelled until real execution is proven.
+7. Run full monorepo validation before any separately approved production migration or deployment.
 
-Set these only in the relevant provider dashboard or local secret store:
+## Current implementation status
 
-- `DATABASE_URL`: Neon PostgreSQL connection string.
-- `REDIS_URL`: Upstash TLS Redis URL.
-- `ENCEP_HOOK_SECRET`: stable random secret of at least 32 characters.
-- `ENCEP_ACCESS_TOKEN`: strong random access token of at least 16 characters.
-- `ENCEP_ADAPTER`: keep `mock` until the agent runtime and its credentials are deliberately configured.
-
-Do not place credentials in Git, client-side `NEXT_PUBLIC_*` variables, issue comments, or chat messages. The existing warning about unauthenticated WebSocket access must be treated as a deployment blocker: configure `ENCEP_ACCESS_TOKEN` before exposing the tunnel.
-
-## Rollout sequence
-
-1. Provision Neon and Upstash accounts on their free tiers, reviewing their current quotas and any billing prompts.
-2. Set secrets locally; generate Prisma Client and apply migrations against the Neon database.
-3. Start the Orchestrator on the owner-controlled host and verify `GET /health`, PostgreSQL connectivity, Redis connectivity, and authenticated Socket.IO access locally.
-4. Create a Cloudflare Tunnel route to the local Orchestrator. Do not expose the origin port publicly.
-5. Configure the dashboard to use the HTTPS/WSS tunnel hostname, then test browser and Android connectivity.
-6. Add monitoring and a documented shutdown/recovery procedure.
-7. Only after the hybrid deployment is stable, evaluate replacing Socket.IO with Durable Objects and moving selected stateless API endpoints to Workers.
-
-## Important limitations
-
-- This plan does not make the Orchestrator available when the owner-controlled host is offline.
-- Neon and Upstash free tiers have usage, storage, connection, and/or inactivity limits that can change. Verify current terms before production use.
-- Cloudflare Tunnel provides connectivity, not compute capacity.
-- No cloud database, Redis instance, or tunnel route is created by this document.
-- No paid resource is provisioned or authorized by this change.
+The repository contains the Cloudflare-native architecture decision and migration audit. M1 has begun: Redis event capabilities and the Prisma-backed session repository have initial runtime-neutral ports/adapters. D1, Durable Objects, Queues, R2 integration and cloud agent execution are not implemented by this document.
