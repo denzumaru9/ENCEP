@@ -60,6 +60,26 @@ describe('SmartMockEngine', () => {
     expect(events.every((event) => event.stream !== 'error')).toBe(true);
   });
 
+  it('propagates event sink failures without reporting a completed simulation', async () => {
+    const events: Array<{ agentId: string; stream: string; data: Record<string, unknown> }> = [];
+    const failureMessage = 'event sink unavailable';
+
+    await expect(new SmartMockEngine().execute(
+      'Lakukan audit keamanan server',
+      'mock-session-callback-failure',
+      async (event) => {
+        events.push(event);
+        if (event.stream === 'tool' && event.data.phase === 'start') {
+          throw new Error(failureMessage);
+        }
+      },
+    )).rejects.toThrow(failureMessage);
+
+    expect(events.some((event) =>
+      event.agentId === 'cea' && event.stream === 'lifecycle' && event.data.phase === 'end',
+    )).toBe(false);
+  });
+
   it('emits an ordered lifecycle with stable run and session correlation', async () => {
     const events: Array<{
       agentId: string;
