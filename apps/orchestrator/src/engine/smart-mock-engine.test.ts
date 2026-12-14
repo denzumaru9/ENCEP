@@ -16,6 +16,12 @@ describe('SmartMockEngine', () => {
         engine.selectSpecialists(fixture.prompt, fixture.targetAgent ?? undefined, fixture.limit),
         fixture.id,
       ).toEqual(fixture.expected);
+      const selected = engine.selectSpecialists(fixture.prompt, fixture.targetAgent ?? undefined, fixture.limit);
+      expect(engine.selectSpecialists(fixture.prompt, fixture.targetAgent ?? undefined, fixture.limit)).toEqual(selected);
+      expect(new Set(selected).size, fixture.id).toBe(selected.length);
+      expect(selected, fixture.id).not.toContain('cea');
+      expect(selected.length, fixture.id).toBeLessThanOrEqual(fixture.limit);
+      if (fixture.limit > 1) expect(selected, fixture.id).toContain('qa-tester');
     }
   });
 
