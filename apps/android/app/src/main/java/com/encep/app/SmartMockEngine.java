@@ -100,11 +100,11 @@ public final class SmartMockEngine {
         if (containsToken(text, "api")) hintedIds.addAll(Arrays.asList("backend-engineer", "infra-engineer"));
         addHint(text, hintedIds, new String[]{"android", "mobile", "ios", "aplikasi mobile"},
                 "app-developer", "ux-designer");
-        addHint(text, hintedIds, new String[]{"otomatis", "automation", "e2e", "end.to.end", "pengujian", "testing", "test"},
+        addHint(text, hintedIds, new String[]{"otomatis", "automation", "e2e", "end.to.end", "end-to-end", "end to end", "end_to_end", "pengujian", "testing", "test"},
                 "automation-qa-tester", "qa-tester");
-        addHint(text, hintedIds, new String[]{"website", "web app", "toko online", "e.commerce", "e-commerce", "e commerce", "aplikasi", "platform"},
+        addHint(text, hintedIds, new String[]{"website", "web app", "toko online", "e.commerce", "e-commerce", "e commerce", "e_commerce", "aplikasi", "platform"},
                 "technical-architect", "frontend-engineer", "backend-engineer");
-        addHint(text, hintedIds, new String[]{"cloud", "infrastruktur", "infrastructure", "deploy", "deployment", "ci.cd", "ci/cd", "ci-cd", "ci cd"},
+        addHint(text, hintedIds, new String[]{"cloud", "infrastruktur", "infrastructure", "deploy", "deployment", "ci.cd", "ci/cd", "ci-cd", "ci cd", "ci_cd"},
                 "infra-engineer", "devops-engineer", "sre-engineer");
 
         List<ScoredSpecialist> scored = new ArrayList<>();
