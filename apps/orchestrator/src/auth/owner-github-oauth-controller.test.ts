@@ -236,6 +236,25 @@ describe('OwnerGithubOAuthController', () => {
     expect(updateMany).toHaveBeenCalledTimes(1);
   });
 
+  it('rejects OAuth callbacks not bound to the initiating browser cookie', async () => {
+    const updateMany = vi.fn();
+    const fetcher = vi.fn();
+    const controller = new OwnerGithubOAuthController({
+      ownerAuthChallenge: { updateMany },
+    } as unknown as PrismaClient, config, () => new Date(), fetcher);
+    const res = responseRecorder();
+    const state = 'D'.repeat(43);
+
+    await controller.handle(request(
+      'GET', '/auth/github/callback?code=provider-code&state=' + state,
+    ), res.response);
+
+    expect(res.status()).toBe(400);
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
+    expect((res.headers()['Set-Cookie'] as string[])[0]).toContain('Max-Age=0');
+  });
+
   it('rejects OAuth state replay before making any provider request', async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 0 });
     const fetcher = vi.fn();
