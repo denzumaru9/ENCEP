@@ -229,13 +229,24 @@ Tujuan dan acceptance:
 - Rencana di luar fase aktif ditolak atau dimasukkan ke backlog.
 
 ECEP-S4 — Evidence Registry and Verification
-Status: SEDANG DIKERJAKAN pada branch ecep/s4-evidence-registry.
-  Implementasi saat ini mencakup EvidenceRecord, EvidenceStore,
-  EvidenceRegistry asynchronous, QualityGateResult, freshness berbasis
-  exact commit SHA/waktu, model PostgreSQL/Prisma, migration, dan
-  PrismaEvidenceStore. CI exact HEAD sedang berjalan; uji unit adapter
-  menggunakan fake Prisma delegate, bukan koneksi PostgreSQL nyata.
-  Belum diterima pemilik proyek.
+Status: IMPLEMENTASI DAN VERIFIKASI TEKNIS LULUS; MENUNGGU REVIEW DAN
+  PENERIMAAN PEMILIK PROYEK pada PR #20.
+  Branch: ecep/s4-evidence-registry.
+  Exact HEAD tervalidasi: 7fc141e4c211abaa2f35b4f8ebe5eb504a60df9e.
+  Cakupan implementasi: EvidenceRecord, EvidenceStore, EvidenceRegistry
+  asynchronous, QualityGateResult, freshness berbasis exact commit
+  SHA/waktu, model PostgreSQL/Prisma, migration, dan PrismaEvidenceStore.
+  Bukti CI exact HEAD:
+  - ENCEP Workspace Validation run 49227396469: success.
+  - ECEP-S0 Inventory Reproduction run 49227396437: success.
+  - PostgreSQL 16 migration deploy: success.
+  - PostgreSQL integration test lintas tiga PrismaClient: 1 test passed.
+  - Backend suite: 9 test files dan 64 tests passed.
+  - TypeScript validation, workspace build, Android unit tests, dan debug
+    APK build: success.
+  - Review threads dan review submissions: belum ada.
+  PR #20 masih open dan belum di-merge; acceptance pemilik proyek belum
+  diberikan. CI dan implementasi tidak dianggap sebagai penerimaan.
 Tujuan:
 - Menyimpan dan mengevaluasi bukti engineering secara tahan restart.
 Pekerjaan:
