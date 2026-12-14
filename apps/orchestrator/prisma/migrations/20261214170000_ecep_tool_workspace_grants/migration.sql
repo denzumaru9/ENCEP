@@ -4,7 +4,7 @@ CREATE TABLE "ToolWorkspaceGrant" (
     "ownerIdentityId" TEXT NOT NULL,
     "projectId" TEXT NOT NULL,
     "capabilities" TEXT[] NOT NULL,
-    "expiresAt" TIMESTAMP(3),
+    "expiresAt" TIMESTAMP(3) NOT NULL,
     "revokedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
