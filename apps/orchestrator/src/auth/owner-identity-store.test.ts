@@ -78,3 +78,40 @@ describe('OwnerIdentityStore challenge ownership', () => {
     });
   });
 });
+
+
+describe('OwnerIdentityStore session resolution', () => {
+  it('fails closed when the session is revoked or expires between lookup and refresh', async () => {
+    const now = new Date('2026-12-14T12:00:00Z');
+    const session = {
+      id: 'session-1',
+      tokenHash: 'stored-hash',
+      revokedAt: null,
+      expiresAt: new Date('2026-12-14T13:00:00Z'),
+      stepUpAt: null,
+      ownerIdentity: {
+        id: 'owner-1',
+        providerUserId: '12345',
+        providerLogin: 'owner',
+        status: 'active',
+      },
+    };
+    const findUnique = vi.fn().mockResolvedValue(session);
+    const updateMany = vi.fn().mockResolvedValue({ count: 0 });
+    const store = new OwnerIdentityStore({
+      ownerSession: { findUnique, updateMany },
+    } as unknown as PrismaClient);
+
+    await expect(store.resolveSession('session-token', now)).resolves.toBeNull();
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'session-1',
+        tokenHash: expect.any(String),
+        revokedAt: null,
+        expiresAt: { gt: now },
+        ownerIdentity: { is: { status: 'active' } },
+      },
+      data: { lastSeenAt: now },
+    });
+  });
+});
