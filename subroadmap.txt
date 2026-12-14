@@ -281,9 +281,12 @@ Batas operasional yang masih harus dijaga:
   identitas pengguna/pemilik individual. Token bersama hanya autentikasi
   koneksi, bukan bukti identitas pemilik. Integrasi autentikasi tepercaya
   harus tersedia sebelum lifecycle dipakai untuk penerimaan di runtime.
-- LifecycleTransitionInput tidak menerima EvidenceRecord/QualityGateResult
-  dari pemanggil; service membaca keduanya melalui LifecycleEvidenceSource
-  yang diinjeksi dan harus dihubungkan ke EvidenceRegistry/Prisma store.
+- LifecycleTransitionInput tidak menerima EvidenceRecord/QualityGateResult,
+  actorId, atau actorKind dari payload perintah. Service menerima
+  LifecyclePrincipal sebagai argumen terpisah; pemanggil runtime wajib
+  membentuknya hanya dari principal server yang telah diverifikasi. Evidence
+  dan Quality Gate dibaca melalui LifecycleEvidenceSource tepercaya yang
+  harus dihubungkan ke EvidenceRegistry/Prisma store.
 - Riwayat transisi/audit disimpan melalui adapter PostgreSQL; akses database
   dan migrasi production tetap mengikuti otorisasi perubahan produksi.
 Acceptance:
