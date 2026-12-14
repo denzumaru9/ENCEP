@@ -50,4 +50,11 @@ export class PrismaSessionRepository implements SessionRepository {
     });
     return result.count;
   }
+  async recoverActiveSessions(): Promise<number> {
+    const result = await this.db.session.updateMany({
+      where: { status: 'ACTIVE' },
+      data: { status: 'IDLE' },
+    });
+    return result.count;
+  }
 }
