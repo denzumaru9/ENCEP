@@ -19,4 +19,5 @@ export interface SessionRepository {
   listActive(): Promise<SessionSummary[]>;
   setStatus(sessionId: string, status: SessionStatus): Promise<void>;
   setStatusesIf(ids: string[], expectedStatus: SessionStatus, nextStatus: SessionStatus): Promise<number>;
+  recoverActiveSessions(): Promise<number>;
 }
