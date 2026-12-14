@@ -203,3 +203,16 @@ The expanded fixture run exposed a concrete catalog-search mismatch: the shared 
 - Root cause: Orchestrator scoring includes each agent's canonical `core_responsibilities`; DevOps metadata contains the verb `Implement` in its deployment-strategy responsibility. Android's manually maintained DevOps searchable vocabulary omitted `implement`, so that legitimate metadata score was lost.
 - Android's DevOps searchable vocabulary now includes `implement`, mirroring the canonical metadata token without changing the shared fixture expectation or inventing a new routing hint.
 - Validation is pending on commit `3a16450a33351bbd597e63b9123408f51e962ee2`; exact-head CI must pass before this correction is considered validated.
+
+
+## Exact-head validation — 2026-12-15
+
+The prior follow-up notes above correctly describe validation as pending at their respective historical commits. That pending status is superseded by the following exact-head results:
+
+- Tested branch head: `5d34b6e9c96612af887e84f1dbe88d82eb3f6399`.
+- `ENCEP Workspace Validation` — success (run `49407933585`).
+- `Phase 1 SmartMock shared fixtures` — success (run `49407933715`); both Orchestrator and Android fixture jobs completed successfully.
+- `ECEP-S5 Quality and Security Gate` — success (run `49407933677`); dependency install/audit, typecheck, tests, build, secret scan, isolated-container boundary, and backend exact-branch verification completed successfully.
+- `Android Offline Core` — success (run `49407933649`); local unit tests, debug APK build, signed release APK build, package/version/signing-certificate verification, and artifact uploads completed successfully.
+
+These results validate the listed checks only for the exact SHA above. They do not establish untested natural-language routing parity, add cancellation/backpressure guarantees, or constitute owner acceptance of Phase 1. PR #53 remains open and unmerged; no deployment was performed.
