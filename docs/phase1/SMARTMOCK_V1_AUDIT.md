@@ -144,3 +144,42 @@ Create a shared routing fixture contract from existing representative cases, run
 - This is a narrow SmartMock routing correctness fix within Phase 1. Validation is pending on the resulting commit; no acceptance, merge, or deployment is implied.
 
 - Follow-up test analysis showed the same substring also affected Orchestrator broad-task detection and Android broad-task detection. Both paths now apply the standalone-token check there as well; the shared fixture uses `Rapid adjustment` to isolate that false positive from legitimate `response` metadata scoring.
+
+## Follow-up — 2026-12-15: broader parity and execution-contract boundaries
+
+### Shared routing parity expansion
+
+The shared fixture corpus has been expanded beyond the original nine vectors to include mixed security/backend and performance/database prompts, cloud deployment, automated testing, backend/API endpoint wording, empty input, a one-slot explicit target, and mixed load-test/throughput wording. Both the Android JUnit test and Orchestrator Vitest test consume the same JSON fixture file and assert the expected ordered specialist IDs, determinism, uniqueness, CEA exclusion, QA inclusion when the limit permits it, and result-limit compliance.
+
+A shared fixture is an executable parity assertion, not proof that every natural-language prompt is equivalent. Ambiguous wording, typos, long/repetitive prompts, locale/tokenization edge cases, and broader mixed-domain ranking remain unspecified and are not represented as accepted behavior.
+
+### Output contract comparison
+
+The two implementations do not expose the same public output contract:
+
+- Orchestrator `SmartMockEngine.execute` emits typed `AgentEvent` objects through an asynchronous callback. Events carry an event ID, agent ID, run ID, sequence number, timestamp, stream kind, data payload, and session correlation key. Lifecycle, collaboration, assistant, and mock-tool events are separate records. Callback rejection propagates to the caller; the engine does not emit a successful terminal lifecycle event after a rejected callback.
+- Android `SmartMockEngine.simulate` returns one formatted `String`. It renders a human-readable approximation of lifecycle, collaboration, and mock-tool steps and ends with an explicit statement that no AI, network, tool execution, file change, or real test occurred. It does not emit typed events, event IDs, run/session correlation, callback acknowledgements, or a machine-readable execution summary.
+
+Therefore, parity currently means **specialist-routing parity only**. It does not mean event-stream, lifecycle, cancellation, or execution-contract parity. Do not treat the Android text rendering as an implementation of the Orchestrator `AgentEvent` protocol. A shared cross-platform event protocol would be a separate contract change and is not introduced in this Phase 1 parity patch.
+
+### Failure, close, cancellation, and queue semantics
+
+Verified Orchestrator behavior:
+- A rejected event callback rejects the current send; the existing regression test confirms the failure propagates and no successful CEA terminal lifecycle event is emitted.
+- `MockAdapter` serializes sends per session. The queue recovers after a rejected send, allowing a subsequent send to run.
+- Closing a session marks it closed and removes its session/handle records. A send already executing is not interrupted; it is allowed to finish. Sends still waiting in the queue reject when their turn arrives because the session is closed. A regression test now exercises this boundary.
+
+Explicit limitations:
+- There is no AbortSignal/cancellation token in `SessionHandle.send`, `AgentEventCallback`, or `SmartMockEngine.execute`. Closing a session is **not** cancellation of an in-flight simulation.
+- The per-session promise queue has no configured maximum depth, admission control, or backpressure. It is serial but **unbounded**. The tests do not claim a queue capacity or bounded-memory guarantee.
+- Android simulation is synchronous string construction and has no cancellation or queue API.
+
+These limitations are recorded as unsupported behavior, not silently represented as guarantees. No arbitrary queue limit or new cancellation API is added because the current Phase 1 contract does not define a capacity, cancellation signal, or cancellation terminal-event semantics. Defining those would require an explicit contract/acceptance decision before implementation.
+
+### Evidence and remaining acceptance work
+
+- Shared fixture CI must pass on the exact PR head for both Android and Orchestrator.
+- Orchestrator event ordering/correlation, callback failure, queue serialization/recovery, and close-vs-queued-send behavior are covered by unit tests.
+- Android simulation disclaimer and deterministic local output remain covered by Android tests.
+- Phase 1 remains active and unaccepted. This work does not authorize a merge, production deployment, Phase 2 work, or a new event/cancellation/queue-capacity contract.
+
