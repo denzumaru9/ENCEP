@@ -49,13 +49,20 @@ jobs:
           echo "Dependency audit exit code: $audit_status"
           exit 0
 
+      - name: Generate Prisma client
+        if: always()
+        run: pnpm --filter @encep/orchestrator db:generate
+
       - name: Typecheck
+        if: always()
         run: pnpm typecheck
 
       - name: Backend tests
+        if: always()
         run: pnpm --filter @encep/orchestrator test
 
       - name: Build workspace
+        if: always()
         run: pnpm build
 
       - name: Upload dependency audit evidence
