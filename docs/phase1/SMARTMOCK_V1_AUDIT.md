@@ -225,3 +225,14 @@ These results validate the listed checks only for the exact SHA above. They do n
 - The shared regression corpus has expanded from 23 to 27 cases, adding CI/CD underscore, e-commerce underscore, and end-to-end hyphen/space vectors. Both platforms consume the same expected ordered results.
 - This is a bounded parity correction derived from existing Orchestrator matching behavior, not a new routing capability or a change to the Phase 1 acceptance gate.
 - Validation is pending on the new branch head; no result from earlier commits is being used as evidence for these additions.
+
+## Exact-head validation — 2026-12-15 (27 shared fixtures)
+
+The separator-coverage expansion above is now validated on exact branch head `a80969527a9125c313b44dc06e126a1493fba39d`:
+
+- `Phase 1 SmartMock shared fixtures` — success (run `49409289434`); both Orchestrator and Android fixture jobs completed successfully against all 27 shared cases.
+- `ENCEP Workspace Validation` — success (run `49409289571`).
+- `ECEP-S5 Quality and Security Gate` — success (run `49409289457`).
+- `Android Offline Core` — success (run `49409289498`); local unit tests, debug APK build, signed release APK build, package/version/signing-certificate verification, and artifact uploads completed successfully.
+
+The workflow job listing confirms the Android job's steps, including APK builds and signing verification, all completed successfully. These checks validate only the listed workflows on this exact SHA. The 27 fixtures are bounded regression vectors, not proof of general natural-language equivalence. Phase 1 remains active and unaccepted; PR #53 remains open and unmerged. No deployment or production change was performed.
