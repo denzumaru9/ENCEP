@@ -4,7 +4,8 @@ import type { AgentEvent } from '@encep/shared';
 import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 import type { SessionGateway } from './session-gateway.js';
 import { timingSafeEqual } from 'node:crypto';
-import { validateChatMessage, validateSessionCreate, validateSessionId } from './realtime-command-validation.js';
+import { validateChatMessage } from './realtime-command-validation.js';
+import { createRealtimeSessionCommandHandlers } from './realtime-session-command-handlers.js';
 import type { OwnerSessionResolver } from '../ports/owner-session.js';
 import type { AgentRepository } from '../ports/agents.js';
 import type { AgentEventHistoryReader, AgentEventPublisher } from '../ports/events.js';
@@ -169,69 +170,16 @@ export class WebSocketServer {
         }
       });
 
-      // Session management events
-      socket.on('session:create', async (input: { projectName: string; message?: string }) => {
-        const validation = validateSessionCreate(input);
-        if (!validation.ok) {
-          socket.emit('chat:error', { message: validation.error });
-          return;
-        }
-        const data = validation.value;
-        if (!this.sessionGateway) {
-          socket.emit('chat:error', { message: 'Session gateway not available' });
-          return;
-        }
-        try {
-          const sessionId = await this.sessionGateway.createSession(data.projectName, data.message ?? 'Hello');
-          socket.emit('session:created', { sessionId, projectName: data.projectName });
-        } catch (err) {
-          console.error('[WS] Error creating session:', err);
-          socket.emit('chat:error', { message: 'Failed to create session' });
-        }
+      // Session management commands are orchestrated outside the Socket.IO transport.
+      const sessionCommands = createRealtimeSessionCommandHandlers({
+        getSessionGateway: () => this.sessionGateway,
+        emit: (event, payload) => { socket.emit(event, payload); },
+        onError: (context, error) => console.error(`[WS] Error ${context}:`, error),
       });
 
-      socket.on('session:switch', async (input: { sessionId: string }) => {
-        const validation = validateSessionId(input);
-        if (!validation.ok) {
-          socket.emit('chat:error', { message: validation.error });
-          return;
-        }
-        const data = validation.value;
-        if (!this.sessionGateway) {
-          socket.emit('chat:error', { message: 'Session gateway not available' });
-          return;
-        }
-        try {
-          if (await this.sessionGateway.hasStoredSession(data.sessionId)) {
-            socket.emit('session:switched', { sessionId: data.sessionId });
-          } else {
-            socket.emit('chat:error', { message: `Session ${data.sessionId} not found` });
-          }
-        } catch (err) {
-          console.error('[WS] Error switching session:', err);
-          socket.emit('chat:error', { message: 'Failed to switch session' });
-        }
-      });
-
-      socket.on('session:stop', async (input: { sessionId: string }) => {
-        const validation = validateSessionId(input);
-        if (!validation.ok) {
-          socket.emit('chat:error', { message: validation.error });
-          return;
-        }
-        const data = validation.value;
-        if (!this.sessionGateway) {
-          socket.emit('chat:error', { message: 'Session gateway not available' });
-          return;
-        }
-        try {
-          await this.sessionGateway.stopSession(data.sessionId);
-          socket.emit('session:stopped', { sessionId: data.sessionId });
-        } catch (err) {
-          console.error('[WS] Error stopping session:', err);
-          socket.emit('chat:error', { message: `Failed to stop session ${data.sessionId}` });
-        }
-      });
+      socket.on('session:create', (input: unknown) => sessionCommands.create(input));
+      socket.on('session:switch', (input: unknown) => sessionCommands.switch(input));
+      socket.on('session:stop', (input: unknown) => sessionCommands.stop(input));
 
       socket.on('session:list', async () => {
         if (!this.sessionGateway) {
