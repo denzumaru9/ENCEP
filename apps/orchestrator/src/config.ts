@@ -46,7 +46,7 @@ const envSchema = z.object({
   ENCEP_WEBAUTHN_ORIGIN: z.string().min(1).optional(),
   ENCEP_GITHUB_CLIENT_ID: z.string().min(1).optional(),
   ENCEP_GITHUB_CLIENT_SECRET: z.string().min(16).optional(),
-  ENCEP_OWNER_GITHUB_ID: z.string().regex(/^\\d+$/).optional(),
+  ENCEP_OWNER_GITHUB_ID: z.string().regex(/^\d+$/).optional(),
   ENCEP_GITHUB_CALLBACK_URL: z.string().url().optional(),
   ENCEP_WEB_ORIGIN: z.string().url().optional(),
   ENCEP_OAUTH_PKCE_SECRET: z.string().min(32).optional(),
