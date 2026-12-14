@@ -14,6 +14,7 @@ import type { PrismaClient } from '@prisma/client';
 import { OwnerIdentityStore } from './auth/owner-identity-store.js';
 import { OwnerPasskeyHttpController } from './auth/owner-passkey-http-controller.js';
 import { OwnerGithubOAuthController } from './auth/owner-github-oauth-controller.js';
+import { OwnerToolAuthorizationHttpController } from './auth/owner-tool-authorization-http-controller.js';
 
 async function main() {
   const config = loadConfig();
@@ -66,11 +67,19 @@ async function main() {
       })
     : null;
 
+  const ownerToolAuthorizationController = config.ENCEP_WEB_ORIGIN
+    ? new OwnerToolAuthorizationHttpController(db, config.ENCEP_WEB_ORIGIN)
+    : null;
+
   // HTTP server handles owner passkeys, hooks, health checks, and WebSocket upgrades.
   const hookHandler = hookReceiver.handler();
   const httpServer = http.createServer((req, res) => {
     if (ownerGithubOAuthController?.handles(req.url)) {
       void ownerGithubOAuthController.handle(req, res);
+      return;
+    }
+    if (ownerToolAuthorizationController?.handles(req.url)) {
+      void ownerToolAuthorizationController.handle(req, res);
       return;
     }
     if (passkeyController?.handles(req.url)) {
