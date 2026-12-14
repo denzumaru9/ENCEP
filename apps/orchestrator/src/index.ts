@@ -68,7 +68,7 @@ async function main() {
   wsServer.setOwnerIdentityStore(new OwnerIdentityStore(db));
 
   // Recover sessions left ACTIVE by an unclean shutdown. They can be resumed on demand.
-  await db.session.updateMany({ where: { status: 'ACTIVE' }, data: { status: 'IDLE' } });
+  await sessionRepository.recoverActiveSessions();
 
   // Seed agent metadata (for UI display)
   await seedAgentMetadata(agentRepository);
