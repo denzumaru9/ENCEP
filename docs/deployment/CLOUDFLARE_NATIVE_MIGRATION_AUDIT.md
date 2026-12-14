@@ -123,9 +123,9 @@ Official references checked 2026-12-14:
 - [x] Documented Cloudflare target roles and major incompatibilities.
 - [x] Target architecture does not require a personal computer.
 - [x] No billing, provisioning, production migration or deployment performed.
-- [ ] Full Prisma model/query inventory.
-- [ ] Full Redis command and Socket.IO event/client inventory.
-- [ ] Agent runtime feasibility decision.
+- [x] Full Orchestrator Prisma model/query inventory (cross-package/generated usage still to be confirmed).
+- [x] Orchestrator Redis command/channel and server Socket.IO event inventory (cross-client payload parity still open).
+- [x] Agent runtime blocker identified; execution service selection remains deferred pending cost/security proof.
 - [ ] D1 schema and repository adapter implemented and tested.
 - [ ] Durable Object WebSocket slice implemented and tested.
 - [ ] CI passes on exact migration commit.
