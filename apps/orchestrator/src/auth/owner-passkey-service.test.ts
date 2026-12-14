@@ -178,6 +178,63 @@ describe('OwnerPasskeyService step-up', () => {
     expect(generateAuthenticationOptions).not.toHaveBeenCalled();
   });
 
+  it('issues a session-bound step-up challenge with required user verification', async () => {
+    vi.mocked(generateAuthenticationOptions).mockResolvedValue({
+      challenge: 'step-up-options-challenge',
+    } as Awaited<ReturnType<typeof generateAuthenticationOptions>>);
+    const create = vi.fn().mockResolvedValue({});
+    const prisma = {
+      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1' }) },
+      ownerPasskey: { findMany: vi.fn().mockResolvedValue([
+        { credentialId: 'credential-id', transports: ['internal'] },
+      ]) },
+      ownerAuthChallenge: { create },
+    };
+
+    await service(prisma).beginStepUp('owner-1', 'session-1');
+
+    expect(generateAuthenticationOptions).toHaveBeenCalledWith(expect.objectContaining({
+      rpID: rp.rpID,
+      userVerification: 'required',
+      allowCredentials: [{ id: 'credential-id', transports: ['internal'] }],
+    }));
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        ownerIdentityId: 'owner-1',
+        sessionId: 'session-1',
+        purpose: 'step_up',
+        challengeHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+      }),
+    });
+  });
+
+  it('does not update the passkey or session when assertion verification fails', async () => {
+    vi.mocked(verifyAuthenticationResponse).mockResolvedValue({
+      verified: false,
+      authenticationInfo: {
+        userVerified: false,
+        newCounter: 0,
+        credentialDeviceType: 'singleDevice',
+        credentialBackedUp: false,
+      },
+    } as Awaited<ReturnType<typeof verifyAuthenticationResponse>>);
+    const transaction = vi.fn();
+    const prisma = {
+      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1' }) },
+      ownerPasskey: { findFirst: vi.fn().mockResolvedValue({
+        id: 'passkey-1', credentialId: 'credential-id',
+        publicKey: Buffer.from([1, 2, 3]), signCount: 4n, transports: ['internal'],
+      }) },
+      $transaction: transaction,
+    };
+
+    await expect(service(prisma).completeStepUp(
+      'owner-1', 'session-1', 'challenge',
+      { id: 'credential-id' } as never,
+    )).rejects.toThrow(/could not be verified/);
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
   it('requires a verified assertion, updates the counter, consumes the challenge, and steps up the session atomically', async () => {
     vi.mocked(verifyAuthenticationResponse).mockResolvedValue({
       verified: true,
