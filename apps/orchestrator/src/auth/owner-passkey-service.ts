@@ -82,7 +82,22 @@ export class OwnerPasskeyService {
 
   async beginRegistration(ownerIdentityId: string, sessionId: string) {
     const now = this.clock();
-    await this.requireActiveSession(ownerIdentityId, sessionId, now);
+    const recentCutoff = new Date(now.getTime() - 5 * 60 * 1000);
+    const session = await this.prisma.ownerSession.findFirst({
+      where: {
+        id: sessionId,
+        ownerIdentityId,
+        revokedAt: null,
+        expiresAt: { gt: now },
+        ownerIdentity: { is: { status: 'active' } },
+      },
+      select: { id: true, createdAt: true, stepUpAt: true },
+    });
+    if (!session) throw new Error('An active owner session is required');
+    if (session.createdAt <= recentCutoff &&
+        (!session.stepUpAt || session.stepUpAt <= recentCutoff)) {
+      throw new Error('Recent GitHub authentication or passkey step-up is required to register a passkey');
+    }
 
     const owner = await this.prisma.ownerIdentity.findFirst({
       where: { id: ownerIdentityId, status: 'active' },
@@ -149,7 +164,7 @@ export class OwnerPasskeyService {
     const credential = verification.registrationInfo.credential;
     await this.prisma.$transaction(async (tx) => {
       await this.consumeChallenge(tx, ownerIdentityId, sessionId, challenge, 'passkey_registration', now);
-      await this.assertSessionInTransaction(tx, ownerIdentityId, sessionId, now);
+      await this.assertSessionInTransaction(tx, ownerIdentityId, sessionId, now, false, true);
       const owner = await tx.ownerIdentity.findFirst({
         where: { id: ownerIdentityId, status: 'active' },
         select: { id: true },
@@ -308,7 +323,9 @@ export class OwnerPasskeyService {
     sessionId: string,
     now: Date,
     stepUp = false,
+    requireRecentAuthentication = false,
   ): Promise<void> {
+    const recentCutoff = new Date(now.getTime() - 5 * 60 * 1000);
     const updated = await tx.ownerSession.updateMany({
       where: {
         id: sessionId,
@@ -316,6 +333,12 @@ export class OwnerPasskeyService {
         revokedAt: null,
         expiresAt: { gt: now },
         ownerIdentity: { is: { status: 'active' } },
+        ...(requireRecentAuthentication ? {
+          OR: [
+            { createdAt: { gt: recentCutoff } },
+            { stepUpAt: { gt: recentCutoff } },
+          ],
+        } : {}),
       },
       data: stepUp ? { stepUpAt: now, lastSeenAt: now } : { lastSeenAt: now },
     });
