@@ -50,95 +50,92 @@ Fase 30 — Proactive Intelligence & Production Readiness
 STATUS ROADMAP — STATUS OPERASIONAL TERKINI (PEMERIKSAAN 2026-12-14)
 -----------------------------------------------------------------------
 
-FASE AKTIF: FASE 0 — REPOSITORY STABILIZATION & AUDIT
------------------------------------------------------
-Branch kerja: mobile/offline-first-android-core.
-PR aktif: PR #1, "refactor(rebrand): standardize repository identity as ENCEP",
-Draft/open, belum di-merge. Commit kode terbaru yang diuji: b226cb66353afd1b8e9b6605e7476cb090faa729.
-Perbaikan startup pada apps/android/app/src/main/java/com/encep/app/MainActivity.java mencegah sidebar item ditambahkan dua kali ke parent; ini adalah perbaikan kandidat kuat untuk crash sebelum UI tampil, tetapi konfirmasi akhir tetap memerlukan uji perangkat nyata.
-CI pull_request pada exact commit kode b226cb66353afd1b8e9b6605e7476cb090faa729: ENCEP Workspace Validation run 49184392437 success dan Android Offline Core run 49184392433 success. Artifact signed release ID 16705706094 (encep-android-signed-release), digest ZIP sha256:c40f0235ac7a6cc77b715b1ac4344dc08ffdeb7dceca4f40f5144f8ca4631e51, tersedia dan belum kedaluwarsa.
-Log verifikasi release mengonfirmasi applicationId com.encep.app, versionCode 6, versionName Beta 0.0.0.1, signature verification berhasil, dan certificate SHA-256 cocok dengan fingerprint acuan permanen 607a743e20c527a09f99750067816ba440b8caf694a13af0735478c7e5e55aa8.
-Artifact release bukan bukti instalasi/update atau startup pada perangkat nyata. HEAD dokumentasi sebelum pembaruan status ini adalah b226cb66353afd1b8e9b6605e7476cb090faa729; commit dokumentasi yang dihasilkan harus dipisahkan dari commit kode yang diuji.
-Pemeriksaan metadata PR mengonfirmasi base branch main dan PR masih Draft/open.
-Tidak ada merge atau deploy yang dilakukan dalam pekerjaan ini.
+RINGKASAN REPOSITORY DAN PENERIMAAN
+-----------------------------------
+Branch utama: main.
+Exact HEAD saat pembaruan status ini: b97a5ce29ce9fa6b455381b66f4f30c5bc0de90f.
+PR #1, "refactor(rebrand): standardize repository identity as ENCEP":
+MERGED ke main pada 2026-12-14. Merge commit:
+b97a5ce29ce9fa6b455381b66f4f30c5bc0de90f.
+Pemilik proyek telah menerima Fase 0 setelah verifikasi aplikasi pada
+perangkat: aplikasi dapat dibuka dan berjalan, restart membuat sesi baru,
+riwayat percakapan sebelumnya tetap tersedia, serta data lokal tetap
+tersimpan. CI PR #1 berhasil sebelum merge. Penerimaan Fase 0 dan merge
+merupakan keputusan eksplisit pemilik proyek; snapshot status sebelumnya
+yang menyebut PR masih Draft/open dan gate Fase 0 belum diterima sudah usang.
 
-Alasan Fase 0 tetap aktif:
-- PR #1 masih mengerjakan stabilisasi identitas/rebranding ENCEP dan fondasi
-  Android offline-first.
-- CI, build, dan signing pada exact HEAD kini berhasil, tetapi tes instalasi/
-  update pada perangkat nyata, review penerimaan PR, serta bukti ketahanan
-  penyimpanan lokal/offline di perangkat belum lengkap.
-- Belum ada acceptance decision Fase 0; karena itu fase lanjutan tidak boleh
-  dijadikan fase aktif.
-
-BUKTI CI PADA EXACT HEAD 1583edd295ada7a8416e5924361c702db6c99bb6
----------------------------------------------------------------------
-- ENCEP Workspace Validation, pull_request, run 49150119353: success.
-  Job mencakup install dependensi dengan frozen lockfile, Prisma client
-  generation, TypeScript validation, backend unit tests, dan build seluruh
-  workspace applications/packages. Job Android di workflow ini juga lulus
-  untuk Android unit tests dan debug APK.
-- Android Offline Core, pull_request, run 49150119295: success.
-  Langkah unit tests/debug APK, konfigurasi persistent signing, signed release
-  build, verifikasi package/version/fingerprint, dan upload signed release
-  artifact seluruhnya completed/success.
-- Artifact signed release: ID 16691582123, nama
-  encep-android-signed-release, tersedia pada GitHub Actions run 49150119295.
-  Digest ZIP artifact: sha256:c69c0d8393097fc0496ecd100eebe1788b5c7e182fa461c768ef31fa57dbe351.
-- Log verifikasi release mengonfirmasi applicationId com.encep.app,
-  versionCode 5, versionName 0.5.0, signature verification berhasil, dan
-  certificate SHA-256 cocok dengan fingerprint acuan permanen:
-  607a743e20c527a09f99750067816ba440b8caf694a13af0735478c7e5e55aa8.
-- Bukti ini hanya berlaku untuk exact HEAD di atas. Artifact release tersedia
-  sebagai Actions artifact, bukan bukti instalasi/update perangkat nyata.
-
-ACCEPTANCE GATE FASE 0 YANG MASIH TERBUKA
+FASE 0 — REPOSITORY STABILIZATION & AUDIT
 -----------------------------------------
-1. Lakukan uji instalasi/update pada perangkat Android sasaran; pastikan
-   package ID dan signing certificate cocok dengan aplikasi yang saat ini
-   terpasang serta versionCode memenuhi syarat update. Jangan menghapus APK
-   lama sebelum kecocokan ini dipastikan.
-2. Verifikasi perilaku offline dan persistensi Room pada perangkat nyata,
-   termasuk restart aplikasi dan retensi percakapan/tugas lokal.
-3. Review penerimaan diff PR #1 dan keputusan produk dilakukan hanya oleh
-   pemilik proyek/pengguna yang ditetapkan. Pemeriksaan teknis otomatis,
-   CI, dan audit kualitas tetap berjalan; review atau persetujuan pengguna
-   lain tidak menjadi syarat maupun otoritas penerimaan. Dokumentasikan
-   dampak kompatibilitas rebranding serta periksa perubahan terhadap base/main.
-   Perubahan package Android dari com.aicomp.app menjadi com.encep.app berarti
-   tidak dapat menggantikan instalasi lama dengan package ID com.aicomp.app;
-   uji harus mengidentifikasi package aplikasi yang benar-benar terpasang
-   pada HP pengguna.
-4. Tinjau warning toolchain/deprecation dari log CI dan tentukan apakah
-   merupakan blocker atau backlog terukur; jangan mengubah dependency/action
-   tanpa dasar dan validasi.
-5. Lengkapi bukti audit, daftar blocker, dan keputusan penerimaan Fase 0.
-   PR tetap Draft/open sampai pengguna memberi persetujuan yang diperlukan;
-   tidak ada merge atau deploy otomatis.
+STATUS: DITERIMA PEMILIK PROYEK.
+- Identitas repository dan aplikasi ENCEP distandardisasi melalui PR #1.
+- CI workspace dan Android pada perubahan PR berhasil sebelum merge.
+- Uji perangkat oleh pemilik proyek mengonfirmasi aplikasi berjalan,
+  restart memulai sesi percakapan baru, dan percakapan sebelumnya tetap
+  tersedia dalam History.
+- Data percakapan lokal tetap tersimpan setelah aplikasi ditutup/dibuka.
+- Merge tercatat pada main di commit
+  b97a5ce29ce9fa6b455381b66f4f30c5bc0de90f.
 
-POSISI FASE 1 DAN FASE 2
-------------------------
-Komponen SmartMock Engine dan Smart Intelligence Core telah ditemukan dalam
-repository (termasuk adaptasi Android dan pengujian terkait). Keberadaan kode
-tersebut dicatat sebagai implementasi/pekerjaan awal Fase 1 dan Fase 2, bukan
-bukti bahwa fase-fase tersebut telah resmi diterima. Keduanya tidak menjadi
-fase aktif sebelum Fase 0 memenuhi acceptance gate dan transisi fase
-dikonfirmasi berdasarkan bukti serta urutan roadmap.
+Catatan kompatibilitas: application ID Android ENCEP adalah
+com.encep.app. Package lama com.aicomp.app merupakan aplikasi Android
+terpisah dan tidak dapat diperbarui langsung sebagai package yang sama.
+Catatan ini tetap menjadi informasi kompatibilitas; bukan alasan untuk
+membatalkan penerimaan Fase 0 yang telah diberikan pemilik proyek.
+
+FASE AKTIF: FASE 1 — SMARTMOCK ENGINE V1
+---------------------------------------
+Branch dasar: main.
+Baseline repository: b97a5ce29ce9fa6b455381b66f4f30c5bc0de90f.
+Status implementasi: KOMPONEN SMARTMOCK TELAH ADA, tetapi cakupan, integrasi,
+ketepatan perilaku, dan kelengkapan tes Fase 1 belum dinyatakan diterima.
+Keberadaan kode atau tes awal bukan bukti bahwa Fase 1 selesai.
+
+Fokus milestone awal Fase 1:
+1. Audit implementasi SmartMock yang sudah ada pada baseline main.
+2. Petakan kontrak, alur pemanggilan, dependency, adaptasi Android, serta
+   hubungan dengan Smart Intelligence Core tanpa memperluas scope Fase 1.
+3. Inventarisasi tes yang tersedia, celah coverage, perilaku yang belum
+   dibuktikan, dan risiko regresi.
+4. Susun acceptance checks yang diturunkan dari tujuan Fase 1 yang sudah
+   ditetapkan; jangan mengubah tujuan atau acceptance gate secara sepihak.
+5. Setelah audit, implementasikan hanya gap yang terbukti berada dalam scope,
+   lalu verifikasi pada exact commit yang diuji.
+
+Dependency: Fase 0 telah diterima. Tidak ada blocker transisi fase yang
+diketahui dari status penerimaan Fase 0. Pekerjaan Fase 1 tetap harus
+memverifikasi dependency teknis aktual sebelum perubahan kode.
+
+FASE 2 — SMART INTELLIGENCE CORE V2
+-----------------------------------
+Komponen Smart Intelligence Core dan adaptasi Android/pengujian terkait
+telah ditemukan dalam repository. Statusnya dicatat sebagai implementasi
+awal/parsial yang belum dinilai ulang pada baseline terbaru. Fase 2 belum
+aktif dan belum diterima; jangan memulai pekerjaan fase ini sebelum urutan
+roadmap mengizinkan atau ada dependency yang secara eksplisit diperlukan
+untuk Fase 1.
 
 ATURAN PEMUTAKHIRAN STATUS
 --------------------------
-Status ini menggantikan snapshot historis Fase 11 sebagai status operasional
-saat ini. Fase aktif berikutnya hanya boleh ditetapkan setelah acceptance gate
-fase sebelumnya diverifikasi. Jangan menganggap nomor PR, nama branch,
-keberadaan kode, atau CI dari SHA lama sebagai bukti penerimaan fase.
-Status fase lain harus ditampilkan sebagai belum dimulai, implementasi parsial,
-validasi, atau diterima sesuai bukti yang dapat diperiksa.
+Snapshot ini menggantikan seluruh status operasional lama yang menyebut
+Fase 0 aktif, PR #1 Draft/open, atau acceptance Fase 0 belum diberikan.
+Riwayat CI dan artifact pada commit lama tetap merupakan bukti historis
+untuk SHA masing-masing, bukan bukti CI pada HEAD dokumentasi terbaru.
 
-Status implementasi fase lain tidak boleh disimpulkan dari keberadaan PR atau
-CI saja. Gunakan command S untuk CI, F untuk grafik status, dan G untuk laporan
-fase aktif. Bedakan secara eksplisit: diimplementasikan, sedang diuji/
-divalidasi, dan resmi diterima. Hijau hanya untuk fase yang acceptance gate-nya
-telah terpenuhi dan penerimaannya terverifikasi.
+Fase aktif berikutnya hanya boleh ditetapkan setelah acceptance gate fase
+sebelumnya diverifikasi dan penerimaannya tercatat. Jangan menganggap nomor
+PR, nama branch, keberadaan kode, atau CI dari SHA lama sebagai bukti
+penerimaan fase.
+
+Status setiap fase harus membedakan:
+- belum dimulai;
+- implementasi parsial/tersedia;
+- sedang diuji atau divalidasi;
+- diterima pemilik proyek.
+
+Status implementasi fase lain tidak boleh disimpulkan dari keberadaan PR
+atau CI saja. Gunakan command S untuk CI, F untuk grafik status, dan G
+untuk laporan fase aktif. Hijau hanya untuk fase yang acceptance gate-nya
+terpenuhi dan penerimaannya terverifikasi.
 
 B. PROGRAM LINTAS FASE: ENCEP ELITE ENGINEERING & CONTINUOUS EVOLUTION
 -------------------------------------------------------------------------
