@@ -215,6 +215,11 @@ describe('OwnerPasskeyService step-up', () => {
       requireUserVerification: true,
       credential: expect.objectContaining({ counter: 4, id: 'credential-id' }),
     }));
+    expect(tx.ownerAuthChallenge.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        ownerIdentityId: 'owner-1', sessionId: 'session-1', purpose: 'step_up', consumedAt: null,
+      }),
+    }));
     expect(tx.ownerPasskey.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: 'passkey-1', ownerIdentityId: 'owner-1', signCount: 4n },
       data: expect.objectContaining({ signCount: 5n, lastUsedAt: now }),
