@@ -251,6 +251,14 @@ export class OwnerGithubOAuthController {
     }
     const providerUserId = String(user.id);
     if (providerUserId !== this.config.expectedOwnerGithubId) {
+      // Reuse the persistence boundary so rejected non-owner bootstrap attempts
+      // are recorded without trusting a client-supplied actor identity.
+      await this.store.bootstrapGithubOwner({
+        providerUserId,
+        providerLogin: user.login,
+        expectedOwnerGithubId: this.config.expectedOwnerGithubId,
+        now,
+      });
       throw new Error('GitHub account is not the configured ENCEP owner');
     }
 
