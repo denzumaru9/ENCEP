@@ -81,5 +81,10 @@ export function loadConfig(): Config {
     console.error('GitHub OAuth client ID/secret, owner ID, callback URL, web origin, and PKCE secret must be configured together');
     process.exit(1);
   }
+  if (result.data.ENCEP_WEB_ORIGIN && result.data.ENCEP_WEBAUTHN_ORIGIN &&
+      result.data.ENCEP_WEB_ORIGIN !== result.data.ENCEP_WEBAUTHN_ORIGIN) {
+    console.error('ENCEP_WEB_ORIGIN and ENCEP_WEBAUTHN_ORIGIN must match for same-origin passkey requests');
+    process.exit(1);
+  }
   return result.data;
 }
