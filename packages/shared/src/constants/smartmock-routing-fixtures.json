@@ -296,6 +296,56 @@
         "qa-tester"
       ],
       "source": "Cross-platform build stop-word and standalone API token regression"
+    },
+    {
+      "id": "ci-cd-underscore",
+      "prompt": "Atur CI_CD pipeline",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "infra-engineer",
+        "devops-engineer",
+        "sre-engineer",
+        "qa-tester"
+      ],
+      "source": "Regression: Orchestrator ci.cd regex accepts underscore separators; Android literal hint must match."
+    },
+    {
+      "id": "ecommerce-underscore",
+      "prompt": "Buat e_commerce platform",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "technical-architect",
+        "frontend-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Regression: Orchestrator e.commerce regex accepts underscore separators; Android literal hint must match."
+    },
+    {
+      "id": "end-to-end-hyphenated",
+      "prompt": "Jalankan end-to-end testing",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "automation-qa-tester",
+        "qa-tester",
+        "load-tester"
+      ],
+      "source": "Regression: Orchestrator end.to.end regex accepts hyphen separators; Android literal hint must match."
+    },
+    {
+      "id": "end-to-end-spaced",
+      "prompt": "Jalankan end to end testing",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "automation-qa-tester",
+        "qa-tester",
+        "load-tester"
+      ],
+      "source": "Regression: Orchestrator end.to.end regex accepts whitespace separators; Android literal hint must match."
     }
   ],
   "notYetSpecified": [
