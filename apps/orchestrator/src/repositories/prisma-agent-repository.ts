@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import type { AgentRepository, AgentStatusSnapshot } from '../ports/agents.js';
+import type { AgentMetadata, AgentRepository, AgentStatusSnapshot } from '../ports/agents.js';
 
 /** Prisma implementation of the portable agent repository contract. */
 export class PrismaAgentRepository implements AgentRepository {
@@ -9,6 +9,20 @@ export class PrismaAgentRepository implements AgentRepository {
     await this.db.agent.update({
       where: { configId },
       data: { status: 'IDLE', sessionId: null, taskId: null },
+    });
+  }
+
+  async resetAllOffline(): Promise<void> {
+    await this.db.agent.updateMany({
+      data: { status: 'OFFLINE', sessionId: null, taskId: null },
+    });
+  }
+
+  async upsertMetadata(agent: AgentMetadata): Promise<void> {
+    await this.db.agent.upsert({
+      where: { configId: agent.configId },
+      update: { status: 'IDLE' },
+      create: { ...agent, status: 'IDLE' },
     });
   }
 
