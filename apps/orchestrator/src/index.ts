@@ -12,7 +12,6 @@ import { FileWatcher } from './services/file-watcher.js';
 import { WebSocketServer } from './services/websocket-server.js';
 import { createAdapter } from './adapters/index.js';
 import { AGENT_ROLES } from '@encep/shared';
-import type { PrismaClient } from '@prisma/client';
 import { OwnerIdentityStore } from './auth/owner-identity-store.js';
 
 async function main() {
@@ -72,7 +71,7 @@ async function main() {
   await db.session.updateMany({ where: { status: 'ACTIVE' }, data: { status: 'IDLE' } });
 
   // Seed agent metadata (for UI display)
-  await seedAgentMetadata(db);
+  await seedAgentMetadata(agentRepository);
 
   await new Promise<void>((resolve, reject) => {
     const onError = (error: Error) => {
@@ -120,25 +119,18 @@ async function main() {
 }
 
 /** Seed all agent metadata in DB so UI can display them from boot */
-async function seedAgentMetadata(db: PrismaClient) {
+async function seedAgentMetadata(agentRepository: PrismaAgentRepository) {
   // Reset all agents to OFFLINE on boot
-  await db.agent.updateMany({
-    data: { status: 'OFFLINE', sessionId: null, taskId: null },
-  });
+  await agentRepository.resetAllOffline();
 
   // Upsert all MVP agents as IDLE
   const mvpAgents = AGENT_ROLES.filter(r => r.mvpActive);
   for (const role of mvpAgents) {
-    await db.agent.upsert({
-      where: { configId: role.id },
-      update: { status: 'IDLE' },
-      create: {
-        configId: role.id,
-        name: role.name,
-        role: role.role,
-        icon: role.icon,
-        status: 'IDLE',
-      },
+    await agentRepository.upsertMetadata({
+      configId: role.id,
+      name: role.name,
+      role: role.role,
+      icon: role.icon,
     });
   }
   console.log(`[ENCEP] ${mvpAgents.length} agents seeded`);
