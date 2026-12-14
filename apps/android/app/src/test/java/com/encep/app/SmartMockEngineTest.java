@@ -75,6 +75,21 @@ public class SmartMockEngineTest {
         ), engine.selectSpecialists("Perbaiki aplikasi Android mobile"));
     }
 
+    @Test public void buildSubstringDoesNotTriggerUiSpecialists() {
+        List<String> selected = new SmartMockEngine().selectSpecialists("Build backend API");
+
+        assertTrue(selected.contains("backend-engineer"));
+        assertFalse(selected.contains("frontend-engineer"));
+        assertFalse(selected.contains("ux-designer"));
+    }
+
+    @Test public void recognizesStandaloneUiAndUxHints() {
+        SmartMockEngine engine = new SmartMockEngine();
+
+        assertTrue(engine.selectSpecialists("UI").contains("frontend-engineer"));
+        assertTrue(engine.selectSpecialists("UX").contains("ux-designer"));
+    }
+
     @Test public void routingIsDeterministicAndValidForEmptyAndMixedDomainPrompts() {
         SmartMockEngine engine = new SmartMockEngine();
         String[] prompts = {
