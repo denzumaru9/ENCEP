@@ -68,7 +68,7 @@ export interface RepositoryInventory {
 }
 
 const AREAS: RepositoryArea[] = ['android', 'orchestrator', 'web', 'shared', 'docs', 'workflow', 'config', 'other'];
-const SECRET_PATH = /(^|\/)(\.env(?:\.[^/]*)?|secrets?(?:[._-][^/]*)?|credentials?(?:[._-][^/]*)?|id_rsa(?:\.pub)?|\.npmrc|\.pypirc|\.netrc)(?:\/|$)|\.(?:pem|key|p12|pfx|jks|keystore)$/i;
+const SECRET_PATH = /(^|\/)(\.env(?:\.(?!example(?:\.|$)|sample(?:\.|$)|template(?:\.|$))[^/]*)?|secrets?(?:[._-][^/]*)?|credentials?(?:[._-][^/]*)?|id_rsa(?:\.pub)?|\.npmrc|\.pypirc|\.netrc)(?:\/|$)|\.(?:pem|key|p12|pfx|jks|keystore)$/i;
 const MANIFEST_PATH = /(^|\/)(package\.json|pnpm-workspace\.yaml|build\.gradle(?:\.kts)?|settings\.gradle(?:\.kts)?|Cargo\.toml|pyproject\.toml)$/;
 
 function safePath(path: string): string {
