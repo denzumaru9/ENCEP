@@ -622,3 +622,95 @@ bertentangan dalam dokumen ini.
      penerimaan setiap fase.
    - Jika dokumen lain atau redaksi lama bertentangan, ketetapan terbaru
      ini yang berlaku dan dokumen terkait harus diselaraskan.
+
+KETETAPAN ARSITEKTUR HOSTING — CLOUDflare-NATIVE TANPA KOMPUTER PRIBADI
+------------------------------------------------------------------------
+Tanggal keputusan: 2026-12-14
+Status: DISETUJUI PEMILIK PROYEK; RENCANA MIGRASI, BELUM DIIMPLEMENTASIKAN.
+
+1. KEPUTUSAN UTAMA
+   - ENCEP tidak boleh bergantung pada komputer pribadi pengguna sebagai
+     server, host Orchestrator, tunnel origin, atau runtime yang harus selalu
+     menyala. Pengguna menyatakan tidak memiliki komputer.
+   - Target arsitektur hosting adalah Cloudflare-native sejauh kompatibel:
+     Cloudflare Workers untuk API/edge runtime, D1 untuk data relasional,
+     Durable Objects untuk state/koordinasi real-time yang sesuai, Queues
+     untuk pekerjaan asynchronous, dan R2 bila diperlukan untuk object/file
+     storage.
+   - Dashboard Worker yang sudah ada tetap dipertahankan selama kompatibel.
+     URL deployment yang telah tercatat: https://encep.denzumaru.workers.dev.
+   - Jangan menggunakan Render, Neon, Upstash, atau layanan yang
+     mengharuskan komputer pribadi sebagai fondasi arsitektur baru ini.
+
+2. MIGRASI BUKAN SEKADAR PERGANTIAN KONFIGURASI
+   - Orchestrator saat ini menggunakan Node.js, Prisma/PostgreSQL,
+     ioredis/Redis, Socket.IO, dan komponen runtime yang mungkin tidak
+     kompatibel langsung dengan Workers.
+   - Audit seluruh penggunaan API Node.js, database/ORM, transaksi,
+     koneksi persisten, pub/sub, stream, WebSocket, filesystem, process,
+     dan adapter agent sebelum menentukan desain pengganti.
+   - Buat lapisan repository/data-access dan kontrak layanan agar migrasi
+     skema dari PostgreSQL ke D1 dilakukan bertahap, dengan migrasi data,
+     integritas relasi, indeks, transaksi, dan pengujian kompatibilitas.
+   - Petakan Redis pub/sub/streams ke Durable Objects, Queues, atau layanan
+     Cloudflare lain hanya jika semantik dan jaminan konsistensinya cocok.
+     Jangan menganggap D1/KV sebagai pengganti Redis atau PostgreSQL
+     satu-banding-satu.
+   - Evaluasi Socket.IO dan WebSocket; gunakan Durable Objects/WebSocket
+     native atau rancangan lain yang terbukti cocok. Jangan mengklaim
+     kompatibilitas tanpa uji koneksi, reconnect, concurrency, dan auth.
+   - Runtime eksekusi agent/sandbox yang memerlukan proses OS, shell,
+     filesystem bebas, atau container tidak boleh dipaksakan ke Worker.
+     Pisahkan sebagai komponen tersendiri dan pilih hanya layanan cloud
+     yang sesuai batas keamanan, kuota, dan biaya. Jika belum ada pilihan
+     yang layak, tandai sebagai blocker; jangan berpura-pura fitur tersedia.
+
+3. BIAYA DAN PERSETUJUAN
+   - Prioritaskan tier gratis/no-cost tanpa kartu pembayaran jika tersedia,
+     tetapi verifikasi syarat, kuota, sleeping/hibernation, batas CPU,
+     storage, request, egress, dan kebijakan provider terkini.
+   - Jangan mengaktifkan billing, memasukkan metode pembayaran, membuat
+     resource berbayar, atau melewati batas gratis tanpa persetujuan
+     eksplisit pemilik proyek.
+   - Jangan menjanjikan uptime 24/7 atau kapasitas produksi dari free tier
+     sebelum ada bukti pengujian dan verifikasi batas layanan.
+   - Semua secret harus disimpan pada secret manager/binding provider yang
+     sesuai; jangan meminta atau menuliskan secret di chat, commit, atau log.
+
+4. URUTAN IMPLEMENTASI WAJIB
+   a. Audit kontrak Orchestrator dan inventarisasi semua dependency runtime.
+   b. Buat matriks kompatibilitas Cloudflare Workers, D1, Durable Objects,
+      Queues, R2, dan batas runtime untuk tiap komponen.
+   c. Rancang target architecture dan keputusan migrasi data/API/realtime.
+   d. Implementasikan vertical slice terkecil pada branch terpisah.
+   e. Tambahkan schema/migrations, adapter, unit/integration tests, dan
+      pengujian concurrency, auth, reconnect, failure/retry, serta limits.
+   f. Jalankan seluruh monorepo checks dan CI pada exact HEAD SHA.
+   g. Uji deployment staging dan Android client terhadap API cloud.
+   h. Migrasikan traffic hanya setelah acceptance criteria lulus dan
+      pemilik proyek menyetujui perubahan produksi/deploy.
+
+5. KRITERIA PENERIMAAN
+   - Tidak ada ketergantungan pada komputer pribadi pengguna.
+   - Dashboard dan API berjalan pada deployment cloud yang terverifikasi.
+   - Persistensi D1 dan migrasi data terbukti benar melalui tes.
+   - Queue/realtime memiliki jaminan retry, idempotency, ordering atau
+     consistency yang terdokumentasi sesuai kebutuhan.
+   - Auth, tenant/Creator isolation, secret handling, rate limits,
+     observability, dan recovery diuji.
+   - Batas kuota dan biaya provider didokumentasikan; tidak ada billing
+     berbayar yang diaktifkan tanpa izin.
+   - Status sandbox/agent runtime dilaporkan terpisah; tidak boleh disebut
+     tersedia sampai benar-benar diimplementasikan dan diuji.
+   - Seluruh klaim implementasi, validasi, dan penerimaan terikat ke commit
+     SHA dan hasil CI yang sesuai.
+
+6. STATUS DAN KEWENANGAN
+   - Keputusan arsitektur ini disetujui untuk dicatat dan diteliti/
+     diimplementasikan dalam branch kerja. Ini bukan persetujuan otomatis
+     untuk merge, release, deploy, migrasi data produksi, atau billing.
+   - PR #52 (jika masih terbuka) harus diselaraskan dengan ketetapan ini;
+     dokumen lama yang mengarahkan penggunaan komputer pribadi, Neon,
+     atau Upstash tidak boleh dianggap sebagai arsitektur target.
+   - ROADMAP.txt tetap sumber utama tujuan dan fase resmi. Ketetapan ini
+     tidak menambah atau mengubah 31 fase, dependency, maupun acceptance gate.
