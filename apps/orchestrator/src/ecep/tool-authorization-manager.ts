@@ -174,7 +174,7 @@ export class ToolAuthorizationManager {
     requestId?: string,
   ): Promise<ToolApproval> {
     const now = this.clock();
-    requireStepUp(principal, now);
+    requirePrincipal(principal);
     requireWorkspaceId(workspaceId);
     const definition = this.registry.get(toolId);
     const sensitive = definition.approvalRequired || definition.risk === 'execute' || definition.risk === 'external';
