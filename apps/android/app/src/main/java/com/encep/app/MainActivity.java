@@ -155,7 +155,7 @@ public class MainActivity extends Activity {
 
         LinearLayout composer = new LinearLayout(this);
         composer.setOrientation(LinearLayout.HORIZONTAL);
-        composer.setGravity(Gravity.BOTTOM);
+        composer.setGravity(Gravity.CENTER_VERTICAL);
         Button attachImage = button("＋");
         attachImage.setContentDescription("Lampirkan gambar");
         composer.addView(attachImage, new LinearLayout.LayoutParams(dp(48), dp(50)));
@@ -166,12 +166,13 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams inputP = new LinearLayout.LayoutParams(0, -2, 1);
         inputP.leftMargin = dp(7);
         composer.addView(messageInput, inputP);
-        root.addView(composer);
-        Button sendMessage = button("➤");
+        Button sendMessageButton = button("➤");
+        sendMessageButton.setContentDescription("Kirim pesan");
         LinearLayout.LayoutParams sendP = new LinearLayout.LayoutParams(dp(56), dp(50));
-        sendP.topMargin = dp(9);
-        root.addView(sendMessage, sendP);
-        sendMessage.setOnClickListener(v -> sendMessage());
+        sendP.leftMargin = dp(7);
+        composer.addView(sendMessageButton, sendP);
+        sendMessageButton.setOnClickListener(v -> sendMessage());
+        root.addView(composer);
 
         TextView footer = text("ENCEP  /  OFFLINE-FIRST NODE", 9, 0xFF718477, true);
         footer.setGravity(Gravity.CENTER);
@@ -477,7 +478,11 @@ public class MainActivity extends Activity {
 
             TextView body = text(message.content, 14, 0xFFEAF2EE, false);
             body.setGravity(Gravity.START);
-            body.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.78f));
+            if (assistant) {
+                body.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+            } else {
+                body.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.78f));
+            }
             content.addView(body);
             if (message.attachmentUri != null && !message.attachmentUri.isEmpty()) {
                 try {
@@ -510,9 +515,9 @@ public class MainActivity extends Activity {
             metaParams.topMargin = dp(2);
             content.addView(meta, metaParams);
 
-            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(-2, -2);
+            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(assistant ? -1 : -2, -2);
             contentParams.leftMargin = assistant ? 0 : dp(42);
-            contentParams.rightMargin = assistant ? dp(42) : 0;
+            contentParams.rightMargin = assistant ? 0 : 0;
             row.addView(content, contentParams);
 
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
