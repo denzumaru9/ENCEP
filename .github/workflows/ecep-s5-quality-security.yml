@@ -1,0 +1,51 @@
+name: ECEP-S5 Quality and Security Gate
+
+on:
+  pull_request:
+    branches: ["**"]
+  push:
+    branches: ["main", "ecep/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ecep-s5-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-security:
+    name: Frozen install, dependency audit, typecheck, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level high
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Backend tests
+        run: pnpm --filter @encep/orchestrator test
+
+      - name: Build workspace
+        run: pnpm build
