@@ -182,4 +182,7 @@ These limitations are recorded as unsupported behavior, not silently represented
 - Orchestrator event ordering/correlation, callback failure, queue serialization/recovery, and close-vs-queued-send behavior are covered by unit tests.
 - Android simulation disclaimer and deterministic local output remain covered by Android tests.
 - Phase 1 remains active and unaccepted. This work does not authorize a merge, production deployment, Phase 2 work, or a new event/cancellation/queue-capacity contract.
+### Parity mismatch found and corrected during CI
+
+The expanded fixture run exposed a concrete catalog-search mismatch: the shared Orchestrator metadata for Load Tester includes the domain phrase `load testing`, so the token `testing` in an automated-testing prompt contributes to its score. Android's manually maintained Load Tester search string omitted that canonical domain phrase and therefore did not select the same specialist. Android's Load Tester searchable metadata has now been extended with the corresponding load/stress testing, performance analysis, capacity planning, bottleneck, and soak-test vocabulary. The shared fixture remains strict and expects the Orchestrator's observed ordered output; it is not weakened to hide the mismatch. Exact-head Android and Orchestrator CI must pass before parity is considered validated.
 
