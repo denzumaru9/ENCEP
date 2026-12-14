@@ -133,6 +133,46 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  publish-webauthn-dependencies:
+    name: Commit pnpm-resolved WebAuthn dependencies
+    needs: webauthn-dependency-resolution
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+
+      - name: Download pnpm-generated dependency files
+        uses: actions/download-artifact@v4
+        with:
+          name: encep-webauthn-pnpm-resolution-${{ github.event.pull_request.head.sha }}
+          path: /tmp/encep-webauthn-resolution
+
+      - name: Apply and commit generated manifests and lockfile
+        env:
+          PR_BRANCH: ${{ github.head_ref }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          cp /tmp/encep-webauthn-resolution/apps/orchestrator/package.json apps/orchestrator/package.json
+          cp /tmp/encep-webauthn-resolution/apps/web/package.json apps/web/package.json
+          cp /tmp/encep-webauthn-resolution/pnpm-lock.yaml pnpm-lock.yaml
+          if git diff --quiet; then
+            echo "Generated dependency files already match the branch."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/orchestrator/package.json apps/web/package.json pnpm-lock.yaml
+          git commit -m "build(auth): add pnpm-resolved WebAuthn dependencies"
+          git push origin "HEAD:$PR_BRANCH"
+
   android:
     name: Android unit tests and debug APK
     runs-on: ubuntu-latest
