@@ -76,7 +76,7 @@ function parseActiveEcepStage(content: string): string {
   const explicitStages = [...content.matchAll(/^Tahap ECEP aktif:\s*(ECEP-S\d+)\s*$/gim)]
     .map((match) => match[1]);
   const inProgressStages = [...content.matchAll(/^ECEP-S(\d+)\s+—[^\n]*\nStatus:\s*SEDANG DIKERJAKAN\b/gim)]
-    .map((match) => \`ECEP-S\${match[1]}\`);
+    .map((match) => `ECEP-S${match[1]}`);
 
   if (explicitStages.length !== 1 || inProgressStages.length !== 1) {
     const code = explicitStages.length > 1 || inProgressStages.length > 1 ? 'CONFLICT' : 'INVALID_FORMAT';
@@ -89,7 +89,7 @@ function parseActiveEcepStage(content: string): string {
 
   if (explicitStages[0] !== inProgressStages[0]) {
     throw new PolicyContextError(
-      \`ECEP stage conflict: active declaration is \${explicitStages[0]}, but in-progress section is \${inProgressStages[0]}\`,
+      `ECEP stage conflict: active declaration is ${explicitStages[0]}, but in-progress section is ${inProgressStages[0]}`,
       'CONFLICT',
       'subroadmap.txt',
     );
