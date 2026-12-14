@@ -10,6 +10,9 @@ public class SmartIntelligenceCoreTest {
         assertTrue(result.contains("TINGGI"));
         assertTrue(result.contains("validasi input"));
         assertTrue(result.contains("RULE-BASED LOCAL"));
+        assertTrue(result.contains("security-engineer"));
+        assertTrue(result.contains("qa-tester"));
+        assertTrue(result.contains("Spesialis hanya rekomendasi"));
     }
 
     @Test public void explicitPlanningCommandReturnsStructuredSteps() {
