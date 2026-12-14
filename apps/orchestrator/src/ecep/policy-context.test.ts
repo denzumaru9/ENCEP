@@ -334,6 +334,40 @@ describe('ECEP policy context and kernel', () => {
     expect(kernel.getState()).toBe('stopped');
     await expect(kernel.shutdown()).resolves.toBeUndefined();
   });
+  it('rejects concurrent shutdown while initialization rollback is in progress', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    const startupError = new Error('module startup failed');
+    let markStopping!: () => void;
+    let releaseStop!: () => void;
+    const stopping = new Promise<void>((resolve) => { markStopping = resolve; });
+    const stopGate = new Promise<void>((resolve) => { releaseStop = resolve; });
+    let stopCalls = 0;
+
+    kernel.register({
+      id: 'partially-started',
+      start: () => { throw startupError; },
+      stop: async () => {
+        stopCalls += 1;
+        markStopping();
+        await stopGate;
+      },
+    });
+
+    const initialization = kernel.initialize();
+    await stopping;
+    expect(kernel.getState()).toBe('initializing');
+    await expect(kernel.shutdown()).rejects.toThrow(
+      'Cannot shut down ECEP kernel while initialization is in progress',
+    );
+    expect(stopCalls).toBe(1);
+
+    releaseStop();
+    await expect(initialization).rejects.toBe(startupError);
+    expect(kernel.getState()).toBe('failed');
+    expect(stopCalls).toBe(1);
+  });
+
   it('preserves startup and rollback failures when module cleanup also fails', async () => {
     const dir = await fixture();
     const kernel = new EcepKernel(dir);
