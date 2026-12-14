@@ -269,10 +269,10 @@ C. PEMETAAN ECEP KE FASE RESMI
 ------------------------------
 Fase 5  — penalaran engineering, analisis masalah, perencanaan solusi.
 Fase 6  — dokumentasi teknis, knowledge retrieval, provenance dan code knowledge.
-Fase 7  — integrasi provider/tool dengan izin dan kontrak yang jelas.
+Fase 7  — integrasi provider/tool, GitHub, konektor repository, dan layanan eksternal
+           melalui kontrak serta izin yang jelas.
 Fase 22 — kolaborasi agen spesialis dan orkestrasi review.
 Fase 23 — memori engineering, keputusan arsitektur, pelajaran dan provenance.
-Fase 7  — integrasi GitHub, konektor repository, dan layanan eksternal melalui kontrak tool.
 Fase 24 — provider model dan runtime inference yang dapat diganti.
 Fase 25 — runtime lokal/cloud yang efisien, opsi gratis/berbiaya rendah, kontrol resource.
 Fase 26 — isolasi runtime, sandbox, permission boundary, secret handling, security review dan hardening.
