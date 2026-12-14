@@ -12,7 +12,7 @@ export interface MockExecutionSummary {
 const STOP_WORDS = new Set([
   'yang', 'dan', 'atau', 'untuk', 'dengan', 'dari', 'pada', 'dalam', 'buat',
   'tolong', 'saya', 'kami', 'kita', 'the', 'and', 'for', 'with', 'from',
-  'this', 'that', 'your', 'you', 'please', 'complete', 'lengkap',
+  'this', 'that', 'your', 'you', 'please', 'complete', 'lengkap', 'build',
 ]);
 
 function words(value: string): string[] {
