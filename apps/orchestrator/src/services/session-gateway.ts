@@ -2,6 +2,7 @@ import type { PrismaClient } from '@prisma/client';
 import type { AgentEvent } from '@encep/shared';
 import type { GatewayAdapter, SessionHandle } from '../adapters/adapter.js';
 import type { AgentEventPublisher } from '../ports/events.js';
+import type { SessionRepository } from '../ports/sessions.js';
 
 const TEAM_LEAD_SYSTEM_PROMPT = `You are the Team Lead of ENCEP — an AI engineering organization with 20 specialist agents.
 
@@ -97,6 +98,7 @@ export class SessionGateway {
   constructor(
     private adapter: GatewayAdapter,
     private eventBus: Pick<AgentEventPublisher, 'publish' | 'publishStatus'>,
+    private sessionRepository: SessionRepository,
     private db: PrismaClient,
     private idleTimeoutMs: number = 30 * 60 * 1000,
   ) {}
@@ -130,11 +132,7 @@ export class SessionGateway {
 
     this.sessions.set(sessionId, { handle, projectName, activeAgents: new Set(), inFlight: 0 });
     try {
-      await this.db.session.upsert({
-        where: { sessionId },
-        update: { projectName, status: 'ACTIVE' },
-        create: { projectName, sessionId, status: 'ACTIVE' },
-      });
+      await this.sessionRepository.createOrActivate({ sessionId, projectName });
     } catch (error) {
       this.sessions.delete(sessionId);
       await handle.close().catch(() => undefined);
@@ -148,7 +146,7 @@ export class SessionGateway {
   async sendMessage(sessionId: string, message: string, targetAgent?: string): Promise<void> {
     const active = this.sessions.get(sessionId);
     if (active) {
-      await this.db.session.update({ where: { sessionId }, data: { status: 'ACTIVE' } });
+      await this.sessionRepository.setStatus(sessionId, 'ACTIVE');
       this.clearIdleTimer(sessionId);
       active.inFlight += 1;
       try {
@@ -163,7 +161,7 @@ export class SessionGateway {
     }
 
     // An IDLE session has been hibernated. Reopen it with the adapter's resume ID.
-    const saved = await this.db.session.findUnique({ where: { sessionId } });
+    const saved = await this.sessionRepository.get(sessionId);
     if (!saved || saved.status === 'STOPPED') {
       throw new Error(`Session is not available: ${sessionId}`);
     }
@@ -171,15 +169,7 @@ export class SessionGateway {
   }
 
   async listSessions(): Promise<Array<{ sessionId: string; projectName: string; status: string }>> {
-    const dbSessions = await this.db.session.findMany({
-      where: { status: { not: 'STOPPED' } },
-      orderBy: { lastActive: 'desc' },
-    });
-    return dbSessions.map((session) => ({
-      sessionId: session.sessionId,
-      projectName: session.projectName,
-      status: session.status.toLowerCase(),
-    }));
+    return this.sessionRepository.listActive();
   }
 
   hasSession(sessionId: string): boolean {
@@ -187,7 +177,7 @@ export class SessionGateway {
   }
 
   async hasStoredSession(sessionId: string): Promise<boolean> {
-    const session = await this.db.session.findUnique({ where: { sessionId }, select: { status: true } });
+    const session = await this.sessionRepository.get(sessionId);
     return Boolean(session && session.status !== 'STOPPED');
   }
 
@@ -205,7 +195,7 @@ export class SessionGateway {
         await this.eventBus.publishStatus(agentId, 'IDLE');
       }
     }
-    await this.db.session.updateMany({ where: { sessionId }, data: { status: 'STOPPED' } });
+    await this.sessionRepository.setStatus(sessionId, 'STOPPED');
     console.log(`[SessionGW] Session stopped: ${sessionId}`);
   }
 
@@ -216,10 +206,7 @@ export class SessionGateway {
     await this.adapter.stopAll();
     this.sessions.clear();
     if (sessionIds.length) {
-      await this.db.session.updateMany({
-        where: { sessionId: { in: sessionIds }, status: 'ACTIVE' },
-        data: { status: 'IDLE' },
-      });
+      await this.sessionRepository.setStatusesIf(sessionIds, 'ACTIVE', 'IDLE');
     }
   }
 
@@ -247,6 +234,6 @@ export class SessionGateway {
     await active.handle.close();
     this.sessions.delete(sessionId);
     this.idleTimers.delete(sessionId);
-    await this.db.session.updateMany({ where: { sessionId }, data: { status: 'IDLE' } });
+    await this.sessionRepository.setStatus(sessionId, 'IDLE');
   }
 }
