@@ -114,13 +114,13 @@
     },
     {
       "id": "rapid-response-is-not-api",
-      "prompt": "Tingkatkan rapid response",
+      "prompt": "Rapid adjustment",
       "targetAgent": null,
       "limit": 4,
       "expected": [
         "qa-tester"
       ],
-      "source": "Regression: the substring api inside rapid must not activate backend routing"
+      "source": "Regression: the substring api inside rapid must not activate API hint or broad-task routing"
     }
   ],
   "notYetSpecified": [
