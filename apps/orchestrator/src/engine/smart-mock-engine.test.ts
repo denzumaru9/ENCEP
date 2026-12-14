@@ -27,7 +27,6 @@ describe('SmartMockEngine', () => {
     expect(events.some((event) => String(event.data.text ?? '').includes('SIMULASI MOCK'))).toBe(true);
     expect(events.every((event) => event.stream !== 'error')).toBe(true);
   });
-});
 
   it('emits an ordered lifecycle with stable run and session correlation', async () => {
     const events: Array<{
@@ -73,4 +72,4 @@ describe('SmartMockEngine', () => {
       ).toEqual(['start', 'end']);
     }
   });
-
+});
