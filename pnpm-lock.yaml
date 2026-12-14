@@ -78,8 +78,8 @@ importers:
         specifier: ^11.18.2
         version: 11.18.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       immer:
-        specifier: ^10.2.0
-        version: 10.2.0
+        specifier: ^11.2.14
+        version: 11.2.14
       next:
         specifier: ^15.5.29
         version: 15.5.29(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -100,7 +100,7 @@ importers:
         version: 4.8.4
       zustand:
         specifier: ^5.1.0
-        version: 5.1.0(@types/react@19.3.3)(immer@10.2.0)(react@19.3.1)
+        version: 5.1.0(@types/react@19.3.3)(immer@11.2.14)(react@19.3.1)
     devDependencies:
       '@tailwindcss/postcss':
         specifier: ^4.3.5
@@ -1424,8 +1424,8 @@ packages:
     resolution: {integrity: sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==}
     engines: {node: '>=0.10.0'}
 
-  immer@10.2.0:
-    resolution: {integrity: sha512-d/+XTN3zfODyjr89gM3mPq1WNX2B8pYsu7eORitdwyA2sBubnTl3laYlBk4sXY5FUa5qTZGBDPJICVbvqzjlbw==}
+  immer@11.2.14:
+    resolution: {integrity: sha512-Xujh/D+NWN1mM/eJb30ASOOTrI74DA6BV+SdkvfeIvHt8Pk70h0lP5l4LRIvBcEujxbw7LbVTFvcxgGg6pgvKA==}
 
   inherits@2.0.4:
     resolution: {integrity: sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==}
@@ -3502,7 +3502,7 @@ snapshots:
     dependencies:
       safer-buffer: 2.1.2
 
-  immer@10.2.0: {}
+  immer@11.2.14: {}
 
   inherits@2.0.4: {}
 
@@ -4634,10 +4634,10 @@ snapshots:
 
   zod@4.6.7: {}
 
-  zustand@5.1.0(@types/react@19.3.3)(immer@10.2.0)(react@19.3.1):
+  zustand@5.1.0(@types/react@19.3.3)(immer@11.2.14)(react@19.3.1):
     optionalDependencies:
       '@types/react': 19.3.3
-      immer: 10.2.0
+      immer: 11.2.14
       react: 19.3.1
 
   zwitch@2.0.4: {}
