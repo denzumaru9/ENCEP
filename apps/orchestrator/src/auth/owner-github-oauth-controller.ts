@@ -64,12 +64,13 @@ function sendRedirect(res: ServerResponse, location: string, cookies?: string[])
   res.end();
 }
 
-function sendError(res: ServerResponse, status: number, message: string): void {
+function sendError(res: ServerResponse, status: number, message: string, cookies?: string[]): void {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
+    ...(cookies ? { 'Set-Cookie': cookies } : {}),
   });
   res.end(JSON.stringify({ error: message }));
 }
@@ -134,9 +135,11 @@ export class OwnerGithubOAuthController {
         await this.start(res);
         return;
       }
-      await this.callback(req.url ?? '', res);
+      await this.callback(req, res);
     } catch {
-      sendError(res, 400, 'GitHub authentication could not be completed');
+      const clearState = ['encep_oauth_state=; Path=/auth/github/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=0'];
+      sendError(res, 400, 'GitHub authentication could not be completed',
+        path === '/auth/github/callback' ? clearState : undefined);
     }
   }
 
@@ -194,21 +197,33 @@ export class OwnerGithubOAuthController {
     authorize.searchParams.set('state', state);
     authorize.searchParams.set('code_challenge', challenge);
     authorize.searchParams.set('code_challenge_method', 'S256');
-    sendRedirect(res, authorize.toString());
+    sendRedirect(res, authorize.toString(), [
+      `encep_oauth_state=${state}; Path=/auth/github/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=${Math.floor(OAUTH_STATE_TTL_MS / 1000)}`,
+    ]);
   }
 
-  private async callback(requestUrl: string, res: ServerResponse): Promise<void> {
-    const parsed = new URL(requestUrl, this.webOrigin);
+  private async callback(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const parsed = new URL(req.url ?? '', this.webOrigin);
     const code = parsed.searchParams.get('code') ?? '';
     const state = parsed.searchParams.get('state') ?? '';
     if (!code || code.length > 2048 || !/^[A-Za-z0-9_-]{32,128}$/.test(state)) {
-      sendError(res, 400, 'OAuth callback parameters are invalid');
+      sendError(res, 400, 'OAuth callback parameters are invalid', [
+        'encep_oauth_state=; Path=/auth/github/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
+      ]);
+      return;
+    }
+    if (readCookie(req.headers.cookie, 'encep_oauth_state') !== state) {
+      sendError(res, 400, 'OAuth browser state validation failed', [
+        'encep_oauth_state=; Path=/auth/github/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
+      ]);
       return;
     }
 
     const now = this.clock();
     if (!(await this.store.consumeChallenge(state, 'oauth', now))) {
-      sendError(res, 400, 'OAuth state is invalid, expired, or already used');
+      sendError(res, 400, 'OAuth state is invalid, expired, or already used', [
+        'encep_oauth_state=; Path=/auth/github/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
+      ]);
       return;
     }
 
@@ -294,6 +309,7 @@ export class OwnerGithubOAuthController {
     const cookies = [
       `encep_owner_session=${sessionToken}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`,
       `encep_owner_csrf=${csrfToken}; Path=/; Secure; SameSite=Lax; Max-Age=${maxAge}`,
+      'encep_oauth_state=; Path=/auth/github/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
     ];
     sendRedirect(res, this.webOrigin.toString(), cookies);
   }
