@@ -15,6 +15,7 @@ import { OwnerIdentityStore } from './auth/owner-identity-store.js';
 import { OwnerPasskeyHttpController } from './auth/owner-passkey-http-controller.js';
 import { OwnerGithubOAuthController } from './auth/owner-github-oauth-controller.js';
 import { OwnerToolAuthorizationHttpController } from './auth/owner-tool-authorization-http-controller.js';
+import { RedisAuthRateLimit } from './auth/auth-rate-limiter.js';
 
 async function main() {
   const config = loadConfig();
@@ -43,6 +44,8 @@ async function main() {
   hookReceiver.setDb(db);
   const fileWatcher = new FileWatcher(eventBus);
 
+  const authRateLimit = new RedisAuthRateLimit(redisPub);
+
   // Owner passkey routes are enabled only with a complete, validated RP configuration.
   const passkeyController = config.ENCEP_WEBAUTHN_RP_ID &&
     config.ENCEP_WEBAUTHN_RP_NAME && config.ENCEP_WEBAUTHN_ORIGIN
@@ -50,7 +53,7 @@ async function main() {
         rpID: config.ENCEP_WEBAUTHN_RP_ID,
         rpName: config.ENCEP_WEBAUTHN_RP_NAME,
         origin: config.ENCEP_WEBAUTHN_ORIGIN,
-      })
+      }, authRateLimit)
     : null;
 
   const ownerGithubOAuthController = config.ENCEP_GITHUB_CLIENT_ID &&
@@ -68,7 +71,7 @@ async function main() {
     : null;
 
   const ownerToolAuthorizationController = config.ENCEP_WEB_ORIGIN
-    ? new OwnerToolAuthorizationHttpController(db, config.ENCEP_WEB_ORIGIN)
+    ? new OwnerToolAuthorizationHttpController(db, config.ENCEP_WEB_ORIGIN, authRateLimit)
     : null;
 
   // HTTP server handles owner passkeys, hooks, health checks, and WebSocket upgrades.
