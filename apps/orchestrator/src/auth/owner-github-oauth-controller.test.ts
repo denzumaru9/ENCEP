@@ -151,6 +151,88 @@ describe('OwnerGithubOAuthController', () => {
     expect(cookies[1]).not.toContain('HttpOnly');
   });
 
+
+  it('revokes an owner session only after same-origin CSRF validation and clears both cookies', async () => {
+    const { createHash } = await import('node:crypto');
+    const token = 'owner-session-token';
+    const csrf = 'csrf-token-with-sufficient-entropy';
+    const csrfTokenHash = createHash('sha256').update(csrf, 'utf8').digest('hex');
+    const session = {
+      id: 'session-1',
+      tokenHash: 'stored-token-hash',
+      revokedAt: null,
+      expiresAt: new Date('2027-01-01T00:00:00Z'),
+      stepUpAt: null,
+      ownerIdentity: {
+        id: 'owner-1', providerUserId: '123456',
+        providerLogin: 'encep-owner', status: 'active',
+      },
+    };
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const prisma = {
+      ownerSession: {
+        findUnique: vi.fn().mockResolvedValue(session),
+        findFirst: vi.fn().mockResolvedValue({ csrfTokenHash }),
+        updateMany,
+      },
+    };
+    const controller = new OwnerGithubOAuthController(
+      prisma as unknown as PrismaClient, config,
+    );
+    const res = responseRecorder();
+
+    await controller.handle({
+      method: 'POST',
+      url: '/auth/logout',
+      headers: {
+        origin: config.webOrigin,
+        cookie: 'encep_owner_session=' + token,
+        'x-csrf-token': csrf,
+      },
+    } as unknown as IncomingMessage, res.response);
+
+    expect(res.status()).toBe(204);
+    expect(updateMany).toHaveBeenCalledTimes(2);
+    const cookies = res.headers()['Set-Cookie'] as string[];
+    expect(cookies).toHaveLength(2);
+    expect(cookies.every(cookie => cookie.includes('Max-Age=0'))).toBe(true);
+  });
+
+  it('does not revoke an owner session when logout CSRF validation fails', async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const prisma = {
+      ownerSession: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 'session-1', revokedAt: null,
+          expiresAt: new Date('2027-01-01T00:00:00Z'),
+          ownerIdentity: {
+            id: 'owner-1', providerUserId: '123456',
+            providerLogin: 'encep-owner', status: 'active',
+          },
+        }),
+        findFirst: vi.fn().mockResolvedValue(null),
+        updateMany,
+      },
+    };
+    const controller = new OwnerGithubOAuthController(
+      prisma as unknown as PrismaClient, config,
+    );
+    const res = responseRecorder();
+
+    await controller.handle({
+      method: 'POST',
+      url: '/auth/logout',
+      headers: {
+        origin: config.webOrigin,
+        cookie: 'encep_owner_session=owner-session-token',
+        'x-csrf-token': 'csrf-token-with-sufficient-entropy',
+      },
+    } as unknown as IncomingMessage, res.response);
+
+    expect(res.status()).toBe(403);
+    expect(updateMany).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects OAuth state replay before making any provider request', async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 0 });
     const fetcher = vi.fn();
