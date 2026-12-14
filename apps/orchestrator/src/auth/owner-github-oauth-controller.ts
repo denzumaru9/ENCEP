@@ -120,7 +120,8 @@ export class OwnerGithubOAuthController {
       return;
     }
     if (path === '/auth/logout') {
-      await this.logout(req, res);
+      try { await this.logout(req, res); }
+      catch { sendError(res, 400, 'Logout could not be completed'); }
       return;
     }
     if (req.method !== 'GET') {
