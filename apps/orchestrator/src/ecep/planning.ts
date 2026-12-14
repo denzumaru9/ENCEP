@@ -197,3 +197,45 @@ export function buildEngineeringPlan(
     traceability,
   };
 }
+
+export interface ChangeRecord {
+  workItemId: string;
+  commitSha: string;
+  changedFiles: string[];
+  acceptanceCheckIds: string[];
+}
+
+export interface ChangeTraceLink extends ChangeRecord {}
+
+export function linkChangesToPlan(
+  plan: EngineeringPlan,
+  changes: ChangeRecord[],
+): ChangeTraceLink[] {
+  const items = new Map(plan.planned.map((item) => [item.id, item]));
+  const seen = new Set<string>();
+  return changes.map((change) => {
+    const item = items.get(change.workItemId);
+    if (!item) throw new Error('Change references a work item that is not planned: ' + change.workItemId);
+    if (!/^[a-f0-9]{40}$/i.test(change.commitSha)) throw new Error('Change evidence must include a full commit SHA');
+    const key = change.workItemId + ':' + change.commitSha;
+    if (seen.has(key)) throw new Error('Duplicate change evidence for work item and commit');
+    seen.add(key);
+    if (change.changedFiles.length === 0) throw new Error('Change evidence must include changed files');
+    const allowed = new Set(item.filePaths.map(normalizeRepoPath));
+    const changedFiles = change.changedFiles.map(normalizeRepoPath);
+    for (const path of changedFiles) {
+      if (!allowed.has(path)) throw new Error('Diff contains a file outside the planned file scope: ' + path);
+    }
+    const checkIds = new Set(item.acceptanceChecks.map((check) => check.id));
+    if (change.acceptanceCheckIds.length === 0
+      || change.acceptanceCheckIds.some((id) => !checkIds.has(id))) {
+      throw new Error('Change evidence references missing or unknown acceptance checks');
+    }
+    return {
+      workItemId: change.workItemId,
+      commitSha: change.commitSha,
+      changedFiles: [...new Set(changedFiles)].sort(),
+      acceptanceCheckIds: [...new Set(change.acceptanceCheckIds)].sort(),
+    };
+  });
+}
