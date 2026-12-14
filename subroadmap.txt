@@ -229,38 +229,67 @@ Tujuan dan acceptance:
 - Rencana di luar fase aktif ditolak atau dimasukkan ke backlog.
 
 ECEP-S4 — Evidence Registry and Verification
-Status: IMPLEMENTASI DAN VERIFIKASI TEKNIS LULUS; MENUNGGU REVIEW DAN
-  PENERIMAAN PEMILIK PROYEK pada PR #20.
+Status: IMPLEMENTASI DASAR DAN MESIN LIFECYCLE SUDAH DITAMBAHKAN;
+  VERIFIKASI EXACT HEAD BERJALAN; REVIEW DAN PENERIMAAN PEMILIK PROYEK
+  BELUM DIBERIKAN.
+  PR #20: https://github.com/denzumaru9/encep/pull/20
   Branch: ecep/s4-evidence-registry.
-  Exact HEAD tervalidasi: 7fc141e4c211abaa2f35b4f8ebe5eb504a60df9e.
-  Cakupan implementasi: EvidenceRecord, EvidenceStore, EvidenceRegistry
-  asynchronous, QualityGateResult, freshness berbasis exact commit
-  SHA/waktu, model PostgreSQL/Prisma, migration, dan PrismaEvidenceStore.
-  Bukti CI exact HEAD:
+  Exact HEAD implementasi lifecycle saat pencatatan: 2e9831f51596b94251153589a2b5c52aa1a56c79.
+  Bukti historis Evidence Registry pada HEAD sebelumnya:
   - ENCEP Workspace Validation run 49227396469: success.
   - ECEP-S0 Inventory Reproduction run 49227396437: success.
-  - PostgreSQL 16 migration deploy: success.
-  - PostgreSQL integration test lintas tiga PrismaClient: 1 test passed.
+  - PostgreSQL 16 migration deploy dan integrasi evidence lintas tiga
+    PrismaClient: success; 1 integration test passed.
   - Backend suite: 9 test files dan 64 tests passed.
   - TypeScript validation, workspace build, Android unit tests, dan debug
     APK build: success.
-  - Review threads dan review submissions: belum ada.
-  PR #20 masih open dan belum di-merge; acceptance pemilik proyek belum
-  diberikan. CI dan implementasi tidak dianggap sebagai penerimaan.
+  - Bukti historis di atas tidak menggantikan CI exact HEAD lifecycle terbaru.
 Tujuan:
 - Menyimpan dan mengevaluasi bukti engineering secara tahan restart.
-Pekerjaan:
-- Definisikan EvidenceRecord dan QualityGateResult.
-- Hubungkan hasil test/build/CI/review ke exact commit SHA.
-- Tentukan aturan freshness dan invalidation.
-- Simpan evidence dan hasil quality gate secara durable melalui PostgreSQL.
+- Menegakkan lifecycle planned -> implemented -> tested -> validated ->
+  accepted sebagai state machine yang memvalidasi setiap perpindahan.
+Implementasi tambahan S4.1–S4.7:
+- S4.1 State machine: hanya transisi berurutan yang sah; revision compare
+  mencegah stale write; transisi ilegal ditolak.
+- S4.2 Persistence: EngineeringWorkItem, EngineeringLifecycleTransition,
+  dan migration PostgreSQL/Prisma.
+- S4.3 Evidence/gate: implemented memerlukan diff passed; tested memerlukan
+  test passed; validated memerlukan passing Quality Gate pada exact SHA dan
+  review evidence yang menjadi bagian gate.
+- S4.4 Approval: accepted memerlukan LifecycleApproval yang terikat ke
+  work item, revision, commit SHA, waktu, dan actor project_owner; keputusan
+  otorisasi diverifikasi melalui LifecycleAuthorizer yang wajib diinjeksi.
+- S4.5 Invalidation: perubahan commit dilakukan melalui revision_reset,
+  mengembalikan status ke planned, dan mempertahankan riwayat revision lama.
+  Bukti dari SHA lama tidak dapat meloloskan revision baru.
+- S4.6 Durability/concurrency/audit: transaksi database melakukan
+  compare-and-swap revision dan append transition secara atomik; audit
+  percobaan transisi yang ditolak disimpan; riwayat dibaca ulang lintas
+  PrismaClient independen.
+- S4.7 Tests: unit tests untuk jalur sah/tidak sah, bukti stale/failed,
+  approval, revision reset, optimistic concurrency, dan PostgreSQL
+  integration untuk restart recovery serta concurrent writes.
+Batas operasional yang masih harus dijaga:
+- Mesin lifecycle dan adapter Prisma tersedia sebagai service; belum
+  diklaim terhubung ke endpoint/runtime aplikasi ENCEP.
+- accepted fail-closed jika LifecycleAuthorizer tidak dihubungkan ke
+  identitas pemilik yang terautentikasi. Jangan menggunakan actorKind dari
+  input pengguna sebagai bukti identitas. Integrasi autentikasi tepercaya
+  harus tersedia sebelum lifecycle dipakai untuk penerimaan di runtime.
+- Riwayat transisi/audit disimpan melalui adapter PostgreSQL; akses database
+  dan migrasi production tetap mengikuti otorisasi perubahan produksi.
 Acceptance:
 - Bukti dari SHA lama tidak dapat dianggap sebagai validasi SHA terbaru.
-- EvidenceRecord dan QualityGateResult tetap tersedia setelah proses dimulai ulang.
-- Migration dapat diterapkan pada database proyek dan dibuktikan melalui
-  integrasi PostgreSQL pada environment yang memiliki DATABASE_URL.
-- Status planned, implemented, tested, validated, dan accepted terpisah.
-- Kegagalan atau bukti yang hilang ditampilkan secara eksplisit.
+- EvidenceRecord, QualityGateResult, WorkItem, transition, dan audit tetap
+  tersedia setelah proses dimulai ulang.
+- Migration dapat diterapkan pada PostgreSQL dan integration tests nyata lulus.
+- Semua transisi ilegal ditolak; accepted hanya dapat dilakukan dengan
+  approval pemilik proyek yang diverifikasi melalui authorizer tepercaya.
+- Konflik revision bersamaan tidak menghasilkan dua transisi pada revision
+  yang sama; penolakan tercatat dalam audit.
+- Implementasi, tes, validasi, dan acceptance tetap merupakan status berbeda.
+- CI harus lulus pada exact HEAD terbaru; acceptance S4 tetap menunggu
+  review dan persetujuan eksplisit pemilik proyek. PR #20 belum di-merge.
 
 ECEP-S5 — Quality and Security Gate
 Status: BELUM DIMULAI.
