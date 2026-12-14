@@ -54,7 +54,7 @@ describe('OwnerPasskeyService registration', () => {
     } as Awaited<ReturnType<typeof generateRegistrationOptions>>);
     const ownerAuthChallengeCreate = vi.fn().mockResolvedValue({});
     const prisma = {
-      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1' }) },
+      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1', createdAt: now, stepUpAt: null }) },
       ownerIdentity: { findFirst: vi.fn().mockResolvedValue({ id: 'owner-1', providerLogin: 'owner' }) },
       ownerPasskey: { findMany: vi.fn().mockResolvedValue([
         { credentialId: 'existing-credential', transports: ['internal'] },
@@ -81,6 +81,23 @@ describe('OwnerPasskeyService registration', () => {
       }),
     });
     expect(options.challenge).toBe('registration-challenge');
+  });
+
+  it('requires recent authentication or step-up before passkey enrollment', async () => {
+    const prisma = {
+      ownerSession: { findFirst: vi.fn().mockResolvedValue({
+        id: 'session-1',
+        createdAt: new Date(now.getTime() - 60 * 60 * 1000),
+        stepUpAt: null,
+      }) },
+      ownerIdentity: { findFirst: vi.fn() },
+      ownerPasskey: { findMany: vi.fn() },
+      ownerAuthChallenge: { create: vi.fn() },
+    };
+    await expect(service(prisma).beginRegistration('owner-1', 'session-1'))
+      .rejects.toThrow(/Recent GitHub authentication or passkey step-up/);
+    expect(prisma.ownerIdentity.findFirst).not.toHaveBeenCalled();
+    expect(prisma.ownerAuthChallenge.create).not.toHaveBeenCalled();
   });
 
   it('refuses registration when the owner session is inactive', async () => {
@@ -116,7 +133,7 @@ describe('OwnerPasskeyService registration', () => {
       ownerAuthAudit: { create: vi.fn().mockResolvedValue({}) },
     };
     const prisma = {
-      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1' }) },
+      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1', createdAt: now, stepUpAt: null }) },
       $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<void>) => callback(tx)),
     };
 
@@ -138,6 +155,14 @@ describe('OwnerPasskeyService registration', () => {
         consumedAt: null,
       }),
     }));
+    expect(tx.ownerSession.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        OR: [
+          { createdAt: { gt: new Date(now.getTime() - 5 * 60 * 1000) } },
+          { stepUpAt: { gt: new Date(now.getTime() - 5 * 60 * 1000) } },
+        ],
+      }),
+    }));
     expect(tx.ownerPasskey.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         ownerIdentityId: 'owner-1',
@@ -155,7 +180,7 @@ describe('OwnerPasskeyService registration', () => {
     } as Awaited<ReturnType<typeof verifyRegistrationResponse>>);
     const transaction = vi.fn();
     const prisma = {
-      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1' }) },
+      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1', createdAt: now, stepUpAt: null }) },
       $transaction: transaction,
     };
     await expect(service(prisma).completeRegistration(
@@ -170,7 +195,7 @@ describe('OwnerPasskeyService step-up', () => {
 
   it('requires at least one owner passkey before issuing step-up options', async () => {
     const prisma = {
-      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1' }) },
+      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1', createdAt: now, stepUpAt: null }) },
       ownerPasskey: { findMany: vi.fn().mockResolvedValue([]) },
     };
     await expect(service(prisma).beginStepUp('owner-1', 'session-1'))
@@ -184,7 +209,7 @@ describe('OwnerPasskeyService step-up', () => {
     } as Awaited<ReturnType<typeof generateAuthenticationOptions>>);
     const create = vi.fn().mockResolvedValue({});
     const prisma = {
-      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1' }) },
+      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1', createdAt: now, stepUpAt: null }) },
       ownerPasskey: { findMany: vi.fn().mockResolvedValue([
         { credentialId: 'credential-id', transports: ['internal'] },
       ]) },
@@ -220,7 +245,7 @@ describe('OwnerPasskeyService step-up', () => {
     } as Awaited<ReturnType<typeof verifyAuthenticationResponse>>);
     const transaction = vi.fn();
     const prisma = {
-      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1' }) },
+      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1', createdAt: now, stepUpAt: null }) },
       ownerPasskey: { findFirst: vi.fn().mockResolvedValue({
         id: 'passkey-1', credentialId: 'credential-id',
         publicKey: Buffer.from([1, 2, 3]), signCount: 4n, transports: ['internal'],
@@ -252,7 +277,7 @@ describe('OwnerPasskeyService step-up', () => {
       ownerAuthAudit: { create: vi.fn().mockResolvedValue({}) },
     };
     const prisma = {
-      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1' }) },
+      ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1', createdAt: now, stepUpAt: null }) },
       ownerPasskey: { findFirst: vi.fn().mockResolvedValue({
         id: 'passkey-1', credentialId: 'credential-id',
         publicKey: Buffer.from([1, 2, 3]), signCount: 4n, transports: ['internal'],
