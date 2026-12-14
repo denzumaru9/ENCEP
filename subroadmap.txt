@@ -274,8 +274,12 @@ Batas operasional yang masih harus dijaga:
 - Mesin lifecycle dan adapter Prisma tersedia sebagai service; belum
   diklaim terhubung ke endpoint/runtime aplikasi ENCEP.
 - accepted fail-closed jika LifecycleAuthorizer tidak dihubungkan ke
-  identitas pemilik yang terautentikasi. Jangan menggunakan actorKind dari
-  input pengguna sebagai bukti identitas. Integrasi autentikasi tepercaya
+  identitas pemilik yang terautentikasi. actorId maupun actorKind dari payload
+  klien tidak boleh dianggap identitas tepercaya; keduanya harus diturunkan
+  dari principal yang diverifikasi di server. ENCEP saat ini memakai satu
+  ENCEP_ACCESS_TOKEN bersama untuk koneksi WebSocket dan belum memiliki
+  identitas pengguna/pemilik individual. Token bersama hanya autentikasi
+  koneksi, bukan bukti identitas pemilik. Integrasi autentikasi tepercaya
   harus tersedia sebelum lifecycle dipakai untuk penerimaan di runtime.
 - LifecycleTransitionInput tidak menerima EvidenceRecord/QualityGateResult
   dari pemanggil; service membaca keduanya melalui LifecycleEvidenceSource
