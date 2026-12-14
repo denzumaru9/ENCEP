@@ -1167,3 +1167,60 @@ Batas yang masih terbuka:
   lifecycle/recovery, dan production sandbox masih belum tersedia.
 - PR #25 tetap OPEN/UNMERGED; ECEP-S6 belum diterima. Merge tetap memerlukan
   persetujuan eksplisit pemilik proyek.
+
+ERRATA TERBARU ECEP-S6 — OAUTH STATE BINDING, LOGOUT, DAN EXACT-HEAD CI
+----------------------------------------------------------------------------
+Bagian ini menggantikan status historis sebelumnya yang menyebut OAuth/
+WebAuthn HTTP integration belum tersedia, serta catatan yang menyebut logout
+endpoint belum ada.
+
+Exact HEAD implementasi dan validasi: 17bc9a988a0e3a30c299c6678d7f9147079fb8c1.
+PR #25 tetap OPEN, base main, UNMERGED.
+CI pada exact HEAD:
+- ENCEP Workspace Validation #49296576503: SUCCESS seluruh job.
+  Termasuk Android unit tests/debug APK, dependency resolution/frozen lockfile,
+  Prisma client generation, PostgreSQL migrations, TypeScript validation,
+  backend unit tests, repository inventory, dan workspace build.
+- ECEP-S5 Quality and Security Gate #49296576480: SUCCESS seluruh job.
+  Termasuk full-history secret scan, isolated CI container boundary,
+  dependency audit, frozen install, typecheck, tests/build, promosi lockfile,
+  serta verifikasi ulang exact branch contents.
+- ECEP-S0 Inventory Reproduction #49296576440: SUCCESS.
+Bukti tersebut berlaku untuk SHA yang tercantum di atas; perubahan berikutnya
+harus divalidasi ulang pada SHA terbaru.
+
+Penguatan tambahan setelah pembaruan integrasi:
+- OAuth state sekarang juga terikat ke cookie browser HttpOnly, Secure,
+  SameSite=Lax dengan Path khusus callback; callback menolak jika cookie
+  tidak cocok, state invalid/replay, atau cookie tidak ada.
+- Cookie state dibersihkan pada callback gagal maupun sukses.
+- POST /auth/logout memerlukan Origin exact dan X-CSRF-Token, memverifikasi
+  sesi aktif, melakukan revoke persisten, lalu menghapus cookie sesi dan CSRF.
+- Registrasi passkey mensyaratkan autentikasi GitHub baru atau passkey
+  step-up dalam jendela lima menit; pemeriksaan freshness diulang atomik
+  saat penyimpanan credential, termasuk penolakan timestamp masa depan.
+- ENCEP_OWNER_GITHUB_ID divalidasi sebagai numeric ID; konfigurasi OAuth
+  dan WebAuthn harus lengkap per kelompok, serta ENCEP_WEB_ORIGIN dan
+  ENCEP_WEBAUTHN_ORIGIN harus sama.
+- Tes mencakup browser-bound OAuth state, replay, allowlist owner, secure
+  session cookies, logout/CSRF, dan freshness passkey registration.
+
+Batas aktual:
+- OAuth App, client secret, PKCE secret, owner numeric ID, HTTPS callback,
+  dan RP deployment settings belum dikonfigurasi atau diuji pada deployment.
+- Belum ada frontend login/passkey/step-up UI yang menggunakan endpoint
+  dan CSRF cookie; belum ada end-to-end browser test.
+- Belum ada rate limiting khusus OAuth/passkey. Passkey yang tersedia
+  digunakan untuk registration dan step-up setelah OAuth, bukan login
+  mandiri.
+- Owner grant/approval management API/UI belum tersedia.
+- Execution Broker belum terhubung ke server request/event path.
+- Cloud Development Runtime, Local Android Runtime, shell/process/filesystem
+  executor, streaming terminal, durable job lifecycle/recovery, dan
+  production sandbox integration belum tersedia.
+- CI container-boundary hanya membuktikan isolasi job CI, bukan sandbox
+  runtime produksi. Cancellation adapter masih cooperative.
+- ECEP-S6 belum diterima pemilik proyek; PR #25 tidak boleh di-merge tanpa
+  persetujuan eksplisit untuk PR tersebut.
+Fase produk aktif tetap Fase 1 — SmartMock Engine v1. Roadmap resmi tetap
+tepat 31 fase (Fase 0–30); ECEP tetap program lintas fase.
