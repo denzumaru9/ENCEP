@@ -4,7 +4,7 @@ import type { AgentEvent } from '@encep/shared';
 import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 import type { SessionGateway } from './session-gateway.js';
 import { timingSafeEqual } from 'node:crypto';
-import { validateChatMessage } from './realtime-command-validation.js';
+import { validateChatMessage, validateSessionCreate, validateSessionId } from './realtime-command-validation.js';
 import type { OwnerSessionResolver } from '../ports/owner-session.js';
 import type { AgentRepository } from '../ports/agents.js';
 import type { AgentEventHistoryReader, AgentEventPublisher } from '../ports/events.js';
@@ -170,11 +170,13 @@ export class WebSocketServer {
       });
 
       // Session management events
-      socket.on('session:create', async (data: { projectName: string; message?: string }) => {
-        if (!data || typeof data.projectName !== 'string' || !data.projectName.trim() || data.projectName.length > 120 || (data.message !== undefined && (typeof data.message !== 'string' || data.message.length > 10000))) {
-          socket.emit('chat:error', { message: 'Project name must contain 1–120 characters' });
+      socket.on('session:create', async (input: { projectName: string; message?: string }) => {
+        const validation = validateSessionCreate(input);
+        if (!validation.ok) {
+          socket.emit('chat:error', { message: validation.error });
           return;
         }
+        const data = validation.value;
         if (!this.sessionGateway) {
           socket.emit('chat:error', { message: 'Session gateway not available' });
           return;
@@ -188,11 +190,13 @@ export class WebSocketServer {
         }
       });
 
-      socket.on('session:switch', async (data: { sessionId: string }) => {
-        if (!data || typeof data.sessionId !== 'string' || !data.sessionId.trim()) {
-          socket.emit('chat:error', { message: 'A valid session ID is required' });
+      socket.on('session:switch', async (input: { sessionId: string }) => {
+        const validation = validateSessionId(input);
+        if (!validation.ok) {
+          socket.emit('chat:error', { message: validation.error });
           return;
         }
+        const data = validation.value;
         if (!this.sessionGateway) {
           socket.emit('chat:error', { message: 'Session gateway not available' });
           return;
@@ -209,11 +213,13 @@ export class WebSocketServer {
         }
       });
 
-      socket.on('session:stop', async (data: { sessionId: string }) => {
-        if (!data || typeof data.sessionId !== 'string' || !data.sessionId.trim()) {
-          socket.emit('chat:error', { message: 'A valid session ID is required' });
+      socket.on('session:stop', async (input: { sessionId: string }) => {
+        const validation = validateSessionId(input);
+        if (!validation.ok) {
+          socket.emit('chat:error', { message: validation.error });
           return;
         }
+        const data = validation.value;
         if (!this.sessionGateway) {
           socket.emit('chat:error', { message: 'Session gateway not available' });
           return;
