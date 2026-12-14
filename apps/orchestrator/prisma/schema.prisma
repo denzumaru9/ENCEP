@@ -216,6 +216,10 @@ enum LifecycleEventType {
   revision_reset
 }
 
+enum LifecycleAuditOutcome {
+  rejected
+}
+
 model EvidenceRecord {
   id         String          @id
   kind       EvidenceKind
@@ -291,7 +295,7 @@ model EngineeringLifecycleAudit {
   commitSha        String
   actorId          String
   actorKind        LifecycleActorKind
-  outcome          String
+  outcome          LifecycleAuditOutcome
   reason           String
   createdAt        DateTime           @default(now())
 
