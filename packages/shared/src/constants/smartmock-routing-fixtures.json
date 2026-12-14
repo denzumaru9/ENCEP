@@ -240,6 +240,7 @@
       "expected": [
         "dba-engineer",
         "backend-engineer",
+        "devops-engineer",
         "qa-tester"
       ],
       "source": "Cross-platform database/schema routing hint parity"
