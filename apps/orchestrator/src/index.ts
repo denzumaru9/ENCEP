@@ -67,7 +67,7 @@ async function main() {
         callbackUrl: config.ENCEP_GITHUB_CALLBACK_URL,
         webOrigin: config.ENCEP_WEB_ORIGIN,
         pkceSecret: config.ENCEP_OAUTH_PKCE_SECRET,
-      })
+      }, undefined, fetch, authRateLimit)
     : null;
 
   const ownerToolAuthorizationController = config.ENCEP_WEB_ORIGIN
