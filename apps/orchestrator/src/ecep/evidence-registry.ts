@@ -33,20 +33,48 @@ export interface QualityGateResult {
 }
 
 export interface EvidenceStore {
-  append(record: EvidenceRecord): void;
-  list(): EvidenceRecord[];
+  append(record: EvidenceRecord): Promise<void>;
+  list(): Promise<EvidenceRecord[]>;
+  saveGateResult(result: QualityGateResult): Promise<void>;
+  listGateResults(gateId: string, commitSha: string): Promise<QualityGateResult[]>;
+}
+
+function cloneRecord(record: EvidenceRecord): EvidenceRecord {
+  return { ...record };
+}
+
+function cloneGateResult(result: QualityGateResult): QualityGateResult {
+  return {
+    ...result,
+    evidenceIds: [...result.evidenceIds],
+    missingKinds: [...result.missingKinds],
+    staleEvidenceIds: [...result.staleEvidenceIds],
+    failedEvidenceIds: [...result.failedEvidenceIds],
+    warningEvidenceIds: [...result.warningEvidenceIds],
+  };
 }
 
 export class InMemoryEvidenceStore implements EvidenceStore {
   private readonly records = new Map<string, EvidenceRecord>();
+  private readonly gateResults: QualityGateResult[] = [];
 
-  append(record: EvidenceRecord): void {
+  async append(record: EvidenceRecord): Promise<void> {
     if (this.records.has(record.id)) throw new Error('Duplicate evidence id: ' + record.id);
-    this.records.set(record.id, { ...record });
+    this.records.set(record.id, cloneRecord(record));
   }
 
-  list(): EvidenceRecord[] {
-    return [...this.records.values()].map((record) => ({ ...record }));
+  async list(): Promise<EvidenceRecord[]> {
+    return [...this.records.values()].map(cloneRecord);
+  }
+
+  async saveGateResult(result: QualityGateResult): Promise<void> {
+    this.gateResults.push(cloneGateResult(result));
+  }
+
+  async listGateResults(gateId: string, commitSha: string): Promise<QualityGateResult[]> {
+    return this.gateResults
+      .filter((result) => result.gateId === gateId && result.commitSha.toLowerCase() === commitSha.toLowerCase())
+      .map(cloneGateResult);
   }
 }
 
@@ -146,24 +174,31 @@ export function evaluateQualityGate(
 export class EvidenceRegistry {
   constructor(private readonly store: EvidenceStore) {}
 
-  record(record: EvidenceRecord): void {
+  async record(record: EvidenceRecord): Promise<void> {
     validateEvidenceRecord(record);
-    this.store.append(record);
+    await this.store.append(record);
   }
 
-  listForCommit(commitSha: string): EvidenceRecord[] {
+  async listForCommit(commitSha: string): Promise<EvidenceRecord[]> {
     if (!SHA.test(commitSha)) throw new Error('Query must reference a full commit SHA');
-    return this.store.list()
+    return (await this.store.list())
       .filter((record) => record.commitSha.toLowerCase() === commitSha.toLowerCase())
       .sort((a, b) => a.observedAt.localeCompare(b.observedAt) || a.id.localeCompare(b.id));
   }
 
-  evaluate(
+  async evaluate(
     gate: QualityGateDefinition,
     commitSha: string,
     evaluatedAt: string,
     maxAgeMs?: number,
-  ): QualityGateResult {
-    return evaluateQualityGate(gate, this.store.list(), commitSha, evaluatedAt, maxAgeMs);
+  ): Promise<QualityGateResult> {
+    const result = evaluateQualityGate(gate, await this.store.list(), commitSha, evaluatedAt, maxAgeMs);
+    await this.store.saveGateResult(result);
+    return result;
+  }
+
+  async listGateResults(gateId: string, commitSha: string): Promise<QualityGateResult[]> {
+    if (!SHA.test(commitSha)) throw new Error('Query must reference a full commit SHA');
+    return this.store.listGateResults(gateId, commitSha);
   }
 }
