@@ -36,8 +36,16 @@ public class SmartMockEngineTest {
             java.util.ArrayList<String> expected = new java.util.ArrayList<>();
             while (ids.find()) expected.add(ids.group(1));
 
-            assertEquals("shared fixture " + id, expected,
+            List<String> selected = engine.selectSpecialists(prompt, target, limit);
+            assertEquals("shared fixture " + id, expected, selected);
+            assertEquals("shared fixture must be deterministic: " + id, selected,
                     engine.selectSpecialists(prompt, target, limit));
+            assertEquals("shared fixture must not duplicate specialists: " + id,
+                    new HashSet<>(selected).size(), selected.size());
+            assertFalse("shared fixture must never select CEA: " + id, selected.contains("cea"));
+            assertTrue("shared fixture must respect limit: " + id, selected.size() <= limit);
+            if (limit > 1) assertTrue("shared fixture must include QA when limit permits: " + id,
+                    selected.contains("qa-tester"));
             count++;
         }
 
