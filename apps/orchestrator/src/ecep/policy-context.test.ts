@@ -101,7 +101,7 @@ describe('ECEP policy context and kernel', () => {
   it('rejects conflicting or multiple active ECEP stage declarations', async () => {
     const conflicting = await fixture({
       'ROADMAP.txt': roadmap,
-      'subroadmap.txt': subroadmap.replace('ECEP-S1 — Kernel and Policy Context', 'ECEP-S2 — Kernel and Policy Context'),
+      'subroadmap.txt': subroadmap.replace('ECEP-S1 — Kernel and Policy Context', 'ECEP-S2 — Kernel and Policy Context') + '\n- Tahap ECEP aktif: ECEP-S1 — Kernel and Policy Context.\n',
       'command.txt': command,
     });
     await expect(loadPolicyContext(conflicting)).rejects.toMatchObject({
