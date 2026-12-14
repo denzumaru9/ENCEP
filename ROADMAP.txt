@@ -1241,3 +1241,39 @@ uji sandbox adalah bukti containment CI, bukan klaim integrasi runtime eksekusi
 pengguna ENCEP; integrasi tersebut berada di ruang lingkup ECEP-S6.
 Fase produk aktif tetap Fase 1 — SmartMock Engine v1; roadmap resmi tetap
 31 fase (Fase 0–30), tanpa perubahan urutan atau gate.
+
+
+KOREKSI STATUS ECEP-S5 DAN ECEP-S6 (2026-12-14)
+------------------------------------------------
+Catatan ini mengoreksi status historis ECEP-S5 di atas. Jika terdapat
+perbedaan, status berikut adalah yang berlaku:
+- ECEP-S5 telah diterima eksplisit oleh pemilik proyek pada 2026-12-14.
+- PR #21 telah squash-merged ke main pada commit
+  89cf8e94d0db531833d7f6b6d04a2720ba8667d1. Catatan lama yang menyebut
+  PR #21 masih OPEN/UNMERGED sudah tidak berlaku.
+- Batas bukti sandbox tetap sama: CI membuktikan containment runner CI,
+  bukan integrasi runtime eksekusi kode pengguna di ENCEP.
+
+ECEP-S6 — Authorized Execution Controller and Dual-Environment Runtime
+STATUS: AKTIF / DALAM IMPLEMENTASI pada PR #25.
+- PR #25 tetap OPEN dan UNMERGED; tidak ada izin merge, release, atau deploy.
+- Exact HEAD yang diuji: c29cbe73ceb79a9805b402745db53d39083732aa.
+- ECEP-S0 Inventory Reproduction run 49261665581: SUCCESS.
+- ECEP-S5 Quality and Security Gate run 49261665578: seluruh 4 job SUCCESS.
+- ENCEP Workspace Validation run 49261665537: seluruh 4 job SUCCESS.
+- Hasil tersebut memvalidasi exact HEAD di atas, bukan commit lain atau
+  branch main secara otomatis.
+- Implemented pada HEAD: typed Tool Registry/Execution Broker, persisted
+  workspace grants, server-side principal resolver, single-use scoped
+  approval verifier, Prisma migrations, dan unit tests.
+- Belum tersedia: grant/approval management API/UI, broker server request
+  integration, Cloud Development Runtime, Local Android Runtime, process/
+  filesystem adapter, terminal streaming/UI, durable job lifecycle/recovery,
+  dan production runtime sandbox integration.
+- Cancellation masih cooperative dan bergantung pada adapter yang
+  menghormati AbortSignal.
+- Branch PR #25 masih berbasis ecep/s5-quality-security-gate. Karena S5
+  di-squash-merge ke main, base/diff memerlukan rekonstruksi aman sebelum
+  retarget; jangan menganggap PR siap merge.
+Fase produk aktif tetap Fase 1 — SmartMock Engine v1. ECEP tetap program
+lintas fase dan tidak mengubah struktur 31 fase resmi.

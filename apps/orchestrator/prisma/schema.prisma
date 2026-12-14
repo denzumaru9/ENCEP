@@ -107,6 +107,7 @@ model Project {
   status          ProjectStatus   @default(ACTIVE)
   tasks           Task[]
   agentsAssigned  String[]
+  toolGrants      ToolWorkspaceGrant[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 }
@@ -335,6 +336,8 @@ model OwnerIdentity {
   sessions       OwnerSession[]
   challenges     OwnerAuthChallenge[]
   auditRecords   OwnerAuthAudit[]
+  toolWorkspaceGrants ToolWorkspaceGrant[]
+  toolExecutionApprovals ToolExecutionApproval[]
 }
 
 model OwnerPasskey {
@@ -399,3 +402,33 @@ model OwnerAuthAudit {
   @@index([action, outcome, createdAt])
 }
 
+
+
+model ToolWorkspaceGrant {
+  id              String        @id @default(cuid())
+  ownerIdentityId String
+  ownerIdentity   OwnerIdentity @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
+  projectId       String
+  project         Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  capabilities    String[]
+  expiresAt       DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([ownerIdentityId, projectId])
+  @@index([projectId, revokedAt, expiresAt])
+}
+
+
+model ToolExecutionApproval {
+  id              String        @id
+  ownerIdentityId String
+  ownerIdentity   OwnerIdentity @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
+  scope           String
+  expiresAt       DateTime
+  consumedAt      DateTime?
+  createdAt       DateTime      @default(now())
+
+  @@index([ownerIdentityId, scope, expiresAt])
+}

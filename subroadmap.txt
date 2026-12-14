@@ -881,3 +881,49 @@ STATUS PROGRAM:
 - ECEP-S5 belum ACCEPTED; penerimaan eksplisit tetap keputusan pemilik proyek.
 - PR #21 masih OPEN dan UNMERGED. Tidak ada merge atau deployment dilakukan.
 - Fase produk aktif tetap Fase 1 — SmartMock Engine v1.
+
+
+PEMBARUAN ECEP-S6 — EXACT-HEAD VALIDATION DAN INTEGRATION BACKLOG (2026-12-14)
+--------------------------------------------------------------------------------
+Status: AKTIF / DALAM IMPLEMENTASI; belum diterima pemilik proyek.
+PR #25: Authorized Execution Controller and Dual-Environment Runtime.
+Implementasi mencakup typed Tool Registry/Execution Broker, schema validation,
+workspace/runtime/capability policy, persistent workspace grant dan resolver
+principal berbasis owner session terverifikasi, serta approval persisten
+single-use yang dikonsumsi atomik dengan scope, owner, dan expiry.
+
+Validasi exact HEAD terdahulu c29cbe73ceb79a9805b402745db53d39083732aa:
+- ECEP-S0 Inventory Reproduction run #49261665581: SUCCESS.
+- ECEP-S5 Quality and Security Gate run #49261665578: 4/4 job SUCCESS.
+- ENCEP Workspace Validation run #49261665537: 4/4 job SUCCESS.
+
+Perbaikan lanjutan setelah validasi:
+- Workspace grant capabilities diwajibkan non-empty pada migration SQL dan
+  resolver menolak grant kosong; regression test ditambahkan.
+- Perubahan tersebut memerlukan CI baru pada exact HEAD sebelum dinyatakan
+  tervalidasi.
+
+Acceptance S6 belum terpenuhi. Pekerjaan wajib berikutnya:
+1. Grant issuance/revocation dan approval issuance melalui owner-facing flow
+   yang terlindungi autentikasi ulang/step-up.
+2. Integrasi broker ke jalur request/event server dengan principal yang
+   diturunkan hanya dari sesi terverifikasi; client payload tidak boleh
+   menentukan actor, workspace grant, capability, atau approval.
+3. Cloud Development Runtime terisolasi dan Local Android Runtime berbasis
+   API/permission OS serta filesystem sandbox aplikasi.
+4. Job lifecycle persisten, streaming output, timeout/cancellation,
+   restart recovery, audit, artefact provenance, dan terminal UI.
+5. End-to-end dan negative security tests untuk kedua runtime, termasuk
+   scope escape, grant revoke/expiry, approval replay, resource limit,
+   cancellation, cleanup, dan recovery.
+
+Batas klaim: belum ada shell/process/filesystem executor, adapter Cloud atau
+Local Android yang terintegrasi, broker server wiring, management endpoint/UI,
+terminal streaming/UI, atau production runtime sandbox. Cancellation masih
+cooperative dan memerlukan adapter yang mematuhi AbortSignal. CI container
+boundary hanya membuktikan runner CI, bukan isolasi runtime produksi.
+
+PR #21 (ECEP-S5) telah diterima dan squash-merged ke main pada commit
+89cf8e94d0db531833d7f6b6d04a2720ba8667d1. PR #25 harus dibandingkan langsung
+dengan main tanpa menyalin ulang dependency/workflow S5. Fase produk aktif
+tetap Fase 1 — SmartMock Engine v1; struktur roadmap resmi tetap Fase 0–30.
