@@ -35,6 +35,19 @@
         "qa-tester"
       ],
       "source": "Existing Orchestrator and Android representativeRoutingVectors tests"
+    },
+    {
+      "id": "hyphenated-ecommerce-platform",
+      "prompt": "Buat platform e-commerce",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "technical-architect",
+        "frontend-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Orchestrator e.commerce hint regex; regression vector for Android literal matching"
     }
   ],
   "notYetSpecified": [
