@@ -58,7 +58,7 @@ describe('ECEP planning and change traceability', () => {
 
   it('allows one requirement to be decomposed into multiple traceable work items', () => {
     const first = proposal({ id: 'part-one' });
-    const second = proposal({ id: 'part-two', title: 'Test SmartMock adapter' });
+    const second = proposal({ id: 'part-two', title: 'Test SmartMock adapter', acceptanceChecks: [{ id: 'smartmock-adapter-check', description: 'Adapter behavior is verified' }] });
     const plan = buildEngineeringPlan(context, [first, second]);
     expect(plan.traceability).toHaveLength(2);
     expect(plan.traceability.every((item) => item.requirementId === 'phase1-audit')).toBe(true);
