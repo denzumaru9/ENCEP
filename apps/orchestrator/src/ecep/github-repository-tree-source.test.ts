@@ -11,7 +11,7 @@ function fakeRequest(options: { truncated?: boolean; branchSha?: string } = {}) 
   const request = async (url: string) => {
     calls.push(url);
     let payload: unknown;
-    if (url.endsWith('/commits/main')) payload = { sha: options.branchSha ?? commitSha };
+    if (url.endsWith('/commits/main') || url.endsWith('/commits/feature/branch')) payload = { sha: options.branchSha ?? commitSha };
     else if (url.endsWith(`/git/commits/${commitSha}`)) payload = { tree: { sha: treeSha } };
     else if (url.endsWith(`/git/trees/${treeSha}?recursive=1`)) payload = {
       sha: treeSha,
