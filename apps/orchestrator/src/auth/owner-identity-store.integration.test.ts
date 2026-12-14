@@ -1,0 +1,65 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, describe, expect, it } from 'vitest';
+import { PrismaClient } from '@prisma/client';
+import { OwnerIdentityStore } from './owner-identity-store.js';
+
+const enabled = process.env.ECEP_RUN_POSTGRES_INTEGRATION === '1';
+const writer = new PrismaClient();
+const competingWriter = new PrismaClient();
+let ownerId: string | null = null;
+
+afterAll(async () => {
+  if (enabled && ownerId) {
+    await writer.ownerAuthAudit.deleteMany({ where: { ownerIdentityId: ownerId } });
+    await writer.ownerAuthChallenge.deleteMany({ where: { ownerIdentityId: ownerId } });
+    await writer.ownerSession.deleteMany({ where: { ownerIdentityId: ownerId } });
+    await writer.ownerPasskey.deleteMany({ where: { ownerIdentityId: ownerId } });
+    await writer.ownerIdentity.deleteMany({ where: { id: ownerId } });
+  }
+  await Promise.all([writer.$disconnect(), competingWriter.$disconnect()]);
+});
+
+describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
+  it('allows only the configured GitHub owner to bootstrap once and persists revocable sessions', async () => {
+    const suffix = randomUUID().replace(/-/g, '').slice(0, 12);
+    const providerUserId = String(700000000 + Number.parseInt(suffix.slice(0, 8), 16));
+    const now = new Date();
+    const first = new OwnerIdentityStore(writer);
+    const competing = new OwnerIdentityStore(competingWriter);
+
+    await expect(first.bootstrapGithubOwner({
+      providerUserId: String(Number(providerUserId) + 1), providerLogin: 'not-owner',
+      expectedOwnerGithubId: providerUserId, now,
+    })).rejects.toThrow(/not authorized/);
+
+    const outcomes = await Promise.allSettled([
+      first.bootstrapGithubOwner({ providerUserId, providerLogin: 'verified-owner', expectedOwnerGithubId: providerUserId, now }),
+      competing.bootstrapGithubOwner({ providerUserId, providerLogin: 'verified-owner', expectedOwnerGithubId: providerUserId, now }),
+    ]);
+    expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(outcomes.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const winner = outcomes.find((result): result is PromiseFulfilledResult<Awaited<ReturnType<typeof first.bootstrapGithubOwner>>> => result.status === 'fulfilled')!;
+    ownerId = winner.value.id;
+
+    const challenge = 'challenge-' + randomUUID();
+    await first.createChallenge({ ownerIdentityId: ownerId, challenge, purpose: 'passkey_registration',
+      expiresAt: new Date(now.getTime() + 60_000), now });
+    const consumed = await Promise.all([
+      first.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000)),
+      competing.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000)),
+    ]);
+    expect(consumed.filter(Boolean)).toHaveLength(1);
+
+    const token = 'session-' + randomUUID();
+    const csrfToken = 'csrf-' + randomUUID();
+    await first.createSession({ ownerIdentityId: ownerId, token, csrfToken,
+      expiresAt: new Date(now.getTime() + 60_000), now });
+    expect(await competing.resolveSession(token, new Date(now.getTime() + 2_000))).toMatchObject({
+      ownerIdentityId: ownerId, providerUserId, providerLogin: 'verified-owner',
+    });
+    const stored = await writer.ownerSession.findFirst({ where: { ownerIdentityId: ownerId } });
+    expect(stored?.tokenHash).not.toBe(token);
+    expect(await first.revokeSession(token, new Date(now.getTime() + 3_000))).toBe(true);
+    expect(await competing.resolveSession(token, new Date(now.getTime() + 4_000))).toBeNull();
+  });
+});
