@@ -168,6 +168,14 @@ export class ExecutionBroker {
       throw new ToolExecutionDenied('timeout exceeds tool policy');
     }
 
+    // Validate adapter availability and input before consuming a one-time
+    // approval. Invalid requests must not burn an otherwise valid approval.
+    const adapter = this.adapters.get(invocation.runtime);
+    if (!adapter) throw new ToolExecutionDenied('requested runtime is unavailable');
+
+    const parsed = definition.inputSchema.safeParse(invocation.input);
+    if (!parsed.success) throw new ToolExecutionDenied('tool input failed schema validation');
+
     const approvalScope = `tool:${definition.id}:workspace:${invocation.workspaceId}`;
     const sensitive = definition.approvalRequired || definition.risk === 'execute' || definition.risk === 'external';
     if (sensitive) {
@@ -184,12 +192,6 @@ export class ExecutionBroker {
       );
       if (!approved) throw new ToolExecutionDenied('approval could not be verified');
     }
-
-    const adapter = this.adapters.get(invocation.runtime);
-    if (!adapter) throw new ToolExecutionDenied('requested runtime is unavailable');
-
-    const parsed = definition.inputSchema.safeParse(invocation.input);
-    if (!parsed.success) throw new ToolExecutionDenied('tool input failed schema validation');
 
     // Never forward the caller's unvalidated input to a runtime adapter.
     const validatedInvocation: ToolInvocation = { ...invocation, input: parsed.data };
