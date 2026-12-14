@@ -134,3 +134,11 @@ Create a shared routing fixture contract from existing representative cases, run
 - Added regression coverage proving `Build backend API` does not trigger UI/UX classification and standalone `UI` still does.
 - This is a narrow Android Smart Intelligence Core integration correction supporting the Phase 1 audit; it does not introduce Phase 2 behavior or change the official acceptance gate.
 - Validation is pending on the current branch head; earlier CI results do not cover this new change.
+
+
+## Follow-up — 2026-12-15: API token boundary regression
+
+- Static review found that the backend hint `/api/` in Orchestrator and Android substring matching treated the letters `api` inside `rapid` as an API request.
+- Both implementations now require token boundaries for the standalone `api` hint while preserving the existing backend/server/endpoint hints.
+- Added the shared `rapid-response-is-not-api` fixture to exercise the false-positive regression on Android and Orchestrator.
+- This is a narrow SmartMock routing correctness fix within Phase 1. Validation is pending on the resulting commit; no acceptance, merge, or deployment is implied.
