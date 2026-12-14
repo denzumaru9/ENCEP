@@ -53,14 +53,23 @@ function setup(options: { grantCapabilities?: string[]; revokeCount?: number } =
 }
 
 describe('ToolAuthorizationManager', () => {
-  it('requires a recent verified owner step-up before any mutation', async () => {
-    const { manager, transaction } = setup();
-    await expect(manager.grantWorkspace(null, {
+  it('requires a verified owner session and a recent active step-up before mutation', async () => {
+    const missing = setup();
+    await expect(missing.manager.grantWorkspace(null, {
+      workspaceId: 'project-1', capabilities: ['process.execute'],
+      expiresAt: new Date(now.getTime() + 60_000),
+    })).rejects.toThrow(/verified project-owner session/);
+    await expect(missing.manager.issueApproval(null, 'project-1', 'process.run'))
+      .rejects.toThrow(/verified project-owner session/);
+    expect(missing.transaction).not.toHaveBeenCalled();
+
+    const stale = setup();
+    stale.tx.ownerSession.findFirst.mockResolvedValue(null);
+    await expect(stale.manager.grantWorkspace(owner, {
       workspaceId: 'project-1', capabilities: ['process.execute'],
       expiresAt: new Date(now.getTime() + 60_000),
     })).rejects.toThrow(/recent verified owner step-up/);
-    await expect(manager.issueApproval(null, 'project-1', 'process.run')).rejects.toThrow(/verified project-owner session/);
-    expect(transaction).not.toHaveBeenCalled();
+    expect(stale.tx.toolWorkspaceGrant.upsert).not.toHaveBeenCalled();
   });
 
   it('creates only bounded, non-empty capability grants for active owner and workspace', async () => {
