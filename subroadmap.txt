@@ -230,17 +230,24 @@ Tujuan dan acceptance:
 
 ECEP-S4 — Evidence Registry and Verification
 Status: SEDANG DIKERJAKAN pada branch ecep/s4-evidence-registry.
-  Implementasi awal mencakup EvidenceRecord, EvidenceStore, registry,
-  freshness berbasis exact commit SHA/waktu, serta QualityGateResult.
-  Validasi acceptance masih menunggu CI exact HEAD dan review pemilik proyek.
+  Implementasi saat ini mencakup EvidenceRecord, EvidenceStore,
+  EvidenceRegistry asynchronous, QualityGateResult, freshness berbasis
+  exact commit SHA/waktu, model PostgreSQL/Prisma, migration, dan
+  PrismaEvidenceStore. CI exact HEAD sedang berjalan; uji unit adapter
+  menggunakan fake Prisma delegate, bukan koneksi PostgreSQL nyata.
+  Belum diterima pemilik proyek.
 Tujuan:
-- Menyimpan dan mengevaluasi bukti engineering.
+- Menyimpan dan mengevaluasi bukti engineering secara tahan restart.
 Pekerjaan:
 - Definisikan EvidenceRecord dan QualityGateResult.
 - Hubungkan hasil test/build/CI/review ke exact commit SHA.
 - Tentukan aturan freshness dan invalidation.
+- Simpan evidence dan hasil quality gate secara durable melalui PostgreSQL.
 Acceptance:
 - Bukti dari SHA lama tidak dapat dianggap sebagai validasi SHA terbaru.
+- EvidenceRecord dan QualityGateResult tetap tersedia setelah proses dimulai ulang.
+- Migration dapat diterapkan pada database proyek dan dibuktikan melalui
+  integrasi PostgreSQL pada environment yang memiliki DATABASE_URL.
 - Status planned, implemented, tested, validated, dan accepted terpisah.
 - Kegagalan atau bukti yang hilang ditampilkan secara eksplisit.
 
