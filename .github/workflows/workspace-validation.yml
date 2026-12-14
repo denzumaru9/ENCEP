@@ -68,7 +68,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ecep-repository-inventory-${{ github.event.pull_request.head.sha }}
-          path: ecep-inventory.json
+          path: apps/orchestrator/ecep-inventory.json
           if-no-files-found: error
           retention-days: 14
 
