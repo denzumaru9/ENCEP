@@ -39,7 +39,7 @@ describe('ECEP repository intelligence baseline', () => {
     const inventory = await buildRepositoryInventory(source());
     expect(inventory.identity).toEqual({ repository: 'owner/encep', branch: 'main', commitSha: commit });
     expect(inventory.treeSha).toBe(tree);
-    expect(inventory.totals.trackedFiles).toBe(8);
+    expect(inventory.totals.trackedFiles).toBe(9);
     expect(inventory.totals.tests).toBe(1);
     expect(inventory.totals.apiFiles).toBe(1);
     expect(inventory.totals.workflowFiles).toBe(1);
