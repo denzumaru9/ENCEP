@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import {
   generateAuthenticationOptions,
@@ -327,8 +327,6 @@ export class OwnerPasskeyService {
     return createChallengeHash(challenge);
   }
 }
-
-import { createHash } from 'node:crypto';
 
 function createChallengeHash(challenge: string): string {
   return createHash('sha256').update(challenge, 'utf8').digest('hex');
