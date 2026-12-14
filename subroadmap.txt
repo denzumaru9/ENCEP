@@ -199,21 +199,27 @@ Acceptance:
 - Tidak ada akses istimewa atau side effect tersembunyi.
 
 ECEP-S2 — Repository Intelligence Baseline
-Status: SEDANG DIKERJAKAN setelah penerimaan ECEP-S1 pada 2026-12-14.
-  Branch kerja: ecep/s2-repository-intelligence-baseline.
-Tujuan:
-- Menghasilkan inventaris codebase yang dapat ditelusuri.
-Pekerjaan:
-- Petakan modul, dependency, bahasa, entry point, test, workflow, API,
-  konfigurasi, dan batas package.
-- Simpan provenance dan commit SHA untuk setiap snapshot.
-Acceptance:
-- Hasil pemetaan dapat direproduksi pada repository nyata.
-- Perubahan branch/commit dapat menandai indeks lama sebagai stale.
-- Tidak membaca atau mengekspos secret.
+Status: DITERIMA PEMILIK PROYEK pada 2026-12-14; PR #18 merged.
+  Merge commit: dbb5c4a90b7c3fb1802cf1a1e8b35811f0bd31f3.
+  Validasi exact PR HEAD f89b4e148b305b8a9dad68bfd628fa8303c9d130:
+  workspace/backend/TypeScript/inventory/artifact dan Android CI berhasil.
+  Bukti inventory tersimpan sebagai GitHub Actions artifact selama 14 hari.
+Tujuan dan acceptance:
+- Inventaris codebase yang dapat ditelusuri pada repository nyata.
+- Provenance mengikat repository, branch, commit SHA, dan tree SHA.
+- Snapshot lama dapat dinyatakan stale saat identitas/commit/tree berubah.
+- Path secret dikecualikan; isi file hanya dibaca untuk metadata manifest
+  allowlist dan nilai manifest tidak disalin ke inventory.
+- Provider GitHub mengunci immutable event commit dan menolak tree terpotong.
 
 ECEP-S3 — Planning and Change Traceability
-Status: BELUM DIMULAI.
+Status: SEDANG DIKERJAKAN setelah penerimaan ECEP-S2 pada 2026-12-14.
+  Branch kerja: ecep/s3-planning-change-traceability.
+  Keterkaitan roadmap produk: Fase 1 — SmartMock Engine v1, milestone awal
+  butir 4 (menyusun acceptance checks dari tujuan Fase 1) dan butir 5
+  (mengimplementasikan hanya gap yang terbukti berada dalam scope).
+  Scope S3 dibatasi pada planning/traceability; patch generation otomatis
+  tetap tidak diaktifkan.
 Tujuan:
 - Menghubungkan kebutuhan, rencana, diff, dan acceptance checks.
 Pekerjaan:
