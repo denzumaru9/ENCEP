@@ -121,13 +121,109 @@
         "qa-tester"
       ],
       "source": "Regression: the substring api inside rapid must not activate API hint or broad-task routing"
+    },
+    {
+      "id": "security-api-server-mixed-domain",
+      "prompt": "Audit keamanan API server",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "security-engineer",
+        "code-review-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform mixed security/backend hint priority regression"
+    },
+    {
+      "id": "performance-database-mixed-domain",
+      "prompt": "Optimalkan performa database",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "load-tester",
+        "sre-engineer",
+        "dba-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform mixed performance/database hint priority regression"
+    },
+    {
+      "id": "cloud-deployment",
+      "prompt": "Atur deployment cloud",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "infra-engineer",
+        "devops-engineer",
+        "sre-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform cloud/deployment hint parity"
+    },
+    {
+      "id": "automated-testing",
+      "prompt": "Jalankan automated testing",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "automation-qa-tester",
+        "qa-tester"
+      ],
+      "source": "Cross-platform automation/testing hint parity"
+    },
+    {
+      "id": "backend-api-endpoint",
+      "prompt": "Rancang backend API endpoint",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "backend-engineer",
+        "infra-engineer",
+        "qa-tester"
+      ],
+      "source": "Cross-platform backend/API token boundary and hint parity"
+    },
+    {
+      "id": "empty-prompt-default",
+      "prompt": "",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "qa-tester"
+      ],
+      "source": "Cross-platform empty-input deterministic fallback"
+    },
+    {
+      "id": "direct-target-single-slot",
+      "prompt": "Tugas umum",
+      "targetAgent": "dba-engineer",
+      "limit": 1,
+      "expected": [
+        "dba-engineer"
+      ],
+      "source": "Cross-platform direct-target behavior at a one-result limit"
+    },
+    {
+      "id": "load-test-throughput",
+      "prompt": "Jalankan load test throughput",
+      "targetAgent": null,
+      "limit": 4,
+      "expected": [
+        "load-tester",
+        "sre-engineer",
+        "automation-qa-tester",
+        "qa-tester"
+      ],
+      "source": "Cross-platform load/performance and testing mixed-domain scoring"
     }
   ],
   "notYetSpecified": [
     "ambiguous prompts",
     "misspellings and typos",
-    "mixed-domain priority beyond existing vectors",
+    "mixed-domain priority beyond the explicit regression vectors",
     "very long or repetitive prompts",
-    "cross-language tokenization and locale edge cases"
+    "cross-language tokenization and locale edge cases",
+    "a canonical cross-platform event schema; Android currently renders text"
   ]
 }
