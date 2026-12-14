@@ -50,25 +50,26 @@ describe('ECEP evidence registry and quality gates', () => {
   });
 
   it('passes only when every required evidence kind is fresh and successful', async () => {
-    const result = await new EvidenceRegistry(new InMemoryEvidenceStore()).evaluate(
+    const registry = new EvidenceRegistry(new InMemoryEvidenceStore());
+    await registry.record(evidence());
+    await registry.record(evidence({ id: 'debug-build', kind: 'build', summary: 'Build passed' }));
+    await registry.record(evidence({ id: 'github-ci', kind: 'ci', summary: 'CI passed' }));
+    const result = await registry.evaluate(
       { id: 'workspace-ci', name: 'Workspace CI', requiredKinds: ['test', 'build', 'ci'] },
-      [
-        evidence(),
-        evidence({ id: 'debug-build', kind: 'build', summary: 'Build passed' }),
-        evidence({ id: 'github-ci', kind: 'ci', summary: 'CI passed' }),
-      ],
       sha,
       now,
     );
     expect(result.status).toBe('passed');
     expect(result.missingKinds).toEqual([]);
     expect(result.evidenceIds).toHaveLength(3);
+    expect(await registry.listGateResults('workspace-ci', sha)).toEqual([result]);
   });
 
   it('blocks when required evidence is missing or stale on the target SHA', async () => {
-    const result = await new EvidenceRegistry(new InMemoryEvidenceStore()).evaluate(
+    const registry = new EvidenceRegistry(new InMemoryEvidenceStore());
+    await registry.record(evidence({ commitSha: otherSha }));
+    const result = await registry.evaluate(
       { id: 'release-readiness', name: 'Release readiness', requiredKinds: ['test', 'review'] },
-      [evidence({ commitSha: otherSha })],
       sha,
       now,
     );
@@ -78,19 +79,20 @@ describe('ECEP evidence registry and quality gates', () => {
   });
 
   it('fails when fresh evidence reports a failed check and blocks on warnings', async () => {
-    const registry = new EvidenceRegistry(new InMemoryEvidenceStore());
-    const failed = await registry.evaluate(
+    const failedRegistry = new EvidenceRegistry(new InMemoryEvidenceStore());
+    await failedRegistry.record(evidence({ outcome: 'failed' }));
+    const failed = await failedRegistry.evaluate(
       { id: 'tests', name: 'Tests', requiredKinds: ['test'] },
-      [evidence({ outcome: 'failed' })],
       sha,
       now,
     );
     expect(failed.status).toBe('failed');
     expect(failed.failedEvidenceIds).toEqual(['unit-tests']);
 
-    const warning = await registry.evaluate(
+    const warningRegistry = new EvidenceRegistry(new InMemoryEvidenceStore());
+    await warningRegistry.record(evidence({ outcome: 'warning' }));
+    const warning = await warningRegistry.evaluate(
       { id: 'tests', name: 'Tests', requiredKinds: ['test'] },
-      [evidence({ outcome: 'warning' })],
       sha,
       now,
     );
