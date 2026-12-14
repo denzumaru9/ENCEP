@@ -279,11 +279,13 @@ M0 source inventory is substantially complete for the Orchestrator source set, b
 - [x] Specified event append-before-publish, replay cursor, retention, ordering and duplicate-delivery guarantees.
 - [x] Recorded realtime event names and explicitly kept unresolved browser legacy event dependencies open.
 - [x] Recorded owner-authentication and authorization invariants for transport-independent application services.
-- [ ] Add runtime-neutral TypeScript interfaces and domain records.
-- [ ] Adapt existing Prisma/Redis/Socket.IO implementations to the ports without behavior changes.
+- [x] Add initial runtime-neutral event TypeScript interfaces.
+- [x] Adapt Redis EventBus to the event publisher/history ports without changing its Redis behavior.
+- [x] Inject the event capability into SessionGateway without changing its Prisma session persistence or lifecycle behavior.
+- [ ] Adapt the Prisma-backed repositories and remaining auth/evidence/lifecycle services.
 - [ ] Add adapter contract tests and extract transport-independent command handlers.
 - [ ] Run monorepo validation on the exact extraction commit.
 
 Design document: `docs/deployment/M1_PORTABLE_CORE_INTERFACES.md`.
 
-Current M1 result: interface design only. No production code extraction, Cloudflare binding/resource provisioning, database migration, billing change, or deployment was performed. The existing Node runtime remains the only implemented Orchestrator runtime.
+Current M1 result: first non-breaking event-port slice committed; M1 remains incomplete pending repository/auth/lifecycle extraction, contract tests, realtime handler extraction and CI validation. No Cloudflare binding/resource provisioning, database migration, billing change, or deployment was performed. The existing Node runtime remains the only implemented Orchestrator runtime.
