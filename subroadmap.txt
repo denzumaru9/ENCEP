@@ -229,9 +229,11 @@ Tujuan dan acceptance:
 - Rencana di luar fase aktif ditolak atau dimasukkan ke backlog.
 
 ECEP-S4 — Evidence Registry and Verification
-Status: IMPLEMENTASI DASAR DAN MESIN LIFECYCLE SUDAH DITAMBAHKAN;
-  VERIFIKASI EXACT HEAD BERJALAN; REVIEW DAN PENERIMAAN PEMILIK PROYEK
-  BELUM DIBERIKAN.
+Status: DITERIMA PEMILIK PROYEK pada 2026-12-14 setelah persetujuan
+  eksplisit atas hasil validasi S4. PR #20 telah tercatat merged pada
+  main; bukti historis tetap terikat pada exact HEAD dan run yang dicatat
+  di bawah. Catatan status lama yang menyebut penerimaan belum diberikan
+  sudah tidak berlaku.
   PR #20: https://github.com/denzumaru9/encep/pull/20
   Branch: ecep/s4-evidence-registry.
   Exact HEAD PR saat pemeriksaan 2026-12-14: 095ad7345f7b8bcc37dc19e42b33587488e4c2aa.
@@ -371,17 +373,57 @@ Acceptance:
   review dan persetujuan eksplisit pemilik proyek. PR #20 belum di-merge.
 
 ECEP-S5 — Quality and Security Gate
-Status: BELUM DIMULAI.
+Status: DITERIMA PEMILIK PROYEK pada 2026-12-14 setelah implementasi,
+  pengujian, validasi exact HEAD, dan persetujuan eksplisit pemilik proyek.
+  PR #21: https://github.com/denzumaru9/encep/pull/21
+  Branch: ecep/s5-quality-security-gate.
+  Exact HEAD tervalidasi: bc740d9f1eeaf1fdb314e9900e52264a5d449f02.
+  Bukti pada exact HEAD:
+  - ECEP-S5 run #49248162045: seluruh empat job SUCCESS.
+  - Workspace Validation run #49248161964: seluruh job SUCCESS,
+    termasuk frozen install, Prisma/migrations, TypeScript, backend tests,
+    workspace build, Android unit tests, dan debug APK.
+  - ECEP-S0 Inventory Reproduction run #49248161938: SUCCESS.
+  - Backend tests: 71 passed, 3 skipped.
+  - Dependency audit produksi: 356 dependencies; 0 info, 0 low,
+    0 moderate, 0 high, 0 critical; 0 advisories; tanpa audit actions.
+  - pnpm 9.15.0 menghasilkan workspace manifests dan pnpm-lock.yaml
+    melalui package manager nyata; frozen install lulus pada exact HEAD.
+  - Full-history Gitleaks scan SUCCESS.
+  - Isolated container boundary test SUCCESS dengan network none,
+    read-only root, non-root UID/GID, memory 256 MiB/no swap, CPU 0.5,
+    PID limit 64, tmpfs 16 MiB, dropped capabilities, no-new-privileges,
+    dan cleanup.
+  - Audit artifact ID 16732247046; SHA-256
+    33edb1668d38bab9258cbd1754ce2fd66fac200185b3f5a105614e2627cac4be.
+  - Lockfile artifact ID 16732341834; SHA-256
+    4776b2708f6e6c202ee60d5c0523fd6c776096e1de2ec27fe7531c6e14e31a81.
 Tujuan:
 - Mengorkestrasi pemeriksaan kualitas dan keamanan yang sesuai risiko.
-Pekerjaan:
-- Integrasikan test, lint, typecheck, build, dependency audit, dan review.
-- Tetapkan timeout, resource limits, cleanup, serta kebijakan secret.
-- Eksekusi kode harus terisolasi; network deny-by-default.
+Pekerjaan yang diselesaikan:
+- Workflow menjalankan dependency refresh dengan pnpm, frozen install,
+  production audit, Prisma generation, typecheck, backend tests, dan build.
+- Full-history secret scanning menggunakan Gitleaks.
+- Dependabot configuration dan repository security features/alerts/
+  security updates diaktifkan.
+- Uji boundary container terisolasi memverifikasi network deny-by-default,
+  filesystem read-only, non-root, resource limits, capability drop,
+  no-new-privileges, dan cleanup.
+- CI mempromosikan manifest/lockfile yang benar-benar dihasilkan package
+  manager ke branch PR, lalu memverifikasi ulang isi branch yang dikomit.
 Acceptance:
-- Tes membuktikan kegagalan terdeteksi dan proses dibatasi.
-- Tidak ada secret leakage atau akses di luar scope.
-- Gate menghasilkan bukti yang terikat ke SHA.
+- Kegagalan dependency/security/test terdeteksi oleh gate.
+- Secret scan dan boundary test lulus pada exact SHA.
+- Dependency audit tidak melaporkan vulnerability atau advisory.
+- Frozen install, typecheck, backend tests, dan build lulus pada exact SHA.
+- Bukti gate, audit, dan artefak dapat ditelusuri ke commit/run terkait.
+Batas:
+- Container test membuktikan baseline containment di CI, bukan integrasi
+  sandbox produksi untuk eksekusi kode pengguna di ENCEP.
+- Execution Controller dan integrasi runtime lokal/cloud tetap menjadi
+  ruang lingkup ECEP-S6.
+- PR #21 masih OPEN dan UNMERGED pada saat penerimaan S5; penerimaan tahap
+  tidak dengan sendirinya memberikan izin merge.
 
 ECEP-S6 — Authorized Execution Controller dan Dual-Environment Runtime
 Status: BELUM DIMULAI.
@@ -663,4 +705,179 @@ PEMBARUAN STATUS ECEP-S4 — PR #20 TELAH MERGED (2026-12-14)
 - Implementasi autentikasi belum boleh disebut operasional sampai seluruh
   ceremony, verifikasi kriptografi library tepercaya, session/cookie,
   CSRF, step-up, lifecycle authorization, dan tes negatif terverifikasi.
+- Fase produk aktif tetap Fase 1 — SmartMock Engine v1.
+
+
+PENERIMAAN PEMILIK PROYEK DAN TRANSISI ECEP-S4 KE ECEP-S5 (2026-12-14)
+-----------------------------------------------------------------------
+- Pemilik proyek menyatakan ECEP-S4 valid dan menerima hasilnya secara
+  eksplisit pada 2026-12-14.
+- Status ECEP-S4: ACCEPTED oleh pemilik proyek.
+- Dasar implementasi: PR #20 merged ke main pada
+  0de43601c2fab15755ece95fdc32a0a324e30edb; CI run #271 dan ECEP-S0 run
+  #99 sukses pada exact PR head 498b217497bd3ce801d4d0904c43ee3abec17d50.
+  Bukti tersebut tidak boleh diklaim sebagai CI pada setiap HEAD main.
+- ECEP-S5 — Quality and Security Gate: AKTIF, pekerjaan dimulai.
+- ECEP-S5 akan membangun pemeriksaan test, typecheck, build, dependency
+  audit, secret hygiene, timeout/resource boundary, dan isolasi eksekusi.
+  Status tiap kontrol wajib dibedakan implemented/tested/validated/accepted.
+- S5 belum dinyatakan selesai: network deny-by-default, isolasi runtime,
+  secret leakage tests, dan bukti batas resource harus dibuktikan sebelum
+  acceptance S5.
+- Fase produk aktif tetap Fase 1 — SmartMock Engine v1. ECEP-S5 adalah
+  sub-tahap lintas fase dan tidak menggeser roadmap produk.
+
+
+PEMBARUAN OPERASIONAL ECEP-S5 — HASIL CI DAN AUDIT DEPENDENSI (2026-12-14)
+----------------------------------------------------------------------------
+Exact head yang diverifikasi: 4a63e9f5e0ee56b334819b656f83e597854bd249
+PR: #21 (masih open, belum merge).
+
+Bukti pada exact head:
+- ECEP-S0 Inventory Reproduction run #104: SUCCESS.
+- ENCEP Workspace Validation run #276: SUCCESS.
+- ECEP-S5 Quality and Security Gate run #10: FAILURE pada enforcement
+  dependency audit. Langkah Prisma Client generation, typecheck, backend
+  tests, dan workspace build seluruhnya SUCCESS.
+- Audit JSON tersimpan sebagai artifact
+  ecep-s5-dependency-audit-066f9daa232c1fee983933bc3313d1138f0b969d.zip
+  (artifact ID 16730290536; SHA-256 arsip
+  4d5b7d115508f3647a2965ea88ccbf99f2c66b81e08563b201fe6cdec3fab4ca).
+
+Temuan audit pada dependency production:
+- 60 advisory: 3 critical, 35 high, 20 moderate, 2 low.
+- Paket terdampak yang teridentifikasi: next 15.5.12, socket.io-parser
+  4.2.5, effect 3.18.4, yaml 2.8.2, defu 6.1.4, postcss 8.4.31,
+  ws 8.18.3, engine.io 6.6.6, sharp 0.34.5, nanoid 3.3.11,
+  deepmerge-ts 7.1.5, source-map-js 1.2.1, dan zod 3.25.76.
+- Rekomendasi patched version bervariasi menurut advisory dan dependency
+  path. Perubahan versi wajib dikerjakan melalui pnpm dan menghasilkan
+  pnpm-lock.yaml yang valid; jangan mengedit lockfile secara manual.
+- Next.js dan PostCSS/sharp/nanoid/source-map-js berasal dari jalur
+  apps/web > next. socket.io-parser/engine.io/ws berasal dari Socket.IO
+  pada orchestrator dan web. Prisma membawa effect/defu/deepmerge-ts.
+  Zod digunakan langsung dan melalui Claude Agent SDK.
+
+Status gate:
+- Implemented: workflow audit JSON artifact, Prisma generation, typecheck,
+  backend test, workspace build, Dependabot configuration.
+- Tested/validated pada exact head: seluruh pemeriksaan di atas kecuali
+  dependency audit enforcement; ECEP-S0 dan Workspace Validation sukses.
+- Belum validated/accepted: dependency remediation, secret leakage tests,
+  network deny-by-default, runtime sandbox evidence, CPU/memory/process
+  limits, dan cleanup evidence.
+- ECEP-S5 tetap AKTIF dan BELUM DITERIMA. Kegagalan audit tetap memblokir
+  acceptance; jangan menurunkan severity threshold atau mengabaikan temuan.
+- Fase produk aktif tetap Fase 1 — SmartMock Engine v1.
+
+DETAIL REMEDIASI BERDASARKAN AUDIT JSON ASLI — ECEP-S5 (2026-12-14)
+-----------------------------------------------------------------------
+Sumber: artifact audit dari ECEP-S5 run #12, run ID 49242777395,
+exact tested commit 861934f85c7dfb75a6b1fe69b54d372f6bfeddf5.
+Artifact ID 16729013937; digest SHA-256 arsip
+8ee5aa19f8eb22b3deee111e0757df6904e205e87aabfbb0df028c678657e0fa.
+Metadata audit: 259 production dependencies; 60 advisory (3 critical,
+35 high, 20 moderate, 2 low). Daftar advisory bukan jumlah paket unik.
+
+Target minimum yang dinyatakan oleh rekomendasi advisory atau action pnpm:
+- next: >=15.5.28 (menutup advisory kritis tertinggi pada audit; tetap
+  pada major 15 untuk membatasi perubahan kompatibilitas).
+- socket.io-parser: 4.2.7.
+- engine.io: 6.6.13; ws: 8.23.0.
+- defu: 6.1.7.
+- effect: >=3.22.1.
+- deepmerge-ts: >=8.0.0 (major upgrade; wajib uji kompatibilitas Prisma).
+- nanoid: 3.3.20; source-map-js: 1.3.0.
+- postcss: >=8.5.23; sharp: >=0.35.5.
+- yaml: >=2.8.3.
+- zod: >=4.6.6 (major upgrade; wajib audit API dan tes migrasi karena
+  aplikasi saat ini menggunakan Zod 3 secara langsung dan SDK juga
+  membawa Zod sebagai dependency).
+
+Urutan kerja yang diwajibkan:
+1. Prioritaskan Next.js dan jalur dependensi runtime yang memiliki advisory
+   critical/high; gunakan patch/minor pada major yang sama bila tersedia.
+2. Terapkan resolusi transitive hanya setelah memeriksa rentang peer/dependency
+   dan kompatibilitas pemilik dependency. Jangan memaksa override lintas-major
+   untuk deepmerge-ts atau zod tanpa tes kompatibilitas yang relevan.
+3. Jalankan pnpm update/install melalui package manager pada runner/workspace
+   sesungguhnya, commit pnpm-lock.yaml hasil generasi, lalu wajib
+   pnpm install --frozen-lockfile.
+4. Jalankan dependency audit ulang, Prisma generation, typecheck, backend
+   tests, workspace build, serta Android/workspace CI pada exact commit baru.
+5. Jangan menurunkan audit threshold, menghapus dependency audit, atau
+   menandai advisory sebagai diterima tanpa bukti dan keputusan pemilik.
+
+Batas bukti: target versi di atas adalah minimum yang tercantum pada audit
+JSON saat itu, bukan jaminan bahwa versi tersebut masih paling baru atau
+bahwa seluruh advisory telah selesai. Status remediation tetap NOT STARTED /
+NOT VERIFIED sampai lockfile baru dan audit ulang membuktikannya.
+
+KOREKSI TARGET PATCH DARI AUDIT JSON (PENTING)
+------------------------------------------------
+Pemeriksaan ulang artifact dependency-audit.json dari run #12 menunjukkan
+bahwa target Next.js 15.5.28 yang sempat dicatat sebelumnya SUDAH TIDAK
+CUKUP: advisory 1248079/1248081/1248082 mensyaratkan Next.js >=15.5.29.
+Target efektif per artifact tersebut:
+- next >=15.5.29 (critical/high/moderate; direct dependency @encep/web).
+- socket.io-parser >=4.2.7 (transitif socket.io).
+- engine.io >=6.6.13 dan ws >=8.23.0 (transitif socket.io).
+- effect >=3.22.1, deepmerge-ts >=8.0.0, defu >=6.1.7 (transitif Prisma).
+- sharp >=0.35.5 (transitif Next.js).
+- nanoid >=3.3.20 dan source-map-js >=1.3.0 (transitif PostCSS).
+- yaml >=2.8.3, postcss >=8.5.23, zod >=4.6.6.
+Action audit menyebut next, yaml, postcss, dan zod sebagai REVIEW; jangan
+anggap target ini otomatis aman untuk dipaksa melalui pnpm.overrides.
+
+HASIL REMEDIASI DAN VALIDASI ECEP-S5 (2026-12-14)
+---------------------------------------------------
+Status blocker package-manager: RESOLVED.
+pnpm dijalankan sungguhan melalui GitHub Actions runner (pnpm 9.15.0);
+package manifests dan pnpm-lock.yaml dihasilkan/diperbarui oleh pnpm, bukan
+ditulis manual. Perubahan dependency hasil runner dipromosikan ke branch PR #21
+oleh workflow, kemudian diuji ulang pada isi branch yang sudah memiliki commit
+hasil generasi.
+
+Exact branch commit yang diverifikasi: caa096904e7c9a29b604243a9ff3a54d24be08ed.
+ECEP-S5 workflow run: 49247718784.
+Semua job pada run tersebut SUCCESS:
+- Dependency refresh, frozen install, production audit, Prisma generation,
+  typecheck, backend tests, workspace build.
+- Full-history Gitleaks secret scan.
+- Isolated container boundary test.
+- Promote generated manifests/lockfile and verify exact branch commit.
+
+Audit artifact run 49247718784: 356 production dependencies; vulnerabilities
+info=0, low=0, moderate=0, high=0, critical=0; advisories=0; actions=[].
+Artifact ID 16733010235, SHA-256
+95f842b9ec736274638a164ecff66707e52317df2da9d40cda3441f9c3271d36.
+Pada exact branch commit, promotion job juga menjalankan ulang frozen install,
+audit, Prisma generation, typecheck, backend tests, dan workspace build; seluruh
+langkah berhasil. Backend test suite: 71 passed, 3 skipped.
+
+Secret scanning:
+- Gitleaks full-history scan berhasil.
+- Repository Dependabot alerts dan Dependabot security updates telah diaktifkan.
+- Secret scanning/push protection repository sudah aktif sebelumnya.
+- Dependabot version-update configuration berada di PR #21; jadwal version
+  updates baru aktif pada main setelah PR tersebut digabung.
+
+Runtime containment CI evidence:
+- Container image Node dipin dengan digest
+  sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a.
+- Network mode none; memory 256 MiB tanpa swap; CPU 0.5; PID limit 64.
+- Read-only root filesystem; tmpfs /tmp 16 MiB; non-root UID/GID 1000:1000;
+  all Linux capabilities dropped; no-new-privileges.
+- Uji network deny, filesystem, non-root, konfigurasi resource, dan cleanup
+  container berhasil.
+
+Batas bukti: containment tersebut memvalidasi sandbox CI yang digunakan sebagai
+baseline. Ini tidak mengklaim bahwa ENCEP sudah mengintegrasikan eksekusi kode
+pengguna ke runtime sandbox produksi; integrasi eksekusi dan dual-environment
+runtime tetap berada pada ruang lingkup ECEP-S6.
+
+STATUS PROGRAM:
+- ECEP-S5: IMPLEMENTED, TESTED, VALIDATED pada exact branch commit di atas.
+- ECEP-S5 belum ACCEPTED; penerimaan eksplisit tetap keputusan pemilik proyek.
+- PR #21 masih OPEN dan UNMERGED. Tidak ada merge atau deployment dilakukan.
 - Fase produk aktif tetap Fase 1 — SmartMock Engine v1.
