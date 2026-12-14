@@ -14,7 +14,7 @@ const owner: VerifiedToolOwnerPrincipal = {
 function setup(options: { grantCapabilities?: string[]; revokeCount?: number } = {}) {
   const tx = {
     ownerIdentity: { findUnique: vi.fn().mockResolvedValue({ status: 'active', providerUserId: '12345' }) },
-    ownerSession: { findFirst: vi.fn().mockResolvedValue({ id: 'session-1' }) },
+    ownerSession: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     project: { findUnique: vi.fn().mockResolvedValue({ status: 'ACTIVE' }) },
     toolWorkspaceGrant: {
       upsert: vi.fn().mockResolvedValue({ id: 'grant-1' }),
@@ -64,7 +64,7 @@ describe('ToolAuthorizationManager', () => {
     expect(missing.transaction).not.toHaveBeenCalled();
 
     const stale = setup();
-    stale.tx.ownerSession.findFirst.mockResolvedValue(null);
+    stale.tx.ownerSession.updateMany.mockResolvedValue({ count: 0 });
     await expect(stale.manager.grantWorkspace(owner, {
       workspaceId: 'project-1', capabilities: ['process.execute'],
       expiresAt: new Date(now.getTime() + 60_000),
