@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { SmartMockEngine } from './smart-mock-engine.js';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 describe('SmartMockEngine', () => {
+  it('matches the repository-wide shared routing fixtures', () => {
+    const fixturePath = fileURLToPath(new URL('../../../../packages/shared/src/constants/smartmock-routing-fixtures.json', import.meta.url));
+    const fixtures = JSON.parse(readFileSync(fixturePath, 'utf8')) as {
+      cases: Array<{ id: string; prompt: string; targetAgent: string | null; limit: number; expected: string[] }>;
+    };
+    const engine = new SmartMockEngine();
+
+    for (const fixture of fixtures.cases) {
+      expect(
+        engine.selectSpecialists(fixture.prompt, fixture.targetAgent ?? undefined, fixture.limit),
+        fixture.id,
+      ).toEqual(fixture.expected);
+    }
+  });
+
   it('selects relevant specialists for an Indonesian security request', () => {
     const selected = new SmartMockEngine().selectSpecialists('Lakukan audit keamanan server');
     expect(selected).toContain('security-engineer');
