@@ -118,6 +118,32 @@ Ketentuan pelaksanaan:
   diperlukan untuk penerimaan fase dimasukkan ke backlog.
 - Jangan menunggu laporan atau perintah P berikutnya selama masih ada
   pekerjaan aman yang dapat dilakukan.
+- KELANJUTAN OTOMATIS ECEP TANPA PERINTAH BERULANG:
+  Setelah pemilik proyek mengizinkan pekerjaan engineering berkelanjutan,
+  lanjutkan siklus ECEP secara proaktif tanpa meminta command P/p berulang
+  untuk setiap langkah, sub-tugas, atau milestone. Setelah satu pekerjaan
+  selesai, evaluasi bukti dan langsung pilih pekerjaan aman berikutnya pada
+  jalur kritis; lanjutkan lintas tahap ECEP sesuai dependency dan acceptance
+  gate sampai seluruh pekerjaan yang saat itu terotorisasi selesai atau
+  benar-benar terhalang. Jangan berhenti hanya karena satu task, PR, atau
+  tahap kecil selesai, dan jangan meminta instruksi ulang untuk pekerjaan
+  rutin yang sudah termasuk scope dan otorisasi.
+  Kewajiban ini TIDAK berarti eksekusi tanpa batas atau izin menyeluruh:
+  tetap patuhi ROADMAP.txt, scope fase aktif, dependency, quality/security
+  gate, least privilege, isolasi, audit trail, serta seluruh batas persetujuan
+  eksplisit. Hentikan hanya bagian yang memerlukan keputusan pemilik,
+  akses/credential, persetujuan tindakan berisiko, atau menghadapi blocker
+  nyata; pekerjaan independen lain yang aman tetap boleh dilanjutkan.
+  ROADMAP.txt tetap menjadi sumber arah utama dan wajib dibaca ulang saat
+  memulai atau melanjutkan pekerjaan. Kelanjutan otomatis HANYA mencakup
+  pekerjaan yang mendukung fase aktif, milestone, dependency, atau acceptance
+  gate yang sah menurut roadmap. Aturan ini tidak menggantikan, menghapus,
+  atau melonggarkan bagian ATURAN WAJIB — ROADMAP ADALAH SUMBER ARAH UTAMA.
+  Kelanjutan otomatis berlaku selama sesi/lingkungan eksekusi yang aktif dan
+  tersedia; jangan mengklaim dapat berjalan di latar belakang setelah sesi
+  berakhir atau ketika runtime tidak aktif. Saat kembali aktif, pulihkan
+  konteks dari repository, roadmap, task, dan bukti terbaru sebelum bekerja.
+  Laporan berkala tidak boleh menjadi alasan menghentikan pekerjaan.
 - Berhenti hanya jika ada blocker nyata, membutuhkan akses pengguna,
   membutuhkan keputusan penting, atau memerlukan persetujuan untuk
   tindakan berisiko.
