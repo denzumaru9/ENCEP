@@ -59,18 +59,21 @@ export interface LifecycleEvidenceSource {
   listForCommit(commitSha: string): Promise<EvidenceRecord[]>;
   listGateResults(gateId: string, commitSha: string): Promise<QualityGateResult[]>;
 }
+export interface LifecyclePrincipal {
+  readonly actorId: string;
+  readonly actorKind: LifecycleActorKind;
+}
 export interface LifecycleTransitionInput {
   expectedRevision: number;
   targetStatus: EngineeringStatus;
   commitSha: string;
-  actorId: string;
-  actorKind: LifecycleActorKind;
   reason: string;
   qualityGateId?: string;
   approval?: LifecycleApproval;
   now: string;
 }
 export interface LifecycleTransitionValidationInput extends LifecycleTransitionInput {
+  principal: LifecyclePrincipal;
   evidence: EvidenceRecord[];
   gateResults: QualityGateResult[];
 }
@@ -82,7 +85,14 @@ export interface LifecycleStore {
   appendAudit(record: LifecycleAuditRecord): Promise<void>;
 }
 export interface LifecycleAuthorizer {
-  isProjectOwner(actorId: string): Promise<boolean>;
+  /** The principal must be created from server-verified authentication context, never client payload. */
+  isProjectOwner(principal: LifecyclePrincipal): Promise<boolean>;
+}
+export interface LifecycleRevisionInput {
+  expectedRevision: number;
+  commitSha: string;
+  reason: string;
+  now: string;
 }
 const FULL_SHA = /^[a-f0-9]{40}$/i;
 const NEXT: Record<EngineeringStatus, EngineeringStatus | null> = {
@@ -104,7 +114,7 @@ function passingEvidence(evidence: EvidenceRecord[], kind: EvidenceRecord['kind'
 }
 export function validateLifecycleTransition(current: EngineeringWorkItem, input: LifecycleTransitionValidationInput): void {
   requireText(current.id, 'Work item id');
-  requireText(input.actorId, 'Actor id');
+  requireText(input.principal.actorId, 'Actor id');
   requireText(input.reason, 'Transition reason');
   if (!Number.isInteger(input.expectedRevision) || input.expectedRevision !== current.revision) throw new Error('Work item revision conflict');
   if (!FULL_SHA.test(input.commitSha)) throw new Error('Transition requires a full commit SHA');
@@ -133,10 +143,10 @@ export function validateLifecycleTransition(current: EngineeringWorkItem, input:
   }
   if (input.targetStatus === 'accepted') {
     const approval = input.approval;
-    if (input.actorKind !== 'project_owner' || !approval || !FULL_SHA.test(approval.commitSha) ||
+    if (input.principal.actorKind !== 'project_owner' || !approval || !FULL_SHA.test(approval.commitSha) ||
       approval.action !== 'accept' || approval.workItemId !== current.id ||
       approval.revision !== current.revision || approval.commitSha.toLowerCase() !== input.commitSha.toLowerCase() ||
-      approval.approvedBy !== input.actorId || !approval.id.trim() ||
+      approval.approvedBy !== input.principal.actorId || !approval.id.trim() ||
       validTime(approval.approvedAt, 'Approval time') > now) {
       throw new Error('accepted requires explicit project-owner approval bound to this item, revision, and commit');
     }
@@ -156,7 +166,7 @@ export class EngineeringLifecycle {
     if (!snapshot) throw new Error('Unknown work item: ' + workItemId);
     return snapshot;
   }
-  async transition(workItemId: string, input: LifecycleTransitionInput): Promise<LifecycleSnapshot> {
+  async transition(workItemId: string, principal: LifecyclePrincipal, input: LifecycleTransitionInput): Promise<LifecycleSnapshot> {
     const snapshot = await this.get(workItemId);
     try {
     if (input.targetStatus !== NEXT[snapshot.workItem.status]) throw new Error('Illegal lifecycle transition: ' + snapshot.workItem.status + ' -> ' + input.targetStatus);
@@ -164,8 +174,8 @@ export class EngineeringLifecycle {
     const evidence = await this.evidenceSource.listForCommit(input.commitSha);
     const gateResults = input.targetStatus === 'validated'
       ? await this.evidenceSource.listGateResults(input.qualityGateId!, input.commitSha) : [];
-    validateLifecycleTransition(snapshot.workItem, { ...input, evidence, gateResults });
-    if (input.targetStatus === 'accepted' && !(await this.authorizer.isProjectOwner(input.actorId))) {
+    validateLifecycleTransition(snapshot.workItem, { ...input, principal, evidence, gateResults });
+    if (input.targetStatus === 'accepted' && !(await this.authorizer.isProjectOwner(principal))) {
       throw new Error('Actor is not authorized as project owner');
     }
     const next: EngineeringWorkItem = { ...snapshot.workItem, status: input.targetStatus,
@@ -177,16 +187,16 @@ export class EngineeringLifecycle {
       item.outcome === 'passed' && isEvidenceFresh(item, input.commitSha, input.now)).map((item) => item.id).sort();
     const event: LifecycleTransition = { id: [workItemId, next.revision, input.targetStatus].join(':'),
       workItemId, revision: next.revision, eventType: 'transition', fromStatus: snapshot.workItem.status,
-      toStatus: input.targetStatus, commitSha: input.commitSha.toLowerCase(), actorId: input.actorId,
-      actorKind: input.actorKind, reason: input.reason, evidenceIds: ids,
+      toStatus: input.targetStatus, commitSha: input.commitSha.toLowerCase(), actorId: principal.actorId,
+      actorKind: principal.actorKind, reason: input.reason, evidenceIds: ids,
       ...(input.approval ? { approval: input.approval } : {}), createdAt: input.now };
     await this.store.appendTransition(workItemId, input.expectedRevision, next, event);
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'Unknown lifecycle transition failure';
       try {
         await this.store.appendAudit({ id: randomUUID(), workItemId, expectedRevision: input.expectedRevision,
-          requestedStatus: input.targetStatus, commitSha: input.commitSha, actorId: input.actorId,
-          actorKind: input.actorKind, outcome: 'rejected', reason, createdAt: input.now });
+          requestedStatus: input.targetStatus, commitSha: input.commitSha, actorId: principal.actorId,
+          actorKind: principal.actorKind, outcome: 'rejected', reason, createdAt: input.now });
       } catch (auditError) {
         throw new AggregateError([error, auditError], 'Lifecycle transition rejected and audit persistence failed');
       }
@@ -194,10 +204,10 @@ export class EngineeringLifecycle {
     }
     return this.get(workItemId);
   }
-  async revise(workItemId: string, input: { expectedRevision: number; commitSha: string; actorId: string; actorKind: LifecycleActorKind; reason: string; now: string }): Promise<LifecycleSnapshot> {
+  async revise(workItemId: string, principal: LifecyclePrincipal, input: LifecycleRevisionInput): Promise<LifecycleSnapshot> {
     const snapshot = await this.get(workItemId);
     try {
-    requireText(input.actorId, 'Actor id'); requireText(input.reason, 'Revision reason');
+    requireText(principal.actorId, 'Actor id'); requireText(input.reason, 'Revision reason');
     if (input.expectedRevision !== snapshot.workItem.revision) throw new Error('Work item revision conflict');
     if (!FULL_SHA.test(input.commitSha) || input.commitSha.toLowerCase() === snapshot.workItem.commitSha?.toLowerCase()) {
       throw new Error('Revision reset requires a different full commit SHA');
@@ -207,15 +217,15 @@ export class EngineeringLifecycle {
       commitSha: input.commitSha.toLowerCase(), updatedAt: input.now };
     const event: LifecycleTransition = { id: [workItemId, next.revision, 'revision_reset'].join(':'),
       workItemId, revision: next.revision, eventType: 'revision_reset', fromStatus: snapshot.workItem.status,
-      toStatus: 'planned', commitSha: input.commitSha.toLowerCase(), actorId: input.actorId,
-      actorKind: input.actorKind, reason: input.reason, evidenceIds: [], createdAt: input.now };
+      toStatus: 'planned', commitSha: input.commitSha.toLowerCase(), actorId: principal.actorId,
+      actorKind: principal.actorKind, reason: input.reason, evidenceIds: [], createdAt: input.now };
     await this.store.appendTransition(workItemId, input.expectedRevision, next, event);
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'Unknown lifecycle revision failure';
       try {
         await this.store.appendAudit({ id: randomUUID(), workItemId, expectedRevision: input.expectedRevision,
-          requestedStatus: 'planned', commitSha: input.commitSha, actorId: input.actorId,
-          actorKind: input.actorKind, outcome: 'rejected', reason, createdAt: input.now });
+          requestedStatus: 'planned', commitSha: input.commitSha, actorId: principal.actorId,
+          actorKind: principal.actorKind, outcome: 'rejected', reason, createdAt: input.now });
       } catch (auditError) {
         throw new AggregateError([error, auditError], 'Lifecycle revision rejected and audit persistence failed');
       }
