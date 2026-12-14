@@ -7,6 +7,7 @@ import type { EvidenceRecord, QualityGateResult } from './evidence-registry.js';
 
 const sha = 'a'.repeat(40);
 const nextSha = 'b'.repeat(40);
+const thirdSha = 'c'.repeat(40);
 const now = '2026-12-14T15:00:00.000Z';
 const owner = { isProjectOwner: async (id: string) => id === 'owner-1' };
 
