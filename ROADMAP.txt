@@ -1193,3 +1193,21 @@ bertentangan dalam dokumen ini.
      penerimaan setiap fase.
    - Jika dokumen lain atau redaksi lama bertentangan, ketetapan terbaru
      ini yang berlaku dan dokumen terkait harus diselaraskan.
+
+
+PEMBARUAN STATUS ECEP-S4 — PR #20 (2026-12-14)
+------------------------------------------------
+- PR #20 — ECEP-S4 Evidence Registry and Verification telah di-merge ke
+  main pada merge commit 0de43601c2fab15755ece95fdc32a0a324e30edb.
+- Head PR yang digabung: 498b217497bd3ce801d4d0904c43ee3abec17d50.
+- Workspace Validation run #271 (49239288387) pada exact head PR: success,
+  seluruh empat job selesai, termasuk frozen dependency install, Prisma
+  migrations, TypeScript, backend tests, workspace build, Android unit
+  tests, debug APK, dan publikasi dependency lockfile.
+- ECEP-S0 Inventory Reproduction run #99 (49239288297) pada exact head PR:
+  success.
+- PR merge dan CI sukses tidak sama dengan acceptance program. ECEP-S4
+  tetap menunggu review/penerimaan eksplisit pemilik proyek; jangan
+  menyatakan S4 accepted hanya berdasarkan merge atau CI.
+- Fase produk aktif tetap Fase 1 — SmartMock Engine v1. Roadmap resmi
+  tetap 31 fase (Fase 0–30); tidak ada perubahan urutan atau gate.
