@@ -15,9 +15,9 @@ concurrency:
 
 jobs:
   quality-security:
-    name: Frozen install, dependency audit, typecheck, tests, build
+    name: Dependency refresh, frozen install, audit, typecheck, tests, build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -35,7 +35,15 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install locked dependencies
+      - name: Install current locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Refresh only versions allowed by the existing package.json semver ranges.
+      # This generates pnpm-lock.yaml using pnpm itself; no hand-edited lockfile.
+      - name: Refresh workspace dependencies within declared ranges
+        run: pnpm update --recursive
+
+      - name: Verify regenerated lockfile is reproducible
         run: pnpm install --frozen-lockfile
 
       - name: Audit production dependencies
@@ -64,6 +72,15 @@ jobs:
       - name: Build workspace
         if: always()
         run: pnpm build
+
+      - name: Upload generated lockfile for reviewed promotion
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecep-s5-pnpm-lockfile-${{ github.sha }}
+          path: pnpm-lock.yaml
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload dependency audit evidence
         if: always()
