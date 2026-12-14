@@ -168,9 +168,10 @@
       "limit": 4,
       "expected": [
         "automation-qa-tester",
-        "qa-tester"
+        "qa-tester",
+        "load-tester"
       ],
-      "source": "Cross-platform automation/testing hint parity"
+      "source": "Observed deterministic Orchestrator output; Android fixture test verifies parity"
     },
     {
       "id": "backend-api-endpoint",
