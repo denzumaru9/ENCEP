@@ -4,7 +4,6 @@ import type { AgentEvent } from '@encep/shared';
 import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 import type { SessionGateway } from './session-gateway.js';
 import { timingSafeEqual } from 'node:crypto';
-import { AGENT_ROLE_MAP } from '@encep/shared';
 import { validateChatMessage } from './realtime-command-validation.js';
 import type { OwnerSessionResolver } from '../ports/owner-session.js';
 import type { AgentRepository } from '../ports/agents.js';
