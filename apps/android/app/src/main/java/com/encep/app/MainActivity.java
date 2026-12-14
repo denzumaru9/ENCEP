@@ -187,7 +187,7 @@ public class MainActivity extends Activity {
         item.setOnClickListener(v -> action.run());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(5);
-        sidebar.addView(item, p);
+        item.setLayoutParams(p);
         return item;
     }
 
