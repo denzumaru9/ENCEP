@@ -4,7 +4,7 @@
 **Repository:** `denzumaru9/encep`  
 **Branch:** `mobile/offline-first-android-core`  
 **Audit commit:** `1837fb6deabac6458a1ff01acf59086aef54ca2f`  
-**Git tree SHA:** `1837fb6deabac6458a1ff01acf59086aef54ca2f`  
+**Git tree SHA:** `3236fe0f5e3ace24b337ea32a0443ca75cd93b3d`  
 **Audit date:** 2026-12-14  
 **Parent roadmap:** `ROADMAP.txt` — Fase 0, Repository Stabilization & Audit  
 **ECEP substage:** ECEP-S0 — Scope, Architecture, and Contract Baseline
@@ -209,11 +209,12 @@ not change the historical inventory anchor above:
   count must not be substituted for the historical audit-commit inventory.
 - The later PR #3–#8 changes are validation/test/documentation work and do not
   retroactively alter the contents of the recorded audit commit.
-- PR #9 workspace validation on pre-reconciliation head
-  `e00998539facaa30ea86dfb9afbe1e1f56148d13` completed successfully, including
-  TypeScript validation, backend tests, workspace builds, Android unit tests,
-  and debug APK build. This result applies only to that exact head. The
-  reconciliation edit itself requires a fresh run on its resulting SHA.
+- PR #9 workspace validation on exact head
+  `98593d0107ab4f5e1648383cd69ce10d5deb8b21` completed successfully. Both
+  jobs passed: dependencies/TypeScript/backend tests/web build, and Android
+  unit tests/debug APK build. This head contains the reconciliation edit,
+  so the CI evidence applies to the final baseline document content in PR #9.
+  Workflow run: `49209980247`.
 - The original CI run identifiers in section 8 remain historical evidence at
   audit time; their old pending status is not the current CI status.
 
@@ -224,8 +225,8 @@ not change the historical inventory anchor above:
 | Repository map is reproducible | Exact Git tree SHA; recursive Git tree independently re-queried with matching 126-file and area counts | API reproduction confirmed; local-clone command reproduction pending |
 | Module responsibility/input/output/dependency/permission/test contracts defined | Section 5 | Documented |
 | No unjustified duplication | Existing component reuse map in section 3; no ECEP implementation duplicated | Documented; review pending |
-| Baseline tied to exact commit | Branch head and tree SHA above | Recorded |
-| Current CI evidence inspected | Historical runs in section 8 plus subsequent exact-head PR #9 runs in section 9 | Historical status reconciled; fresh CI required after this document edit |
+| Baseline tied to exact commit | Audit commit `1837fb6deabac6458a1ff01acf59086aef54ca2f`; Git tree `3236fe0f5e3ace24b337ea32a0443ca75cd93b3d` | Commit and tree identities separately recorded |
+| Current CI evidence inspected | PR #9 exact head `98593d0107ab4f5e1648383cd69ce10d5deb8b21`; run `49209980247`; both workspace and Android jobs passed | Passed on exact document head |
 
 **ECEP-S0 is not yet accepted.** The exact audit-commit inventory has now
 been independently reproduced through the Git tree API, but local-clone
