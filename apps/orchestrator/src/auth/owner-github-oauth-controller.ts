@@ -41,6 +41,19 @@ function pkceVerifier(state: string, secret: string): string {
   return createHmac('sha256', secret).update(state, 'utf8').digest('base64url');
 }
 
+function readCookie(header: string | undefined, name: string): string | null {
+  if (!header) return null;
+  for (const part of header.split(';')) {
+    const separator = part.indexOf('=');
+    if (separator < 0 || part.slice(0, separator).trim() !== name) continue;
+    try {
+      const value = decodeURIComponent(part.slice(separator + 1).trim());
+      return value.length > 0 ? value : null;
+    } catch { return null; }
+  }
+  return null;
+}
+
 function sendRedirect(res: ServerResponse, location: string, cookies?: string[]): void {
   res.writeHead(302, {
     Location: location,
@@ -97,13 +110,17 @@ export class OwnerGithubOAuthController {
   handles(url: string | undefined): boolean {
     if (!url) return false;
     const path = url.split('?')[0];
-    return path === '/auth/github/start' || path === '/auth/github/callback';
+    return path === '/auth/github/start' || path === '/auth/github/callback' || path === '/auth/logout';
   }
 
   async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const path = (req.url ?? '').split('?')[0];
     if (!this.handles(req.url)) {
       sendError(res, 404, 'Not found');
+      return;
+    }
+    if (path === '/auth/logout') {
+      await this.logout(req, res);
       return;
     }
     if (req.method !== 'GET') {
@@ -120,6 +137,42 @@ export class OwnerGithubOAuthController {
     } catch {
       sendError(res, 400, 'GitHub authentication could not be completed');
     }
+  }
+
+  private async logout(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'POST');
+      sendError(res, 405, 'Method not allowed');
+      return;
+    }
+    if (req.headers.origin !== this.webOrigin.origin) {
+      sendError(res, 403, 'Origin rejected');
+      return;
+    }
+    const token = readCookie(req.headers.cookie, 'encep_owner_session');
+    if (!token) {
+      sendError(res, 401, 'Owner session required');
+      return;
+    }
+    const principal = await this.store.resolveSession(token);
+    const csrf = req.headers['x-csrf-token'];
+    if (!principal || typeof csrf !== 'string' ||
+        !(await this.store.verifyCsrfToken(principal.sessionId, csrf))) {
+      sendError(res, 403, 'Session or CSRF validation failed');
+      return;
+    }
+    if (!(await this.store.revokeSession(token, this.clock()))) {
+      sendError(res, 401, 'Owner session is no longer active');
+      return;
+    }
+    res.writeHead(204, {
+      'Cache-Control': 'no-store',
+      'Set-Cookie': [
+        'encep_owner_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
+        'encep_owner_csrf=; Path=/; Secure; SameSite=Lax; Max-Age=0',
+      ],
+    });
+    res.end();
   }
 
   private async start(res: ServerResponse): Promise<void> {
