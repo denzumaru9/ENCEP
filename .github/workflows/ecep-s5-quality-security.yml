@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
+    outputs:
+      lockfile_ready: ${{ steps.verify_lockfile.outcome == 'success' }}
     steps:
       - name: Checkout exact commit
         uses: actions/checkout@v4
@@ -35,13 +37,14 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install current locked dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Resolve manifest and override changes with pnpm
+        run: pnpm install --no-frozen-lockfile
 
       - name: Refresh workspace dependencies within declared ranges
         run: pnpm update --recursive
 
       - name: Verify regenerated lockfile is reproducible
+        id: verify_lockfile
         run: pnpm install --frozen-lockfile
 
       - name: Audit production dependencies
@@ -56,23 +59,19 @@ jobs:
           exit 0
 
       - name: Generate Prisma client
-        if: always()
         run: pnpm --filter @encep/orchestrator db:generate
 
       - name: Typecheck
-        if: always()
         run: pnpm typecheck
 
       - name: Backend tests
-        if: always()
         run: pnpm --filter @encep/orchestrator test
 
       - name: Build workspace
-        if: always()
         run: pnpm build
 
       - name: Upload generated lockfile for reviewed promotion
-        if: always()
+        if: steps.verify_lockfile.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: ecep-s5-pnpm-lockfile-${{ github.sha }}
@@ -108,8 +107,7 @@ jobs:
     needs: quality-security
     if: >-
       always() &&
-      needs.quality-security.result != 'cancelled' &&
-      needs.quality-security.result != 'skipped' &&
+      needs.quality-security.outputs.lockfile_ready == 'true' &&
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -170,19 +168,15 @@ jobs:
           exit 0
 
       - name: Generate Prisma client
-        if: always()
         run: pnpm --filter @encep/orchestrator db:generate
 
       - name: Typecheck exact branch contents
-        if: always()
         run: pnpm typecheck
 
       - name: Backend tests exact branch contents
-        if: always()
         run: pnpm --filter @encep/orchestrator test
 
       - name: Build exact branch contents
-        if: always()
         run: pnpm build
 
       - name: Enforce committed dependency audit
