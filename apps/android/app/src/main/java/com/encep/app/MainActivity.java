@@ -22,6 +22,7 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private static final String PREFS = "encep_chat";
     private static final String ACTIVE_CONVERSATION = "active_conversation";
+    private static final String STATE_CONVERSATION_ID = "state_conversation_id";
     private String currentConversationId = "local-default";
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor();
     private EncepDatabase database;
@@ -35,14 +36,24 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         database = EncepDatabase.getInstance(this);
-        // A cold app launch always starts a fresh conversation. Previous messages
-        // remain in Room and are listed in History; nothing is deleted or overwritten.
-        currentConversationId = UUID.randomUUID().toString();
+        // A cold app launch starts a fresh conversation. Activity recreation
+        // (for example, a configuration change) keeps the current session.
+        if (savedInstanceState != null) {
+            currentConversationId = savedInstanceState.getString(
+                    STATE_CONVERSATION_ID, UUID.randomUUID().toString());
+        } else {
+            currentConversationId = UUID.randomUUID().toString();
+        }
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putString(ACTIVE_CONVERSATION, currentConversationId)
                 .apply();
         setContentView(buildScreen());
         refreshContent();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle outState) {
+        outState.putString(STATE_CONVERSATION_ID, currentConversationId);
+        super.onSaveInstanceState(outState);
     }
 
     private LinearLayout sidebar;
