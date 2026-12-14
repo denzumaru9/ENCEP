@@ -103,6 +103,11 @@ export class OwnerPasskeyHttpController {
       sendJson(res, 405, { error: 'Method not allowed' });
       return;
     }
+    if (req.headers.origin !== this.origin) {
+      sendJson(res, 403, { error: 'Origin rejected' });
+      return;
+    }
+
     try {
       const allowed = await checkAuthRateLimit(this.rateLimit, req, `passkey:${path}`, 12, 5 * 60 * 1000);
       if (!allowed) {
@@ -111,10 +116,6 @@ export class OwnerPasskeyHttpController {
       }
     } catch {
       sendJson(res, 503, { error: 'Authentication protection is temporarily unavailable' });
-      return;
-    }
-    if (req.headers.origin !== this.origin) {
-      sendJson(res, 403, { error: 'Origin rejected' });
       return;
     }
 
