@@ -125,3 +125,12 @@ Create a shared routing fixture contract from existing representative cases, run
 - Added spaced-separator regression vectors for `CI CD` and `e commerce`. The Orchestrator regular-expression hints accept these whitespace variants; Android's literal hints now include the matching forms.
 - Removed Cloudflare Worker/OpenNext config and dependency changes from this Phase 1 PR. They are unrelated to SmartMock acceptance and remain separate hosting work.
 - No Phase 2 features, D1/DO migration, production deployment, or merge were performed.
+
+
+## Follow-up — 2026-12-15: Android domain-token boundary regression
+
+- Static review found that `SmartIntelligenceCore.containsAny` used raw substring matching for short domain hints. The token `ui` therefore matched inside the ordinary word `build`, which could incorrectly classify a backend build request as UI/UX.
+- Updated the matcher to require non-letter/non-digit boundaries around every configured hint while retaining multiword phrase matching.
+- Added regression coverage proving `Build backend API` does not trigger UI/UX classification and standalone `UI` still does.
+- This is a narrow Android Smart Intelligence Core integration correction supporting the Phase 1 audit; it does not introduce Phase 2 behavior or change the official acceptance gate.
+- Validation is pending on the current branch head; earlier CI results do not cover this new change.
