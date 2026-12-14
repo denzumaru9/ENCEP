@@ -7,10 +7,16 @@ const enabled = process.env.ECEP_RUN_POSTGRES_INTEGRATION === '1';
 const writer = new PrismaClient();
 const competingWriter = new PrismaClient();
 let ownerId: string | null = null;
+const providerIds: string[] = [];
 
 afterAll(async () => {
+  if (enabled) {
+    await writer.ownerAuthAudit.deleteMany({ where: { OR: [
+      ...(ownerId ? [{ ownerIdentityId: ownerId }] : []),
+      { providerUserId: { in: providerIds } },
+    ] } });
+  }
   if (enabled && ownerId) {
-    await writer.ownerAuthAudit.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerAuthChallenge.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerSession.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerPasskey.deleteMany({ where: { ownerIdentityId: ownerId } });
@@ -23,6 +29,7 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
   it('allows only the configured GitHub owner to bootstrap once and persists revocable sessions', async () => {
     const suffix = randomUUID().replace(/-/g, '').slice(0, 12);
     const providerUserId = String(700000000 + Number.parseInt(suffix.slice(0, 8), 16));
+    providerIds.push(providerUserId, String(Number(providerUserId) + 1));
     const now = new Date();
     const first = new OwnerIdentityStore(writer);
     const competing = new OwnerIdentityStore(competingWriter);
