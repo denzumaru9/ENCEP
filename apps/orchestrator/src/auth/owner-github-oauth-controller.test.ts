@@ -155,6 +155,72 @@ describe('OwnerGithubOAuthController', () => {
   });
 
 
+  it('returns only minimal owner session status for the matching browser origin', async () => {
+    const session = {
+      id: 'session-1',
+      revokedAt: null,
+      expiresAt: new Date('2027-01-01T00:00:00Z'),
+      stepUpAt: new Date('2026-12-14T11:59:00Z'),
+      ownerIdentity: {
+        id: 'owner-1', providerUserId: '123456',
+        providerLogin: 'encep-owner', status: 'active',
+      },
+    };
+    const prisma = {
+      ownerSession: {
+        findUnique: vi.fn().mockResolvedValue(session),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    const controller = new OwnerGithubOAuthController(
+      prisma as unknown as PrismaClient, config,
+    );
+    const res = responseRecorder();
+
+    await controller.handle(request('GET', '/auth/session', {
+      origin: config.webOrigin,
+      cookie: 'encep_owner_session=valid-session-token',
+    }), res.response);
+
+    expect(res.status()).toBe(200);
+    expect(JSON.parse(res.body())).toEqual({
+      authenticated: true,
+      ownerLogin: 'encep-owner',
+      stepUpAt: '2026-12-14T11:59:00.000Z',
+    });
+  });
+
+  it('returns unauthenticated without exposing session details when no cookie exists', async () => {
+    const findUnique = vi.fn();
+    const controller = new OwnerGithubOAuthController({
+      ownerSession: { findUnique },
+    } as unknown as PrismaClient, config);
+    const res = responseRecorder();
+
+    await controller.handle(request('GET', '/auth/session', {
+      origin: config.webOrigin,
+    }), res.response);
+
+    expect(res.status()).toBe(200);
+    expect(JSON.parse(res.body())).toEqual({ authenticated: false });
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+
+  it('rejects cross-origin session status checks', async () => {
+    const findUnique = vi.fn();
+    const controller = new OwnerGithubOAuthController({
+      ownerSession: { findUnique },
+    } as unknown as PrismaClient, config);
+    const res = responseRecorder();
+
+    await controller.handle(request('GET', '/auth/session', {
+      origin: 'https://attacker.example',
+    }), res.response);
+
+    expect(res.status()).toBe(403);
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+
   it('revokes an owner session only after same-origin CSRF validation and clears both cookies', async () => {
     const { createHash } = await import('node:crypto');
     const token = 'owner-session-token';
