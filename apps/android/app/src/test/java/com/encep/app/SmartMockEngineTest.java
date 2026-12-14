@@ -83,6 +83,13 @@ public class SmartMockEngineTest {
         assertFalse(selected.contains("ux-designer"));
     }
 
+    @Test public void recognizesStandaloneUiAndUxHints() {
+        SmartMockEngine engine = new SmartMockEngine();
+
+        assertTrue(engine.selectSpecialists("Improve UI design").contains("frontend-engineer"));
+        assertTrue(engine.selectSpecialists("Review UX design").contains("ux-designer"));
+    }
+
     @Test public void routingIsDeterministicAndValidForEmptyAndMixedDomainPrompts() {
         SmartMockEngine engine = new SmartMockEngine();
         String[] prompts = {
