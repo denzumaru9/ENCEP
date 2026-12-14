@@ -102,7 +102,7 @@ public final class SmartMockEngine {
                 "automation-qa-tester", "qa-tester");
         addHint(text, hintedIds, new String[]{"website", "web app", "toko online", "e.commerce", "e-commerce", "aplikasi", "platform"},
                 "technical-architect", "frontend-engineer", "backend-engineer");
-        addHint(text, hintedIds, new String[]{"cloud", "infrastruktur", "infrastructure", "deploy", "deployment", "ci.cd"},
+        addHint(text, hintedIds, new String[]{"cloud", "infrastruktur", "infrastructure", "deploy", "deployment", "ci.cd", "ci/cd", "ci-cd"},
                 "infra-engineer", "devops-engineer", "sre-engineer");
 
         List<ScoredSpecialist> scored = new ArrayList<>();
