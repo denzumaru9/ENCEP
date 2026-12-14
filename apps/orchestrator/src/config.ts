@@ -41,6 +41,9 @@ const envSchema = z.object({
   ENCEP_ORCHESTRATOR_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   ENCEP_HOOK_SECRET: z.string().min(32).optional(),
   ENCEP_ACCESS_TOKEN: z.string().min(16).optional(),
+  ENCEP_WEBAUTHN_RP_ID: z.string().min(1).optional(),
+  ENCEP_WEBAUTHN_RP_NAME: z.string().min(1).max(64).optional(),
+  ENCEP_WEBAUTHN_ORIGIN: z.string().min(1).optional(),
 });
 
 export type Config = z.infer<typeof envSchema>;
@@ -49,6 +52,15 @@ export function loadConfig(): Config {
   const result = envSchema.safeParse(process.env);
   if (!result.success) {
     console.error('Invalid environment variables:', result.error.format());
+    process.exit(1);
+  }
+  const webAuthnConfigCount = [
+    result.data.ENCEP_WEBAUTHN_RP_ID,
+    result.data.ENCEP_WEBAUTHN_RP_NAME,
+    result.data.ENCEP_WEBAUTHN_ORIGIN,
+  ].filter(Boolean).length;
+  if (webAuthnConfigCount !== 0 && webAuthnConfigCount !== 3) {
+    console.error('ENCEP_WEBAUTHN_RP_ID, ENCEP_WEBAUTHN_RP_NAME, and ENCEP_WEBAUTHN_ORIGIN must be configured together');
     process.exit(1);
   }
   return result.data;
