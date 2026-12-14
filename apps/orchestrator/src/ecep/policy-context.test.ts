@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadPolicyContext, PolicyContextError } from './policy-context.js';
 import { EcepKernel } from './kernel.js';
+import { DependencyContainer, dependencyToken } from './dependency-container.js';
 
 const roadmap = `ENCEP ROADMAP
 Versi: 1.2
@@ -39,6 +40,20 @@ describe('ECEP policy context and kernel', () => {
   afterEach(async () => {
     if (root) await rm(root, { recursive: true, force: true });
     root = '';
+  });
+
+  it('resolves registered dependencies and rejects duplicates or missing tokens', () => {
+    const container = new DependencyContainer();
+    const logger = dependencyToken<{ info(message: string): void }>('logger');
+    const instance = { info: (_message: string) => undefined };
+
+    container.bind(logger, instance);
+    expect(container.resolve(logger)).toBe(instance);
+    expect(container.has(logger)).toBe(true);
+    expect(() => container.bind(logger, instance)).toThrow(/already registered/);
+    expect(() => container.resolve(dependencyToken('missing'))).toThrow(/not registered/);
+    container.clear();
+    expect(container.has(logger)).toBe(false);
   });
 
   it('loads versioned documents and records content provenance', async () => {
