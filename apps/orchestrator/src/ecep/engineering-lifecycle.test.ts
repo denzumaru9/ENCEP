@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   EngineeringLifecycle, type EngineeringWorkItem, type LifecycleSnapshot, type LifecycleStore,
-  type LifecycleTransition, type LifecycleTransitionInput,
+  type LifecycleTransition, type LifecycleAuditRecord, type LifecycleTransitionInput,
 } from './engineering-lifecycle.js';
 import type { EvidenceRecord, QualityGateResult } from './evidence-registry.js';
 
@@ -13,14 +13,16 @@ const owner = { isProjectOwner: async (id: string) => id === 'owner-1' };
 class MemoryLifecycleStore implements LifecycleStore {
   private readonly items = new Map<string, EngineeringWorkItem>();
   private readonly events = new Map<string, LifecycleTransition[]>();
+  private readonly audits = new Map<string, LifecycleAuditRecord[]>();
   async createWorkItem(item: EngineeringWorkItem): Promise<void> {
     if (this.items.has(item.id)) throw new Error('Duplicate work item');
-    this.items.set(item.id, { ...item }); this.events.set(item.id, []);
+    this.items.set(item.id, { ...item }); this.events.set(item.id, []); this.audits.set(item.id, []);
   }
   async getSnapshot(id: string): Promise<LifecycleSnapshot | null> {
     const item = this.items.get(id); if (!item) return null;
-    return { workItem: { ...item }, transitions: (this.events.get(id) ?? []).map((event) => ({ ...event, evidenceIds: [...event.evidenceIds] })) };
+    return { workItem: { ...item }, transitions: (this.events.get(id) ?? []).map((event) => ({ ...event, evidenceIds: [...event.evidenceIds] })), auditRecords: (this.audits.get(id) ?? []).map((audit) => ({ ...audit })) };
   }
+  async appendAudit(record: LifecycleAuditRecord): Promise<void> { this.audits.get(record.workItemId)!.push({ ...record }); }
   async appendTransition(id: string, expected: number, next: EngineeringWorkItem, event: LifecycleTransition): Promise<void> {
     const current = this.items.get(id);
     if (!current || current.revision !== expected) throw new Error('Work item revision conflict');
@@ -66,6 +68,7 @@ describe('operational engineering lifecycle', () => {
     const lifecycle = await planned();
     await expect(lifecycle.transition('work-1', input('tested'))).rejects.toThrow(/Illegal lifecycle transition/);
     await expect(lifecycle.transition('work-1', input('validated'))).rejects.toThrow(/Illegal lifecycle transition/);
+    expect((await lifecycle.get('work-1')).auditRecords).toHaveLength(2);
   });
 
   it('requires fresh passing diff and test evidence tied to the exact SHA', async () => {
@@ -118,6 +121,7 @@ describe('operational engineering lifecycle', () => {
     const results = await Promise.allSettled([attempt(), attempt()]);
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    expect((await lifecycle.get('work-1')).auditRecords).toHaveLength(1);
   });
 
   it('rejects stale expected revisions and unknown work items', async () => {
