@@ -100,7 +100,7 @@ public final class SmartMockEngine {
                 "app-developer", "ux-designer");
         addHint(text, hintedIds, new String[]{"otomatis", "automation", "e2e", "end.to.end", "pengujian", "testing", "test"},
                 "automation-qa-tester", "qa-tester");
-        addHint(text, hintedIds, new String[]{"website", "web app", "toko online", "e.commerce", "aplikasi", "platform"},
+        addHint(text, hintedIds, new String[]{"website", "web app", "toko online", "e.commerce", "e-commerce", "aplikasi", "platform"},
                 "technical-architect", "frontend-engineer", "backend-engineer");
         addHint(text, hintedIds, new String[]{"cloud", "infrastruktur", "infrastructure", "deploy", "deployment", "ci.cd"},
                 "infra-engineer", "devops-engineer", "sre-engineer");
