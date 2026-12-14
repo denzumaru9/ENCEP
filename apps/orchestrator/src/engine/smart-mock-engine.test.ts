@@ -42,4 +42,49 @@ describe('SmartMockEngine', () => {
     expect(events.some((event) => String(event.data.text ?? '').includes('SIMULASI MOCK'))).toBe(true);
     expect(events.every((event) => event.stream !== 'error')).toBe(true);
   });
+
+  it('emits an ordered lifecycle with stable run and session correlation', async () => {
+    const events: Array<{
+      agentId: string;
+      stream: string;
+      seq: number;
+      runId: string;
+      sessionKey?: string;
+      data: Record<string, unknown>;
+    }> = [];
+    const sessionId = 'mock-session-lifecycle';
+
+    const summary = await new SmartMockEngine().execute(
+      'Lakukan audit keamanan server',
+      sessionId,
+      async (event) => { events.push(event); },
+    );
+
+    expect(events.map((event) => event.seq)).toEqual(
+      events.map((_, index) => index + 1),
+    );
+    expect(new Set(events.map((event) => event.runId))).toEqual(new Set([summary.runId]));
+    expect(events.every((event) => event.sessionKey === sessionId)).toBe(true);
+
+    const lifecycle = events.filter((event) => event.stream === 'lifecycle');
+    expect(lifecycle[0]).toMatchObject({
+      agentId: 'cea',
+      data: { phase: 'thinking' },
+    });
+    expect(lifecycle[lifecycle.length - 1]).toMatchObject({
+      agentId: 'cea',
+      data: { phase: 'end' },
+    });
+
+    for (const agentId of summary.selectedAgents) {
+      expect(
+        lifecycle.filter((event) => event.agentId === agentId).map((event) => event.data.phase),
+      ).toEqual(['start', 'end']);
+      expect(
+        events
+          .filter((event) => event.agentId === agentId && event.stream === 'tool')
+          .map((event) => event.data.phase),
+      ).toEqual(['start', 'end']);
+    }
+  });
 });
