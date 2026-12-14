@@ -46,7 +46,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   catch { throw new Error('Invalid JSON request body'); }
 }
 
-function extractChallenge(response: unknown, expectedType: 'webauthn.create' | 'webauthn.get'): string {
+export function extractWebAuthnChallenge(response: unknown, expectedType: 'webauthn.create' | 'webauthn.get'): string {
   if (!response || typeof response !== 'object') throw new Error('Invalid WebAuthn response');
   const responseObject = (response as { response?: unknown }).response;
   if (!responseObject || typeof responseObject !== 'object') throw new Error('Invalid WebAuthn response');
@@ -140,13 +140,13 @@ export class OwnerPasskeyHttpController {
       }
       const response = (body as { response: unknown }).response;
       if (path.includes('/register/')) {
-        const challenge = extractChallenge(response, 'webauthn.create');
+        const challenge = extractWebAuthnChallenge(response, 'webauthn.create');
         await this.passkeys.completeRegistration(
           principal.ownerIdentityId, principal.sessionId, challenge,
           response as RegistrationResponseJSON,
         );
       } else {
-        const challenge = extractChallenge(response, 'webauthn.get');
+        const challenge = extractWebAuthnChallenge(response, 'webauthn.get');
         await this.passkeys.completeStepUp(
           principal.ownerIdentityId, principal.sessionId, challenge,
           response as AuthenticationResponseJSON,
