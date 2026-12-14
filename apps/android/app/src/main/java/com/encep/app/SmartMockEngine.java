@@ -170,7 +170,7 @@ public final class SmartMockEngine {
     }
 
     private static boolean containsUiToken(String text) {
-        return text.matches("(?s).*\\\\bui\\\\b.*") || text.matches("(?s).*\\\\bux\\\\b.*");
+        return text.matches("(?s).*\\bui\\b.*") || text.matches("(?s).*\\bux\\b.*");
     }
 
     private static void addHint(String text, Set<String> chosen, String[] hints, String... ids) {
