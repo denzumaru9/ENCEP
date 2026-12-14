@@ -216,3 +216,12 @@ The prior follow-up notes above correctly describe validation as pending at thei
 - `Android Offline Core` — success (run `49407933649`); local unit tests, debug APK build, signed release APK build, package/version/signing-certificate verification, and artifact uploads completed successfully.
 
 These results validate the listed checks only for the exact SHA above. They do not establish untested natural-language routing parity, add cancellation/backpressure guarantees, or constitute owner acceptance of Phase 1. PR #53 remains open and unmerged; no deployment was performed.
+
+
+## Follow-up — separator coverage expansion (2026-12-15)
+
+- A source comparison found additional literal-vs-regex separator mismatches: Orchestrator's `ci.cd`, `e.commerce`, and `end.to.end` patterns accept underscore/hyphen/space separators, while Android previously recognized only a subset of those literal forms.
+- Android now explicitly recognizes `CI_CD`, `e_commerce`, and hyphenated/spaced/underscored `end-to-end` forms.
+- The shared regression corpus has expanded from 23 to 27 cases, adding CI/CD underscore, e-commerce underscore, and end-to-end hyphen/space vectors. Both platforms consume the same expected ordered results.
+- This is a bounded parity correction derived from existing Orchestrator matching behavior, not a new routing capability or a change to the Phase 1 acceptance gate.
+- Validation is pending on the new branch head; no result from earlier commits is being used as evidence for these additions.
