@@ -102,7 +102,7 @@ function passingEvidence(evidence: EvidenceRecord[], kind: EvidenceRecord['kind'
     return item.kind === kind && item.outcome === 'passed' && isEvidenceFresh(item, sha, now);
   });
 }
-export function validateLifecycleTransition(current: EngineeringWorkItem, input: LifecycleTransitionInput): void {
+export function validateLifecycleTransition(current: EngineeringWorkItem, input: LifecycleTransitionValidationInput): void {
   requireText(current.id, 'Work item id');
   requireText(input.actorId, 'Actor id');
   requireText(input.reason, 'Transition reason');
