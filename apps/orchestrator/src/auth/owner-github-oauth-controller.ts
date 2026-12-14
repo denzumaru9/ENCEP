@@ -80,8 +80,14 @@ export class OwnerGithubOAuthController {
         !/^\d+$/.test(config.expectedOwnerGithubId) || config.pkceSecret.length < 32) {
       throw new Error('GitHub OAuth configuration is incomplete or invalid');
     }
-    this.callbackUrl = exactHttpsUrl(config.callbackUrl, 'GitHub OAuth callback URL');
     this.webOrigin = exactHttpsUrl(config.webOrigin, 'ENCEP web origin');
+    try { this.callbackUrl = new URL(config.callbackUrl); }
+    catch { throw new Error('GitHub OAuth callback URL must be absolute'); }
+    if (this.callbackUrl.protocol !== 'https:' || this.callbackUrl.username ||
+        this.callbackUrl.password || this.callbackUrl.search || this.callbackUrl.hash ||
+        this.callbackUrl.pathname !== '/auth/github/callback') {
+      throw new Error('GitHub OAuth callback URL must be HTTPS and use /auth/github/callback');
+    }
     if (this.callbackUrl.origin !== this.webOrigin.origin) {
       throw new Error('GitHub OAuth callback and web origin must share an HTTPS origin');
     }
