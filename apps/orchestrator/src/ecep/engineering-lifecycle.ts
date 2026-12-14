@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { EvidenceRecord, QualityGateResult } from './evidence-registry.js';
 import { isEvidenceFresh, validateEvidenceRecord } from './evidence-registry.js';
 
@@ -37,9 +38,22 @@ export interface LifecycleTransition {
   approval?: LifecycleApproval;
   createdAt: string;
 }
+export interface LifecycleAuditRecord {
+  id: string;
+  workItemId: string;
+  expectedRevision: number;
+  requestedStatus: EngineeringStatus;
+  commitSha: string;
+  actorId: string;
+  actorKind: LifecycleActorKind;
+  outcome: 'rejected';
+  reason: string;
+  createdAt: string;
+}
 export interface LifecycleSnapshot {
   workItem: EngineeringWorkItem;
   transitions: LifecycleTransition[];
+  auditRecords: LifecycleAuditRecord[];
 }
 export interface LifecycleTransitionInput {
   expectedRevision: number;
@@ -58,6 +72,7 @@ export interface LifecycleStore {
   getSnapshot(workItemId: string): Promise<LifecycleSnapshot | null>;
   /** Must compare expectedRevision and append the event atomically. */
   appendTransition(workItemId: string, expectedRevision: number, next: EngineeringWorkItem, event: LifecycleTransition): Promise<void>;
+  appendAudit(record: LifecycleAuditRecord): Promise<void>;
 }
 export interface LifecycleAuthorizer {
   isProjectOwner(actorId: string): Promise<boolean>;
@@ -136,6 +151,7 @@ export class EngineeringLifecycle {
   }
   async transition(workItemId: string, input: LifecycleTransitionInput): Promise<LifecycleSnapshot> {
     const snapshot = await this.get(workItemId);
+    try {
     validateLifecycleTransition(snapshot.workItem, input);
     if (input.targetStatus === 'accepted' && !(await this.authorizer.isProjectOwner(input.actorId))) {
       throw new Error('Actor is not authorized as project owner');
@@ -154,9 +170,21 @@ export class EngineeringLifecycle {
       ...(input.approval ? { approval: input.approval } : {}), createdAt: input.now };
     await this.store.appendTransition(workItemId, input.expectedRevision, next, event);
     return this.get(workItemId);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Unknown lifecycle transition failure';
+      try {
+        await this.store.appendAudit({ id: randomUUID(), workItemId, expectedRevision: input.expectedRevision,
+          requestedStatus: input.targetStatus, commitSha: input.commitSha, actorId: input.actorId,
+          actorKind: input.actorKind, outcome: 'rejected', reason, createdAt: input.now });
+      } catch (auditError) {
+        throw new AggregateError([error, auditError], 'Lifecycle transition rejected and audit persistence failed');
+      }
+      throw error;
+    }
   }
   async revise(workItemId: string, input: { expectedRevision: number; commitSha: string; actorId: string; actorKind: LifecycleActorKind; reason: string; now: string }): Promise<LifecycleSnapshot> {
     const snapshot = await this.get(workItemId);
+    try {
     requireText(input.actorId, 'Actor id'); requireText(input.reason, 'Revision reason');
     if (input.expectedRevision !== snapshot.workItem.revision) throw new Error('Work item revision conflict');
     if (!FULL_SHA.test(input.commitSha) || input.commitSha.toLowerCase() === snapshot.workItem.commitSha?.toLowerCase()) {
@@ -171,5 +199,16 @@ export class EngineeringLifecycle {
       actorKind: input.actorKind, reason: input.reason, evidenceIds: [], createdAt: input.now };
     await this.store.appendTransition(workItemId, input.expectedRevision, next, event);
     return this.get(workItemId);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Unknown lifecycle revision failure';
+      try {
+        await this.store.appendAudit({ id: randomUUID(), workItemId, expectedRevision: input.expectedRevision,
+          requestedStatus: 'planned', commitSha: input.commitSha, actorId: input.actorId,
+          actorKind: input.actorKind, outcome: 'rejected', reason, createdAt: input.now });
+      } catch (auditError) {
+        throw new AggregateError([error, auditError], 'Lifecycle revision rejected and audit persistence failed');
+      }
+      throw error;
+    }
   }
 }
