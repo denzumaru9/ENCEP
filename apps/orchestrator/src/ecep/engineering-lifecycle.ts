@@ -55,6 +55,10 @@ export interface LifecycleSnapshot {
   transitions: LifecycleTransition[];
   auditRecords: LifecycleAuditRecord[];
 }
+export interface LifecycleEvidenceSource {
+  listForCommit(commitSha: string): Promise<EvidenceRecord[]>;
+  listGateResults(gateId: string, commitSha: string): Promise<QualityGateResult[]>;
+}
 export interface LifecycleTransitionInput {
   expectedRevision: number;
   targetStatus: EngineeringStatus;
@@ -62,10 +66,13 @@ export interface LifecycleTransitionInput {
   actorId: string;
   actorKind: LifecycleActorKind;
   reason: string;
-  evidence: EvidenceRecord[];
-  gateResults?: QualityGateResult[];
+  qualityGateId?: string;
   approval?: LifecycleApproval;
   now: string;
+}
+export interface LifecycleTransitionValidationInput extends LifecycleTransitionInput {
+  evidence: EvidenceRecord[];
+  gateResults: QualityGateResult[];
 }
 export interface LifecycleStore {
   createWorkItem(item: EngineeringWorkItem): Promise<void>;
@@ -136,7 +143,7 @@ export function validateLifecycleTransition(current: EngineeringWorkItem, input:
   }
 }
 export class EngineeringLifecycle {
-  constructor(private readonly store: LifecycleStore, private readonly authorizer: LifecycleAuthorizer) {}
+  constructor(private readonly store: LifecycleStore, private readonly authorizer: LifecycleAuthorizer, private readonly evidenceSource: LifecycleEvidenceSource) {}
   async create(item: { id: string; title: string; now: string }): Promise<LifecycleSnapshot> {
     requireText(item.id, 'Work item id'); requireText(item.title, 'Work item title');
     validTime(item.now, 'Creation time');
@@ -152,7 +159,11 @@ export class EngineeringLifecycle {
   async transition(workItemId: string, input: LifecycleTransitionInput): Promise<LifecycleSnapshot> {
     const snapshot = await this.get(workItemId);
     try {
-    validateLifecycleTransition(snapshot.workItem, input);
+    if (input.targetStatus === 'validated' && !input.qualityGateId?.trim()) throw new Error('validated requires a quality gate id');
+    const evidence = await this.evidenceSource.listForCommit(input.commitSha);
+    const gateResults = input.targetStatus === 'validated'
+      ? await this.evidenceSource.listGateResults(input.qualityGateId!, input.commitSha) : [];
+    validateLifecycleTransition(snapshot.workItem, { ...input, evidence, gateResults });
     if (input.targetStatus === 'accepted' && !(await this.authorizer.isProjectOwner(input.actorId))) {
       throw new Error('Actor is not authorized as project owner');
     }
@@ -160,7 +171,7 @@ export class EngineeringLifecycle {
       revision: snapshot.workItem.revision + 1, commitSha: input.commitSha.toLowerCase(), updatedAt: input.now };
     const requiredEvidence = input.targetStatus === 'implemented' ? ['diff'] :
       input.targetStatus === 'tested' ? ['test'] : input.targetStatus === 'validated' ? ['review'] : [];
-    const ids = input.evidence.filter((item) => item.commitSha.toLowerCase() === input.commitSha.toLowerCase() &&
+    const ids = evidence.filter((item) => item.commitSha.toLowerCase() === input.commitSha.toLowerCase() &&
       (requiredEvidence.length === 0 || requiredEvidence.includes(item.kind)) &&
       item.outcome === 'passed' && isEvidenceFresh(item, input.commitSha, input.now)).map((item) => item.id).sort();
     const event: LifecycleTransition = { id: [workItemId, next.revision, input.targetStatus].join(':'),
