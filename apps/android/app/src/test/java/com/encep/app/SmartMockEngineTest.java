@@ -57,6 +57,23 @@ public class SmartMockEngineTest {
         assertTrue(result.contains("tidak ada panggilan AI"));
     }
 
+    @Test public void representativeRoutingVectorsPreserveStableSpecialistPriority() {
+        SmartMockEngine engine = new SmartMockEngine();
+
+        assertEquals(Arrays.asList(
+                "security-engineer",
+                "code-review-engineer",
+                "backend-engineer",
+                "qa-tester"
+        ), engine.selectSpecialists("Lakukan audit keamanan server"));
+        assertEquals(Arrays.asList(
+                "app-developer",
+                "ux-designer",
+                "technical-architect",
+                "qa-tester"
+        ), engine.selectSpecialists("Perbaiki aplikasi Android mobile"));
+    }
+
     @Test public void routingIsDeterministicAndValidForEmptyAndMixedDomainPrompts() {
         SmartMockEngine engine = new SmartMockEngine();
         String[] prompts = {
