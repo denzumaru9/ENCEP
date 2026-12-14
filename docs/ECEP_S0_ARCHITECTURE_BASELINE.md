@@ -233,11 +233,10 @@ not change the historical inventory anchor above:
 | Baseline tied to exact commit | Audit commit `1837fb6deabac6458a1ff01acf59086aef54ca2f`; Git tree `3236fe0f5e3ace24b337ea32a0443ca75cd93b3d` | Commit and tree identities separately recorded |
 | Current CI evidence inspected | PR #12 head `1b4957d064885bc22a80676f598c93abd48a9e9c`; run `49214583528`; workspace and Android jobs passed; inventory run `49214583494` passed | Passed on verified PR head |
 
-**ECEP-S0 evidence review is positive, but owner acceptance remains open.**
+**ECEP-S0 was explicitly accepted by the project owner on 2026-12-14.**
 The exact audit-commit inventory was reproduced through both the Git tree API
 and a Git CLI checkout; module contracts and platform reuse boundaries were
-reviewed; and the exact PR #12 head passed workspace, Android, and inventory
-reproduction workflows. No ECEP Core implementation or autonomous execution
-was introduced. ECEP-S0 must remain unaccepted until the project owner reviews
-and explicitly accepts this evidence. ECEP-S1 implementation remains blocked
-until that acceptance is recorded.
+reviewed; and PR #12 head
+`0efe5a34f0499af35a0d8b4f9c35b71ccfc4f92b` passed workspace, Android, and
+inventory reproduction workflows. No autonomous execution was introduced
+as part of S0. ECEP-S1 may proceed under its own scope and acceptance gates.
