@@ -146,7 +146,17 @@ The current inbound payload validation is in WebSocketServer. M1 must extract th
 - [x] Changed `SessionGateway` to depend only on the event publish/status capabilities it consumes, rather than importing the concrete `EventBus` class.
 - [ ] Add Prisma session repository contract tests plus Redis adapter tests and deterministic fake-based application tests.
 - [x] Added `SessionRepository` and the `PrismaSessionRepository` adapter; `SessionGateway` now uses the port for all session persistence.
-- [ ] Extract the remaining Agent/owner-auth/evidence/lifecycle repositories and services.
+- [x] Add the initial AgentRepository slice for idle-state updates and realtime status snapshots; Prisma adapter unit tests cover both operations.
+- [ ] Extract remaining Agent bootstrap/state operations plus owner-auth/evidence/lifecycle repositories and services.
 - [ ] Extract Socket.IO command handlers and complete payload/auth matrix.
 
-Current result: first non-breaking event-port slice committed. This is not full M1 completion. Typecheck/build and test results on the latest commit must be confirmed by CI before acceptance.
+## Implementation slice 2 — session and agent persistence ports
+
+- [x] Added `SessionRepository` and `PrismaSessionRepository`; SessionGateway routes Session persistence through the port.
+- [x] Added the initial `AgentRepository` and `PrismaAgentRepository` for agent idle-state updates and realtime status snapshots.
+- [x] Injected the agent repository into SessionGateway and WebSocketServer; those application services no longer issue direct Prisma Agent queries.
+- [x] Added focused unit tests for the Prisma agent adapter using deterministic fakes.
+- [ ] Add session repository tests, Redis event adapter tests, and deterministic application-service contract tests.
+- [ ] Extract Agent bootstrap/state operations plus owner-auth/evidence/lifecycle repositories and services.
+
+Current result: initial event, session, and partial agent persistence ports are committed. This is not full M1 completion. Typecheck/build and test results on the latest commit must be confirmed by CI before acceptance.
