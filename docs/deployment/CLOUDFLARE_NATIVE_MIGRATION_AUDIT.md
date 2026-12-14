@@ -248,6 +248,14 @@ Observed runtime dependencies:
 
 This runtime cannot be ported by swapping Node compatibility flags. It requires an isolated execution service with explicit filesystem/workspace lifecycle, process supervision, network egress policy, secret injection, resource limits, cancellation, durable session state and cost controls. Until a suitable runtime is proven, real CLI agent execution remains unavailable on the Cloudflare-only target; mock mode must remain clearly labelled as mock.
 
+### Client-side contract verification (follow-up)
+
+- Android README and manifest describe an offline-first Room/SQLite application. The manifest does not request Internet permission, and the inspected MainActivity has no Socket.IO/WebSocket/HTTP client integration. Therefore Android currently has no live backend event contract to preserve; backend connectivity remains a separate not-yet-implemented capability.
+- The browser client uses `socket.io-client` and defaults `NEXT_PUBLIC_ORCHESTRATOR_URL` to `http://localhost:4000`. It emits chat/session commands that match the server's inbound names.
+- The browser hook listens for `collaboration:snapshot`, `baby-agent:spawn`, `baby-agent:remove`, and `chat:stream`, but these were not found among the current server's outbound events in `websocket-server.ts`. They appear to be stale/legacy or depend on an uninspected publisher path. Do not assume they work; resolve them before replacing Socket.IO.
+- The browser listens for `chat:message`, while the server currently emits `chat:user-message` for immediate broadcast and relays `agent:event`; this is a naming/contract mismatch to validate against the store update path.
+- Full payload schemas, origin/auth matrix and all alternate publishers still need dedicated verification. This inventory does not establish that every browser event is currently functional.
+
 ### M0 acceptance and next gate
 
 - [x] Enumerated all 18 Prisma models and 18 enums.
@@ -257,7 +265,7 @@ This runtime cannot be ported by swapping Node compatibility flags. It requires 
 - [x] Recorded browser-client extra event dependencies and noted Android protocol parity is not yet verified.
 - [x] Recorded Claude CLI process, filesystem, timer, session and environment dependencies.
 - [x] No paid resources, billing settings, database, binding, migration or deployment touched.
-- [ ] Confirm all Android and web client event contracts against active server implementations.
+- [x] Inspected Android and browser transport usage; Android is offline-only and browser/server event-name gaps are documented (functional parity remains open).
 - [ ] Add exact payload schemas and authentication matrix for every event/hook.
 - [ ] Confirm no Prisma usage in additional packages or generated/runtime paths outside inspected source scope.
 
