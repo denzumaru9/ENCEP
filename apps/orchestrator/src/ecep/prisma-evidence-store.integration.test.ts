@@ -7,6 +7,7 @@ import { PrismaEvidenceStore } from './prisma-evidence-store.js';
 const enabled = process.env.ECEP_RUN_POSTGRES_INTEGRATION === '1';
 const firstClient = new PrismaClient();
 const secondClient = new PrismaClient();
+const thirdClient = new PrismaClient();
 const evidenceIds: string[] = [];
 const gateIds: string[] = [];
 
@@ -15,7 +16,7 @@ afterAll(async () => {
     if (gateIds.length) await firstClient.qualityGateResult.deleteMany({ where: { gateId: { in: gateIds } } });
     if (evidenceIds.length) await firstClient.evidenceRecord.deleteMany({ where: { id: { in: evidenceIds } } });
   }
-  await Promise.all([firstClient.$disconnect(), secondClient.$disconnect()]);
+  await Promise.all([firstClient.$disconnect(), secondClient.$disconnect(), thirdClient.$disconnect()]);
 });
 
 describe.runIf(enabled)('PostgreSQL evidence persistence integration', () => {
@@ -50,13 +51,7 @@ describe.runIf(enabled)('PostgreSQL evidence persistence integration', () => {
     );
     expect(gate.status).toBe('passed');
 
-    const finalRegistry = new EvidenceRegistry(new PrismaEvidenceStore(new PrismaClient()));
-    try {
-      expect(await finalRegistry.listGateResults(gateId, commitSha)).toEqual([gate]);
-    } finally {
-      // The third client is deliberately short-lived to model another restart.
-      // Disconnect is handled explicitly to avoid leaking a connection pool.
-      await (finalRegistry as unknown as { store: { prisma?: PrismaClient } }).store?.prisma?.$disconnect?.();
-    }
+    const finalRegistry = new EvidenceRegistry(new PrismaEvidenceStore(thirdClient));
+    expect(await finalRegistry.listGateResults(gateId, commitSha)).toEqual([gate]);
   });
 });
