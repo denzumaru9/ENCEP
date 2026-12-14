@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import type { PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import type { ToolApproval, ToolRegistry } from './tool-registry.js';
 
 export interface VerifiedToolOwnerPrincipal {
   actorId: string;
   actorKind: 'project_owner';
-  /** Loaded from the verified server-side session, never request JSON. */
-  stepUpAt: Date | null;
+  /** Session ID resolved from the HttpOnly owner cookie; revalidated for every mutation. */
+  sessionId: string;
 }
 
 export interface WorkspaceGrantRequest {
@@ -32,18 +32,31 @@ const STEP_UP_MAX_AGE_MS = 5 * 60 * 1000;
 const MAX_GRANT_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 const APPROVAL_LIFETIME_MS = 2 * 60 * 1000;
 
-function requireStepUp(
+function requirePrincipal(
   principal: VerifiedToolOwnerPrincipal | null,
-  now: Date,
 ): asserts principal is VerifiedToolOwnerPrincipal {
-  if (!principal || principal.actorKind !== 'project_owner' || !principal.actorId.trim()) {
+  if (!principal || principal.actorKind !== 'project_owner' ||
+      !principal.actorId.trim() || !principal.sessionId.trim()) {
     throw new Error('A verified project-owner session is required');
   }
-  const stepUpTime = principal.stepUpAt?.getTime();
-  if (!Number.isFinite(stepUpTime) || stepUpTime! > now.getTime() ||
-      now.getTime() - stepUpTime! > STEP_UP_MAX_AGE_MS) {
-    throw new Error('A recent verified owner step-up is required');
-  }
+}
+
+async function requireActiveStepUp(
+  tx: Prisma.TransactionClient,
+  principal: VerifiedToolOwnerPrincipal,
+  now: Date,
+): Promise<void> {
+  const session = await tx.ownerSession.findFirst({
+    where: {
+      id: principal.sessionId,
+      ownerIdentityId: principal.actorId,
+      revokedAt: null,
+      expiresAt: { gt: now },
+      stepUpAt: { gt: new Date(now.getTime() - STEP_UP_MAX_AGE_MS), lte: now },
+    },
+    select: { id: true },
+  });
+  if (!session) throw new Error('A recent verified owner step-up on an active session is required');
 }
 
 function requireWorkspaceId(workspaceId: string): void {
@@ -70,7 +83,7 @@ export class ToolAuthorizationManager {
     request: WorkspaceGrantRequest,
   ) {
     const now = this.clock();
-    requireStepUp(principal, now);
+    requirePrincipal(principal);
     requireWorkspaceId(request.workspaceId);
 
     const capabilities = [...new Set(request.capabilities)];
@@ -84,6 +97,7 @@ export class ToolAuthorizationManager {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      await requireActiveStepUp(tx, principal, now);
       const owner = await tx.ownerIdentity.findUnique({
         where: { id: principal.actorId },
         select: { status: true, providerUserId: true },
@@ -128,6 +142,7 @@ export class ToolAuthorizationManager {
     requireWorkspaceId(workspaceId);
 
     return this.prisma.$transaction(async (tx) => {
+      await requireActiveStepUp(tx, principal, now);
       const owner = await tx.ownerIdentity.findUnique({
         where: { id: principal.actorId },
         select: { status: true, providerUserId: true },
