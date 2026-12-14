@@ -61,6 +61,30 @@
         "qa-tester"
       ],
       "source": "Orchestrator ci.cd hint regex; regression vector for Android literal matching"
+    },
+    {
+      "id": "explicit-dba-target",
+      "prompt": "Tugas umum",
+      "targetAgent": "dba-engineer",
+      "limit": 4,
+      "expected": [
+        "dba-engineer",
+        "qa-tester"
+      ],
+      "source": "Existing direct-target behavior tests in Orchestrator and Android"
+    },
+    {
+      "id": "unknown-target-falls-back-to-prompt-routing",
+      "prompt": "Lakukan audit keamanan server",
+      "targetAgent": "unknown-specialist",
+      "limit": 4,
+      "expected": [
+        "security-engineer",
+        "code-review-engineer",
+        "backend-engineer",
+        "qa-tester"
+      ],
+      "source": "Existing unknown-target fallback behavior tests in Android and Orchestrator"
     }
   ],
   "notYetSpecified": [
