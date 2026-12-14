@@ -69,7 +69,15 @@ function parseActiveProductPhase(content: string): number {
   if (!match) {
     throw new PolicyContextError('ROADMAP.txt does not declare a parseable active product phase', 'INVALID_FORMAT', 'ROADMAP.txt');
   }
-  return Number(match[1]);
+  const phase = Number(match[1]);
+  if (!Number.isInteger(phase) || phase < 0 || phase > 30) {
+    throw new PolicyContextError(
+      `ROADMAP.txt declares Fase ${phase}; supported official phases are 0–30`,
+      'INVALID_FORMAT',
+      'ROADMAP.txt',
+    );
+  }
+  return phase;
 }
 
 function parseActiveEcepStage(content: string): string {

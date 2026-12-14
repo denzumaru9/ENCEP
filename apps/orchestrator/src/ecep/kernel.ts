@@ -8,11 +8,12 @@ export interface EcepModule {
   stop?(): Promise<void> | void;
 }
 
-export type KernelState = 'created' | 'initializing' | 'ready' | 'failed' | 'stopped';
+export type KernelState = 'created' | 'initializing' | 'ready' | 'stopping' | 'failed' | 'stopped';
 
 export class EcepKernel {
   private state: KernelState = 'created';
   private context?: PolicyContext;
+  private shutdownPromise?: Promise<void>;
   private readonly modules = new Map<string, EcepModule>();
   private readonly dependencies = new DependencyContainer();
   private readonly started: EcepModule[] = [];
@@ -51,36 +52,57 @@ export class EcepKernel {
       // Fail closed: no module starts until all mandatory policy documents validate.
       this.context = await loadPolicyContext(this.repositoryRoot);
       for (const module of this.modules.values()) {
-        await module.start(this.context, this.dependencies);
+        // Track the module before start so partial startup can be rolled back.
         this.started.push(module);
+        await module.start(this.context, this.dependencies);
       }
       this.state = 'ready';
       return this.context;
     } catch (error) {
-      this.state = 'failed';
+      // Keep the kernel in "initializing" during rollback so concurrent shutdown
+      // calls are rejected instead of starting a second cleanup pass.
+      let cleanupError: unknown;
       try {
         await this.stopStartedModules();
-      } catch {
-        // Preserve the initialization error; cleanup failures must not hide it.
+      } catch (rollbackError) {
+        cleanupError = rollbackError;
       }
       this.context = undefined;
       this.dependencies.clear();
+      this.state = 'failed';
+      if (cleanupError) {
+        throw new AggregateError(
+          [error, cleanupError],
+          'ECEP kernel initialization failed and rollback encountered errors',
+          { cause: error },
+        );
+      }
       throw error;
     }
   }
 
   async shutdown(): Promise<void> {
-    if (this.state === 'stopped') return;
-    let cleanupError: unknown;
-    try {
-      await this.stopStartedModules();
-    } catch (error) {
-      cleanupError = error;
+    if (this.state === 'initializing') {
+      throw new Error('Cannot shut down ECEP kernel while initialization is in progress');
     }
-    this.context = undefined;
-    this.dependencies.clear();
-    this.state = 'stopped';
-    if (cleanupError) throw cleanupError;
+    if (this.state === 'stopped') return;
+    if (this.shutdownPromise) return this.shutdownPromise;
+
+    this.state = 'stopping';
+    this.shutdownPromise = (async () => {
+      let cleanupError: unknown;
+      try {
+        await this.stopStartedModules();
+      } catch (error) {
+        cleanupError = error;
+      }
+      this.context = undefined;
+      this.dependencies.clear();
+      this.state = 'stopped';
+      if (cleanupError) throw cleanupError;
+    })();
+
+    return this.shutdownPromise;
   }
 
   private async stopStartedModules(): Promise<void> {

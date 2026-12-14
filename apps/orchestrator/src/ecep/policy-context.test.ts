@@ -81,6 +81,18 @@ describe('ECEP policy context and kernel', () => {
     await expect(loadPolicyContext(unsupported)).rejects.toMatchObject({ code: 'UNSUPPORTED_VERSION' });
   });
 
+  it('rejects product phases outside the official 0–30 roadmap range', async () => {
+    const dir = await fixture({
+      'ROADMAP.txt': roadmap.replace('Fase 1', 'Fase 31'),
+      'subroadmap.txt': subroadmap.replace('Fase 1', 'Fase 31'),
+      'command.txt': command,
+    });
+    await expect(loadPolicyContext(dir)).rejects.toMatchObject({
+      code: 'INVALID_FORMAT',
+      document: 'ROADMAP.txt',
+    });
+  });
+
   it('rejects conflicting product phase declarations', async () => {
     const dir = await fixture({ 'ROADMAP.txt': roadmap, 'subroadmap.txt': subroadmap.replace('Fase 1', 'Fase 2'), 'command.txt': command });
     await expect(loadPolicyContext(dir)).rejects.toMatchObject({ code: 'CONFLICT' });
@@ -159,6 +171,98 @@ describe('ECEP policy context and kernel', () => {
     expect(kernel.getState()).toBe('failed');
   });
 
+  it('shares dependency injection across modules in deterministic startup order', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    const events: string[] = [];
+    const service = dependencyToken<{ value: string }>('shared-service');
+
+    kernel.register({
+      id: 'provider',
+      start: (_context, dependencies) => {
+        events.push('provider');
+        dependencies.bind(service, { value: 'ready' });
+      },
+    });
+    kernel.register({
+      id: 'consumer',
+      start: (_context, dependencies) => {
+        events.push('consumer:' + dependencies.resolve(service).value);
+      },
+    });
+
+    await kernel.initialize();
+    expect(events).toEqual(['provider', 'consumer:ready']);
+    expect(kernel.getDependencies().resolve(service)).toEqual({ value: 'ready' });
+    await kernel.shutdown();
+  });
+
+  it('rejects shutdown while initialization is in progress without racing module startup', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    const events: string[] = [];
+    let markStarted!: () => void;
+    let releaseStart!: () => void;
+    const started = new Promise<void>((resolve) => { markStarted = resolve; });
+    const startGate = new Promise<void>((resolve) => { releaseStart = resolve; });
+
+    kernel.register({
+      id: 'slow-start',
+      start: async () => {
+        events.push('start');
+        markStarted();
+        await startGate;
+      },
+      stop: () => { events.push('stop'); },
+    });
+
+    const initialization = kernel.initialize();
+    await started;
+    await expect(kernel.shutdown()).rejects.toThrow(
+      'Cannot shut down ECEP kernel while initialization is in progress',
+    );
+
+    releaseStart();
+    await initialization;
+    expect(kernel.getState()).toBe('ready');
+    await kernel.shutdown();
+    expect(events).toEqual(['start', 'stop']);
+    expect(kernel.getState()).toBe('stopped');
+  });
+
+  it('runs module cleanup only once when shutdown is called concurrently', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    let markStopping!: () => void;
+    let releaseStop!: () => void;
+    const stopping = new Promise<void>((resolve) => { markStopping = resolve; });
+    const stopGate = new Promise<void>((resolve) => { releaseStop = resolve; });
+    let stopCalls = 0;
+
+    kernel.register({
+      id: 'slow-stop',
+      start: () => undefined,
+      stop: async () => {
+        stopCalls += 1;
+        markStopping();
+        await stopGate;
+      },
+    });
+
+    await kernel.initialize();
+    const firstShutdown = kernel.shutdown();
+    await stopping;
+    expect(kernel.getState()).toBe('stopping');
+
+    const secondShutdown = kernel.shutdown();
+    expect(stopCalls).toBe(1);
+    releaseStop();
+    await Promise.all([firstShutdown, secondShutdown]);
+
+    expect(stopCalls).toBe(1);
+    expect(kernel.getState()).toBe('stopped');
+  });
+
   it('rejects duplicate modules and shuts down started modules in reverse order', async () => {
     const dir = await fixture();
     const kernel = new EcepKernel(dir);
@@ -172,4 +276,125 @@ describe('ECEP policy context and kernel', () => {
     expect(events).toEqual(['start:first', 'start:second', 'stop:second', 'stop:first']);
     expect(kernel.getState()).toBe('stopped');
   });
+  it('rolls back previously started modules in reverse order when a later module fails', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    const events: string[] = [];
+    const startupError = new Error('second module failed to start');
+
+    kernel.register({
+      id: 'first',
+      start: () => { events.push('start:first'); },
+      stop: () => { events.push('stop:first'); },
+    });
+    kernel.register({
+      id: 'second',
+      start: () => {
+        events.push('start:second');
+        throw startupError;
+      },
+      stop: () => { events.push('stop:second'); },
+    });
+
+    await expect(kernel.initialize()).rejects.toBe(startupError);
+    expect(events).toEqual(['start:first', 'start:second', 'stop:second', 'stop:first']);
+    expect(kernel.getState()).toBe('failed');
+    expect(() => kernel.getContext()).toThrow(/unavailable/);
+    expect(() => kernel.getDependencies()).toThrow(/unavailable/);
+  });
+
+  it('attempts every module cleanup and reports aggregated shutdown failures', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    const events: string[] = [];
+
+    kernel.register({
+      id: 'first',
+      start: () => { events.push('start:first'); },
+      stop: () => {
+        events.push('stop:first');
+        throw new Error('first cleanup failed');
+      },
+    });
+    kernel.register({
+      id: 'second',
+      start: () => { events.push('start:second'); },
+      stop: () => {
+        events.push('stop:second');
+        throw new Error('second cleanup failed');
+      },
+    });
+
+    await kernel.initialize();
+    await expect(kernel.shutdown()).rejects.toMatchObject({
+      name: 'AggregateError',
+      message: 'One or more ECEP modules failed to stop',
+    });
+    expect(events).toEqual(['start:first', 'start:second', 'stop:second', 'stop:first']);
+    expect(kernel.getState()).toBe('stopped');
+    await expect(kernel.shutdown()).resolves.toBeUndefined();
+  });
+  it('rejects concurrent shutdown while initialization rollback is in progress', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    const startupError = new Error('module startup failed');
+    let markStopping!: () => void;
+    let releaseStop!: () => void;
+    const stopping = new Promise<void>((resolve) => { markStopping = resolve; });
+    const stopGate = new Promise<void>((resolve) => { releaseStop = resolve; });
+    let stopCalls = 0;
+
+    kernel.register({
+      id: 'partially-started',
+      start: () => { throw startupError; },
+      stop: async () => {
+        stopCalls += 1;
+        markStopping();
+        await stopGate;
+      },
+    });
+
+    const initialization = kernel.initialize();
+    await stopping;
+    expect(kernel.getState()).toBe('initializing');
+    await expect(kernel.shutdown()).rejects.toThrow(
+      'Cannot shut down ECEP kernel while initialization is in progress',
+    );
+    expect(stopCalls).toBe(1);
+
+    releaseStop();
+    await expect(initialization).rejects.toBe(startupError);
+    expect(kernel.getState()).toBe('failed');
+    expect(stopCalls).toBe(1);
+  });
+
+  it('preserves startup and rollback failures when module cleanup also fails', async () => {
+    const dir = await fixture();
+    const kernel = new EcepKernel(dir);
+    const startupError = new Error('module startup failed');
+    const cleanupError = new Error('module cleanup failed');
+
+    kernel.register({
+      id: 'partially-started',
+      start: () => { throw startupError; },
+      stop: () => { throw cleanupError; },
+    });
+
+    let initializationError: unknown;
+    try {
+      await kernel.initialize();
+    } catch (error) {
+      initializationError = error;
+    }
+
+    expect(initializationError).toBeInstanceOf(AggregateError);
+    const aggregate = initializationError as AggregateError;
+    expect(aggregate.message).toBe('ECEP kernel initialization failed and rollback encountered errors');
+    expect(aggregate.errors[0]).toBe(startupError);
+    expect(aggregate.errors[1]).toBeInstanceOf(AggregateError);
+    expect((aggregate.errors[1] as AggregateError).errors).toContain(cleanupError);
+    expect(kernel.getState()).toBe('failed');
+  });
+
+
 });
