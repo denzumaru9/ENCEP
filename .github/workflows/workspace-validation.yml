@@ -54,6 +54,15 @@ jobs:
       - name: Backend unit tests
         run: pnpm --filter @encep/orchestrator test
 
+      - name: Reproduce repository inventory against exact PR head
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          ECEP_REPOSITORY: ${{ github.repository }}
+          ECEP_BRANCH: ${{ github.head_ref }}
+          ECEP_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm --filter @encep/orchestrator exec tsx src/ecep/repository-inventory-ci.ts
+
       - name: Build all workspace applications and packages
         run: pnpm build
 
