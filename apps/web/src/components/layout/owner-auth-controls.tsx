@@ -90,7 +90,7 @@ export function OwnerAuthControls() {
   const registerPasskey = () => run(async () => {
     const options = await postAuth<Record<string, unknown>>('/auth/passkeys/register/options');
     const response = await startRegistration({
-      optionsJSON: options as Parameters<typeof startRegistration>[0]['optionsJSON'],
+      optionsJSON: options as unknown as Parameters<typeof startRegistration>[0]['optionsJSON'],
     });
     await postAuth('/auth/passkeys/register/verify', { response });
     setMessage('Passkey registered successfully.');
@@ -100,7 +100,7 @@ export function OwnerAuthControls() {
   const stepUp = () => run(async () => {
     const options = await postAuth<Record<string, unknown>>('/auth/passkeys/step-up/options');
     const response = await startAuthentication({
-      optionsJSON: options as Parameters<typeof startAuthentication>[0]['optionsJSON'],
+      optionsJSON: options as unknown as Parameters<typeof startAuthentication>[0]['optionsJSON'],
     });
     await postAuth('/auth/passkeys/step-up/verify', { response });
     setMessage('Owner session step-up verified.');
