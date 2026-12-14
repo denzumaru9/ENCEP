@@ -46,6 +46,8 @@ describe('ECEP repository intelligence baseline', () => {
     expect(inventory.boundaries).toContain('apps/orchestrator');
     expect(inventory.boundaries).toContain('packages/shared');
     expect(inventory.fingerprint).toMatch(/^[a-f0-9]{64}$/);
+    const repeated = await buildRepositoryInventory(source());
+    expect(repeated.fingerprint).toBe(inventory.fingerprint);
   });
 
   it('never reads secret or credential paths', async () => {
