@@ -78,6 +78,11 @@ export class OwnerToolAuthorizationHttpController {
       sendJson(res, 405, { error: 'Method not allowed' });
       return;
     }
+    if (req.headers.origin !== this.origin) {
+      sendJson(res, 403, { error: 'Origin rejected' });
+      return;
+    }
+
     try {
       const allowed = await checkAuthRateLimit(this.rateLimit, req, `workspace-grants:${path}`, 20, 5 * 60 * 1000);
       if (!allowed) {
@@ -86,10 +91,6 @@ export class OwnerToolAuthorizationHttpController {
       }
     } catch {
       sendJson(res, 503, { error: 'Authorization protection is temporarily unavailable' });
-      return;
-    }
-    if (req.headers.origin !== this.origin) {
-      sendJson(res, 403, { error: 'Origin rejected' });
       return;
     }
 
