@@ -63,9 +63,9 @@ function document(name: PolicyDocumentName, content: string): PolicyDocument {
 }
 
 function parseActiveProductPhase(content: string): number {
-  const match = content.match(/FASE AKTIF:\\s*FASE\\s*(\\d+)/i)
-    ?? content.match(/Fase aktif:\\s*Fase\\s*(\\d+)/i)
-    ?? content.match(/Fase\\s*(\\d+)\\s*[—-]\\s*[^\\n]+\\n[^\\n]*Status:\\s*AKTIF/i);
+  const match = content.match(/FASE AKTIF:\s*FASE\s*(\d+)/i)
+    ?? content.match(/Fase aktif:\s*Fase\s*(\d+)/i)
+    ?? content.match(/Fase\s*(\d+)\s*[—-]\s*[^\n]+\n[^\n]*Status:\s*AKTIF/i);
   if (!match) {
     throw new PolicyContextError('ROADMAP.txt does not declare a parseable active product phase', 'INVALID_FORMAT', 'ROADMAP.txt');
   }
