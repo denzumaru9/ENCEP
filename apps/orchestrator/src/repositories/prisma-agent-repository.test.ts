@@ -32,4 +32,38 @@ describe('PrismaAgentRepository', () => {
       select: { configId: true, status: true },
     });
   });
+
+  it('resets all agents and clears stale assignments during startup', async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 3 });
+    const repository = new PrismaAgentRepository({
+      agent: { updateMany },
+    } as unknown as Pick<PrismaClient, 'agent'>);
+
+    await repository.resetAllOffline();
+
+    expect(updateMany).toHaveBeenCalledWith({
+      data: { status: 'OFFLINE', sessionId: null, taskId: null },
+    });
+  });
+
+  it('upserts agent display metadata without overwriting existing metadata', async () => {
+    const upsert = vi.fn().mockResolvedValue({});
+    const repository = new PrismaAgentRepository({
+      agent: { upsert },
+    } as unknown as Pick<PrismaClient, 'agent'>);
+    const agent = {
+      configId: 'backend-engineer',
+      name: 'Backend Engineer',
+      role: 'Backend development',
+      icon: 'server',
+    };
+
+    await repository.upsertMetadata(agent);
+
+    expect(upsert).toHaveBeenCalledWith({
+      where: { configId: 'backend-engineer' },
+      update: { status: 'IDLE' },
+      create: { ...agent, status: 'IDLE' },
+    });
+  });
 });
