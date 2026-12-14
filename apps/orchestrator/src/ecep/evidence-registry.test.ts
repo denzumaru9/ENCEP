@@ -103,6 +103,17 @@ describe('ECEP evidence registry and quality gates', () => {
     expect(evidence().outcome).toBe('passed');
   });
 
+  it('does not let informational evidence satisfy a required gate kind', () => {
+    const result = evaluateQualityGate(
+      { id: 'tests', name: 'Tests', requiredKinds: ['test'] },
+      [evidence({ outcome: 'informational' })],
+      sha,
+      now,
+    );
+    expect(result.status).toBe('blocked');
+    expect(result.missingKinds).toEqual(['test']);
+  });
+
   it('rejects duplicate evidence IDs in a gate evaluation and invalid gate definitions', () => {
     expect(() => evaluateQualityGate(
       { id: 'gate', name: 'Gate', requiredKinds: ['test'] },
