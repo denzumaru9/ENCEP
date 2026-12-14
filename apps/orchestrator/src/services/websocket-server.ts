@@ -5,6 +5,7 @@ import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 import type { SessionGateway } from './session-gateway.js';
 import { timingSafeEqual } from 'node:crypto';
 import { AGENT_ROLE_MAP } from '@encep/shared';
+import { validateChatMessage } from './realtime-command-validation.js';
 import type { OwnerSessionResolver } from '../ports/owner-session.js';
 import type { AgentRepository } from '../ports/agents.js';
 import type { AgentEventHistoryReader, AgentEventPublisher } from '../ports/events.js';
@@ -137,22 +138,12 @@ export class WebSocketServer {
         projectName?: string;
         targetAgent?: string;
       }) => {
-        if (!data || typeof data.content !== 'string' || !data.content.trim() || data.content.length > 10000) {
-          socket.emit('chat:error', { message: 'Message must contain 1–10000 characters' });
+        const validation = validateChatMessage(data);
+        if (!validation.ok) {
+          socket.emit('chat:error', { message: validation.error });
           return;
         }
-        if (data.sessionId !== undefined && (typeof data.sessionId !== 'string' || !data.sessionId.trim())) {
-          socket.emit('chat:error', { message: 'Invalid session ID' });
-          return;
-        }
-        if (data.projectName !== undefined && (typeof data.projectName !== 'string' || data.projectName.length > 120)) {
-          socket.emit('chat:error', { message: 'Project name must be 120 characters or fewer' });
-          return;
-        }
-        if (data.targetAgent && !AGENT_ROLE_MAP.has(data.targetAgent)) {
-          socket.emit('chat:error', { message: 'Unknown target agent' });
-          return;
-        }
+        data = validation.value;
         console.log(`[WS] Chat message (session: ${data.sessionId ?? 'new'}, project: ${data.projectName ?? 'default'}): ${data.content.slice(0, 80)}`);
 
         // Broadcast user message to all clients immediately
