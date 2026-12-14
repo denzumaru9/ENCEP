@@ -97,6 +97,21 @@ describe('ECEP policy context and kernel', () => {
     expect(() => kernel.getContext()).toThrow(/unavailable/);
   });
 
+  it('does not start modules when roadmap and subroadmap phases conflict', async () => {
+    const dir = await fixture({
+      'ROADMAP.txt': roadmap,
+      'subroadmap.txt': subroadmap.replace('Fase 1', 'Fase 2'),
+      'command.txt': command,
+    });
+    const kernel = new EcepKernel(dir);
+    let started = false;
+    kernel.register({ id: 'must-not-start', start: () => { started = true; } });
+
+    await expect(kernel.initialize()).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(started).toBe(false);
+    expect(kernel.getState()).toBe('failed');
+  });
+
   it('rejects duplicate modules and shuts down started modules in reverse order', async () => {
     const dir = await fixture();
     const kernel = new EcepKernel(dir);
