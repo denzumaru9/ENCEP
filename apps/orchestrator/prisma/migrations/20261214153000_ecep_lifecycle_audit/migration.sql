@@ -1,3 +1,5 @@
+CREATE TYPE "LifecycleAuditOutcome" AS ENUM ('rejected');
+
 CREATE TABLE "EngineeringLifecycleAudit" (
   "id" TEXT NOT NULL,
   "workItemId" TEXT NOT NULL,
@@ -6,7 +8,7 @@ CREATE TABLE "EngineeringLifecycleAudit" (
   "commitSha" TEXT NOT NULL,
   "actorId" TEXT NOT NULL,
   "actorKind" "LifecycleActorKind" NOT NULL,
-  "outcome" TEXT NOT NULL,
+  "outcome" "LifecycleAuditOutcome" NOT NULL,
   "reason" TEXT NOT NULL,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "EngineeringLifecycleAudit_pkey" PRIMARY KEY ("id"),
