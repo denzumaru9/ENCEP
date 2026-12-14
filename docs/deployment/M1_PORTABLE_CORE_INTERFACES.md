@@ -158,6 +158,7 @@ The current inbound payload validation is in WebSocketServer. M1 must extract th
 - [x] Injected the agent repository into SessionGateway and WebSocketServer; those application services no longer issue direct Prisma Agent queries.
 - [x] Routed startup agent reset and metadata seeding through the same repository port.
 - [x] Routed hook-driven agent lifecycle status upserts through AgentRepository; HookReceiver no longer imports Prisma or accepts a PrismaClient.
+- [x] Changed WebSocketServer and HookReceiver to consume event capabilities rather than the concrete Redis EventBus class.
 - [x] Added focused unit tests for the Prisma agent and session adapters using deterministic fakes, including agent startup operations.
 - [ ] Add session repository tests, Redis event adapter tests, and deterministic application-service contract tests.
 - [ ] Extract Agent bootstrap/state operations plus owner-auth/evidence/lifecycle repositories and services.
