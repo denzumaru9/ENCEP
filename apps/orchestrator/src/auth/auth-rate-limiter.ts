@@ -33,7 +33,7 @@ export class RedisAuthRateLimit implements AuthRateLimit {
 
 export async function checkAuthRateLimit(
   limiter: AuthRateLimit | undefined,
-  request: { socket?: { remoteAddress?: string } },
+  request: { socket?: { remoteAddress?: string }; headers?: Record<string, string | string[] | undefined> },
   scope: string,
   limit: number,
   windowMs: number,
