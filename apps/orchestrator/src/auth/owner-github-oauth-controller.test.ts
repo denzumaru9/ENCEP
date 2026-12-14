@@ -259,8 +259,10 @@ describe('OwnerGithubOAuthController', () => {
         id: 654321, login: 'not-owner',
       }), { status: 200 }));
     const ownerSessionCreate = vi.fn();
+    const auditCreate = vi.fn().mockResolvedValue({});
     const controller = new OwnerGithubOAuthController({
       ownerAuthChallenge: { updateMany },
+      ownerAuthAudit: { create: auditCreate },
       ownerSession: { create: ownerSessionCreate },
     } as unknown as PrismaClient, config, () => new Date(), fetcher);
     const res = responseRecorder();
@@ -271,5 +273,6 @@ describe('OwnerGithubOAuthController', () => {
 
     expect(res.status()).toBe(400);
     expect(ownerSessionCreate).not.toHaveBeenCalled();
+    expect(auditCreate).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ outcome: 'rejected' }) }));
   });
 });
