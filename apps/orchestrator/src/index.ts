@@ -5,6 +5,7 @@ import { getDb, disconnectDb } from './services/db-service.js';
 import { getRedisPublisher, getRedisSubscriber, disconnectRedis } from './services/redis-service.js';
 import { EventBus } from './services/event-bus.js';
 import { SessionGateway } from './services/session-gateway.js';
+import { PrismaSessionRepository } from './repositories/prisma-session-repository.js';
 import { HookReceiver } from './services/hook-receiver.js';
 import { FileWatcher } from './services/file-watcher.js';
 import { WebSocketServer } from './services/websocket-server.js';
@@ -35,7 +36,8 @@ async function main() {
   // Build service graph
   const eventBus = new EventBus(redisPub, redisSub);
   const adapter = await createAdapter(config.ENCEP_ADAPTER);
-  const sessionGateway = new SessionGateway(adapter, eventBus, db);
+  const sessionRepository = new PrismaSessionRepository(db);
+  const sessionGateway = new SessionGateway(adapter, eventBus, sessionRepository, db);
   const hookReceiver = new HookReceiver(eventBus, hookSecret);
   hookReceiver.setDb(db);
   const fileWatcher = new FileWatcher(eventBus);
