@@ -171,3 +171,58 @@ enum ProjectStatus {
   COMPLETED
   ARCHIVED
 }
+
+
+enum EvidenceKind {
+  diff
+  test
+  build
+  ci
+  review
+  benchmark
+  artifact
+  security
+}
+
+enum EvidenceOutcome {
+  passed
+  failed
+  warning
+  informational
+}
+
+enum QualityGateStatus {
+  passed
+  failed
+  blocked
+}
+
+model EvidenceRecord {
+  id         String          @id
+  kind       EvidenceKind
+  outcome    EvidenceOutcome
+  commitSha  String
+  source     String
+  observedAt DateTime
+  summary    String
+  artifactRef String?
+  createdAt  DateTime        @default(now())
+
+  @@index([commitSha, observedAt])
+  @@index([kind, commitSha])
+}
+
+model QualityGateResult {
+  id                String            @id @default(cuid())
+  gateId            String
+  commitSha         String
+  status            QualityGateStatus
+  evaluatedAt       DateTime
+  evidenceIds       String[]
+  missingKinds      EvidenceKind[]
+  staleEvidenceIds  String[]
+  failedEvidenceIds String[]
+  warningEvidenceIds String[]
+
+  @@index([gateId, commitSha, evaluatedAt])
+}
