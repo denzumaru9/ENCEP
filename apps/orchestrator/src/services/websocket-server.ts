@@ -4,10 +4,10 @@ import type { AgentEvent } from '@encep/shared';
 import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 import type { EventBus } from './event-bus.js';
 import type { SessionGateway } from './session-gateway.js';
-import type { PrismaClient } from '@prisma/client';
 import { timingSafeEqual } from 'node:crypto';
 import { AGENT_ROLE_MAP } from '@encep/shared';
 import type { OwnerIdentityStore } from '../auth/owner-identity-store.js';
+import type { AgentRepository } from '../ports/agents.js';
 
 const OWNER_SESSION_COOKIE = 'encep_owner_session';
 
@@ -24,7 +24,7 @@ function readCookie(header: string | undefined, name: string): string | null {
 export class WebSocketServer {
   private io: SocketServer;
   private sessionGateway: SessionGateway | null = null;
-  private db: PrismaClient | null = null;
+  private agentRepository: AgentRepository | null = null;
   private ownerIdentityStore: OwnerIdentityStore | null = null;
 
   constructor(
@@ -93,9 +93,9 @@ export class WebSocketServer {
     this.ownerIdentityStore = store;
   }
 
-  /** Attach DB for sending agent status snapshots on connect */
-  setDb(db: PrismaClient): void {
-    this.db = db;
+  /** Attach agent status reader for sending snapshots on connect. */
+  setAgentRepository(repository: AgentRepository): void {
+    this.agentRepository = repository;
   }
 
   private setupHandlers(): void {
@@ -111,11 +111,9 @@ export class WebSocketServer {
       }
 
       // Send current agent statuses from DB so the UI is immediately up-to-date
-      if (this.db) {
+      if (this.agentRepository) {
         try {
-          const agents = await this.db.agent.findMany({
-            select: { configId: true, status: true },
-          });
+          const agents = await this.agentRepository.listStatusSnapshots();
           socket.emit('agent:status-snapshot', agents);
         } catch {
           // Best effort
