@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Android adaptation of the repository SmartMockEngine v1.
@@ -94,8 +95,9 @@ public final class SmartMockEngine {
         addHint(text, hintedIds, new String[]{"frontend", "antarmuka", "tampilan", "desain", "design"},
                 "frontend-engineer", "ux-designer");
         if (containsUiToken(text)) hintedIds.addAll(Arrays.asList("frontend-engineer", "ux-designer"));
-        addHint(text, hintedIds, new String[]{"backend", "api", "server", "endpoint"},
+        addHint(text, hintedIds, new String[]{"backend", "server", "endpoint"},
                 "backend-engineer", "infra-engineer");
+        if (containsToken(text, "api")) hintedIds.addAll(Arrays.asList("backend-engineer", "infra-engineer"));
         addHint(text, hintedIds, new String[]{"android", "mobile", "ios", "aplikasi mobile"},
                 "app-developer", "ux-designer");
         addHint(text, hintedIds, new String[]{"otomatis", "automation", "e2e", "end.to.end", "pengujian", "testing", "test"},
@@ -167,6 +169,11 @@ public final class SmartMockEngine {
         out.append("Batasan: tidak ada panggilan AI, akses jaringan, eksekusi tool, pembuatan file, atau pengujian nyata. ");
         out.append("Hasil ini bukan deliverable implementasi.");
         return out.toString();
+    }
+
+    private static boolean containsToken(String text, String token) {
+        String expression = "(?<![a-z0-9])" + Pattern.quote(token) + "(?![a-z0-9])";
+        return Pattern.compile(expression).matcher(text).find();
     }
 
     private static boolean containsUiToken(String text) {
