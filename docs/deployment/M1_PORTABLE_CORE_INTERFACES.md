@@ -145,7 +145,8 @@ The current inbound payload validation is in WebSocketServer. M1 must extract th
 - [x] Made the existing Redis `EventBus` implement both contracts; Redis stream keys, retention limits, append-before-publish ordering, replay behavior and channel names remain unchanged.
 - [x] Changed `SessionGateway` to depend only on the event publish/status capabilities it consumes, rather than importing the concrete `EventBus` class.
 - [x] Add focused unit tests for the Prisma session repository using deterministic fakes.
-- [ ] Add Redis adapter tests and deterministic fake-based application-service contract tests.
+- [x] Add Redis EventBus tests for append-before-publish ordering, bounded/exclusive replay, chronological initial replay, malformed-entry handling and channel filtering.
+- [ ] Add deterministic fake-based application-service contract tests.
 - [x] Added `SessionRepository` and the `PrismaSessionRepository` adapter; `SessionGateway` now uses the port for all session persistence.
 - [x] Add the initial AgentRepository slice for idle-state updates and realtime status snapshots; Prisma adapter unit tests cover both operations.
 - [ ] Extract remaining Agent bootstrap/state operations plus owner-auth/evidence/lifecycle repositories and services.
