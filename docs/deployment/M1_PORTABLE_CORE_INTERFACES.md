@@ -139,4 +139,13 @@ The current inbound payload validation is in WebSocketServer. M1 must extract th
 - [ ] Monorepo typecheck/build and relevant tests pass on the exact commit.
 - [ ] No Cloudflare resources, bindings, billing or production deployment are changed in M1.
 
-Current result: M1 interface design is recorded. Code extraction and runtime parity remain not started and must be verified by CI/tests before acceptance.
+## Implementation slice 1 — event capability ports
+
+- [x] Added `src/ports/events.ts` with transport-neutral `AgentEventPublisher` and `AgentEventHistoryReader` contracts.
+- [x] Made the existing Redis `EventBus` implement both contracts; Redis stream keys, retention limits, append-before-publish ordering, replay behavior and channel names remain unchanged.
+- [x] Changed `SessionGateway` to depend only on the event publish/status capabilities it consumes, rather than importing the concrete `EventBus` class.
+- [ ] Add Redis adapter contract tests and deterministic fake-based application tests.
+- [ ] Extract the Prisma-backed repositories and the remaining auth/evidence/lifecycle services.
+- [ ] Extract Socket.IO command handlers and complete payload/auth matrix.
+
+Current result: first non-breaking event-port slice committed. This is not full M1 completion. Typecheck/build and test results on the latest commit must be confirmed by CI before acceptance.
