@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import type { EngineeringWorkItem, LifecycleSnapshot, LifecycleStore, LifecycleTransition } from './engineering-lifecycle.js';
+import type { EngineeringWorkItem, LifecycleAuditRecord, LifecycleSnapshot, LifecycleStore, LifecycleTransition } from './engineering-lifecycle.js';
 
 /** Durable lifecycle adapter. Revision compare-and-swap and event append share one transaction. */
 export class PrismaLifecycleStore implements LifecycleStore {
@@ -14,12 +14,16 @@ export class PrismaLifecycleStore implements LifecycleStore {
 
   async getSnapshot(workItemId: string): Promise<LifecycleSnapshot | null> {
     const row = await this.prisma.engineeringWorkItem.findUnique({
-      where: { id: workItemId }, include: { transitions: { orderBy: { revision: 'asc' } } },
+      where: { id: workItemId }, include: { transitions: { orderBy: { revision: 'asc' } }, auditRecords: { orderBy: { createdAt: 'asc' } } },
     });
     if (!row) return null;
     return {
       workItem: { id: row.id, title: row.title, status: row.status, revision: row.revision,
         ...(row.commitSha ? { commitSha: row.commitSha } : {}), updatedAt: row.updatedAt.toISOString() },
+      auditRecords: row.auditRecords.map((audit) => ({ id: audit.id, workItemId: audit.workItemId,
+        expectedRevision: audit.expectedRevision, requestedStatus: audit.requestedStatus, commitSha: audit.commitSha,
+        actorId: audit.actorId, actorKind: audit.actorKind, outcome: audit.outcome,
+        reason: audit.reason, createdAt: audit.createdAt.toISOString() })),
       transitions: row.transitions.map((event) => ({
         id: event.id, workItemId: event.workItemId, revision: event.revision,
         eventType: event.eventType, fromStatus: event.fromStatus, toStatus: event.toStatus,
@@ -29,6 +33,15 @@ export class PrismaLifecycleStore implements LifecycleStore {
         createdAt: event.createdAt.toISOString(),
       })),
     };
+  }
+
+  async appendAudit(record: LifecycleAuditRecord): Promise<void> {
+    await this.prisma.engineeringLifecycleAudit.create({ data: {
+      id: record.id, workItemId: record.workItemId, expectedRevision: record.expectedRevision,
+      requestedStatus: record.requestedStatus, commitSha: record.commitSha, actorId: record.actorId,
+      actorKind: record.actorKind, outcome: record.outcome, reason: record.reason,
+      createdAt: new Date(record.createdAt),
+    } });
   }
 
   async appendTransition(workItemId: string, expectedRevision: number, next: EngineeringWorkItem, event: LifecycleTransition): Promise<void> {
