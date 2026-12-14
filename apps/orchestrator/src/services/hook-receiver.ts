@@ -3,8 +3,8 @@ import { timingSafeEqual } from 'node:crypto';
 import type { EventStream } from '@encep/shared';
 import { AGENT_ROLE_MAP } from '@encep/shared';
 import { generateEventId, generateRunId } from '@encep/shared';
-import type { EventBus } from './event-bus.js';
 import type { AgentLifecycleStatus, AgentRepository } from '../ports/agents.js';
+import type { AgentEventPublisher } from '../ports/events.js';
 
 const AgentStatus = {
   IDLE: 'IDLE',
@@ -32,7 +32,7 @@ export class HookReceiver {
 
   private colorIndex = 0;
 
-  constructor(private eventBus: EventBus, private hookSecret: string) {}
+  constructor(private eventBus: Pick<AgentEventPublisher, 'publish'>, private hookSecret: string) {}
 
   setAgentRepository(repository: AgentRepository): void {
     this.agentRepository = repository;
