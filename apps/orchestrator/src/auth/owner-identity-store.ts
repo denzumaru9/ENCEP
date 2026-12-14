@@ -55,28 +55,30 @@ export class OwnerIdentityStore {
       throw new Error('GitHub account is not authorized to bootstrap the ENCEP owner');
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.ownerIdentity.findUnique({ where: { singletonKey: 'primary' } });
-      if (existing) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const existing = await tx.ownerIdentity.findUnique({ where: { singletonKey: 'primary' } });
+        if (existing) throw new Error('Owner identity has already been initialized');
+        const identity = await tx.ownerIdentity.create({ data: {
+          singletonKey: 'primary', provider: 'github', providerUserId: input.providerUserId,
+          providerLogin: input.providerLogin, status: 'active', verifiedAt: input.now,
+          createdAt: input.now, updatedAt: input.now,
+        } });
         await tx.ownerAuthAudit.create({ data: {
-          id: randomUUID(), ownerIdentityId: existing.id, providerUserId: input.providerUserId,
-          action: 'owner_bootstrap', outcome: 'rejected', reason: 'Owner identity has already been initialized',
+          id: randomUUID(), ownerIdentityId: identity.id, providerUserId: input.providerUserId,
+          action: 'owner_bootstrap', outcome: 'success', reason: 'First owner identity initialized from verified GitHub OAuth',
           createdAt: input.now,
         } });
-        throw new Error('Owner identity has already been initialized');
-      }
-      const identity = await tx.ownerIdentity.create({ data: {
-        singletonKey: 'primary', provider: 'github', providerUserId: input.providerUserId,
-        providerLogin: input.providerLogin, status: 'active', verifiedAt: input.now,
-        createdAt: input.now, updatedAt: input.now,
-      } });
-      await tx.ownerAuthAudit.create({ data: {
-        id: randomUUID(), ownerIdentityId: identity.id, providerUserId: input.providerUserId,
-        action: 'owner_bootstrap', outcome: 'success', reason: 'First owner identity initialized from verified GitHub OAuth',
+        return identity;
+      });
+    } catch (error) {
+      await this.prisma.ownerAuthAudit.create({ data: {
+        id: randomUUID(), providerUserId: input.providerUserId, action: 'owner_bootstrap',
+        outcome: 'rejected', reason: 'Owner bootstrap rejected: identity already initialized or concurrent bootstrap won',
         createdAt: input.now,
       } });
-      return identity;
-    });
+      throw error;
+    }
   }
 
   async getOwner() {
