@@ -10,7 +10,7 @@ export interface RealtimeChatCommandHandlerOptions {
   getSessionGateway: () => RealtimeChatCommands | null;
   broadcast: (event: string, payload: unknown) => void;
   emit: (event: string, payload: unknown) => void;
-  onError?: (context: string, error: unknown) => void;
+  onMessage?: (data: ChatMessageCommand) => void;\n  onError?: (context: string, error: unknown) => void;
 }
 
 function validated<T>(
