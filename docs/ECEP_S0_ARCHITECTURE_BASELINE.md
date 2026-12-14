@@ -88,6 +88,7 @@ the intended branch/commit before relying on it after any repository change.
 | `apps/orchestrator/src/engine/smart-mock-engine.ts` | Explicitly deterministic workflow simulation | Never treat mock events as implementation/test evidence |
 | `packages/shared/src/types/` | Shared product/runtime contracts | Reuse only stable, domain-neutral types where appropriate |
 | `apps/android/app/src/main/java/com/encep/app/` | Lightweight mobile client and local data | Keep ECEP Core out of Android process; no added mobile load |
+| `apps/android/app/src/main/java/com/encep/app/SmartMockEngine.java` | Native deterministic specialist routing and simulation; no network/tool execution | Separate from the TypeScript orchestrator engine because the Android client must work offline and cannot import the Node workspace. This is a justified platform adaptation, not a second ECEP Kernel; keep routing parity covered by Fase 1 tests |
 | `.github/workflows/` | Actual CI/build/test/signing evidence | Evidence source, tied to exact commit and workflow run |
 
 No existing component has been verified as a complete ECEP Kernel,
@@ -200,21 +201,25 @@ The following checks were performed after the original audit snapshot; they do
 not change the historical inventory anchor above:
 
 - The recursive Git tree for the exact audit commit
-  `1837fb6deabac6458a1ff01acf59086aef54ca2f` was independently queried again.
-  It returned 126 tracked files, with the same area counts: apps 78,
-  packages 19, docs 10, .github 2, and root 17. The tree response was not
-  truncated. This independently reproduces the recorded API inventory; the
-  local-clone shell commands above have not been executed in this review.
+  `1837fb6deabac6458a1ff01acf59086aef54ca2f` returned 126 tracked files,
+  with matching area counts: apps 78, packages 19, docs 10, .github 2,
+  and root 17. The response was not truncated.
+- The inventory was independently reproduced through a Git CLI checkout in
+  GitHub Actions. The job checked out the exact audit commit, verified its
+  tree SHA `3236fe0f5e3ace24b337ea32a0443ca75cd93b3d`, ran
+  `git ls-tree -r --name-only HEAD`, and asserted all six counts. Both push
+  run `49214575297` and PR run `49214583494` passed on PR #12 head
+  `1b4957d064885bc22a80676f598c93abd48a9e9c`.
 - The current `main` snapshot has since grown to 129 tracked files. That newer
   count must not be substituted for the historical audit-commit inventory.
 - The later PR #3–#8 changes are validation/test/documentation work and do not
   retroactively alter the contents of the recorded audit commit.
 - PR #9 workspace validation on exact head
   `98593d0107ab4f5e1648383cd69ce10d5deb8b21` completed successfully. Both
-  jobs passed: dependencies/TypeScript/backend tests/web build, and Android
-  unit tests/debug APK build. This head contains the reconciliation edit,
-  so the CI evidence applies to the final baseline document content in PR #9.
-  Workflow run: `49209980247`.
+  workspace and Android jobs passed (run `49209980247`).
+- PR #12 validation on head `1b4957d064885bc22a80676f598c93abd48a9e9c`
+  also passed both workspace and Android jobs (run `49214583528`), alongside
+  the dedicated Git CLI inventory reproduction (run `49214583494`).
 - The original CI run identifiers in section 8 remain historical evidence at
   audit time; their old pending status is not the current CI status.
 
@@ -222,15 +227,17 @@ not change the historical inventory anchor above:
 
 | Criterion | Evidence | Status |
 |---|---|---|
-| Repository map is reproducible | Exact Git tree SHA; recursive Git tree independently re-queried with matching 126-file and area counts | API reproduction confirmed; local-clone command reproduction pending |
+| Repository map is reproducible | Recursive Git tree API plus Git CLI checkout and `git ls-tree` on exact audit commit; 126 files and all area counts match | Passed by independent API and Git CLI methods |
 | Module responsibility/input/output/dependency/permission/test contracts defined | Section 5 | Documented |
-| No unjustified duplication | Existing component reuse map in section 3; no ECEP implementation duplicated | Documented; review pending |
+| No unjustified duplication | Reuse map in section 3; Android/TypeScript SmartMock overlap reviewed against offline/runtime boundaries | Platform-specific adaptation justified; routing parity remains a Fase 1 test concern |
 | Baseline tied to exact commit | Audit commit `1837fb6deabac6458a1ff01acf59086aef54ca2f`; Git tree `3236fe0f5e3ace24b337ea32a0443ca75cd93b3d` | Commit and tree identities separately recorded |
-| Current CI evidence inspected | PR #9 exact head `98593d0107ab4f5e1648383cd69ce10d5deb8b21`; run `49209980247`; both workspace and Android jobs passed | Passed on exact document head |
+| Current CI evidence inspected | PR #12 head `1b4957d064885bc22a80676f598c93abd48a9e9c`; run `49214583528`; workspace and Android jobs passed; inventory run `49214583494` passed | Passed on verified PR head |
 
-**ECEP-S0 is not yet accepted.** The exact audit-commit inventory has now
-been independently reproduced through the Git tree API, but local-clone
-reproduction and owner/independent acceptance review remain open. The relevant
-CI must also pass on the exact commit containing this reconciliation. Until
-all open acceptance items are verified and accepted, ECEP-S1 implementation
-remains blocked by the subroadmap dependency rule.
+**ECEP-S0 evidence review is positive, but owner acceptance remains open.**
+The exact audit-commit inventory was reproduced through both the Git tree API
+and a Git CLI checkout; module contracts and platform reuse boundaries were
+reviewed; and the exact PR #12 head passed workspace, Android, and inventory
+reproduction workflows. No ECEP Core implementation or autonomous execution
+was introduced. ECEP-S0 must remain unaccepted until the project owner reviews
+and explicitly accepts this evidence. ECEP-S1 implementation remains blocked
+until that acceptance is recorded.
