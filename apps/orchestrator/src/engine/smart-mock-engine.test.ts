@@ -88,6 +88,23 @@ describe('SmartMockEngine', () => {
     }
   });
 
+  it('preserves stable specialist priority for representative routing vectors', () => {
+    const engine = new SmartMockEngine();
+
+    expect(engine.selectSpecialists('Lakukan audit keamanan server')).toEqual([
+      'security-engineer',
+      'code-review-engineer',
+      'backend-engineer',
+      'qa-tester',
+    ]);
+    expect(engine.selectSpecialists('Perbaiki aplikasi Android mobile')).toEqual([
+      'app-developer',
+      'ux-designer',
+      'technical-architect',
+      'qa-tester',
+    ]);
+  });
+
   it('keeps routing deterministic and valid for empty and mixed-domain prompts', () => {
     const engine = new SmartMockEngine();
     const prompts = [
