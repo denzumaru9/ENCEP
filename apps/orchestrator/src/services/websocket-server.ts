@@ -5,7 +5,7 @@ import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 import type { SessionGateway } from './session-gateway.js';
 import { timingSafeEqual } from 'node:crypto';
 import { AGENT_ROLE_MAP } from '@encep/shared';
-import type { OwnerIdentityStore } from '../auth/owner-identity-store.js';
+import type { OwnerSessionResolver } from '../ports/owner-session.js';
 import type { AgentRepository } from '../ports/agents.js';
 import type { AgentEventHistoryReader, AgentEventPublisher } from '../ports/events.js';
 
@@ -25,7 +25,7 @@ export class WebSocketServer {
   private io: SocketServer;
   private sessionGateway: SessionGateway | null = null;
   private agentRepository: AgentRepository | null = null;
-  private ownerIdentityStore: OwnerIdentityStore | null = null;
+  private ownerIdentityStore: OwnerSessionResolver | null = null;
 
   constructor(
     httpServer: HttpServer,
@@ -89,7 +89,7 @@ export class WebSocketServer {
   }
 
   /** Attach durable owner identity/session resolver before accepting authenticated sockets. */
-  setOwnerIdentityStore(store: OwnerIdentityStore): void {
+  setOwnerIdentityStore(store: OwnerSessionResolver): void {
     this.ownerIdentityStore = store;
   }
 
