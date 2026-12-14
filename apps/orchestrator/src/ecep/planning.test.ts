@@ -47,6 +47,23 @@ describe('ECEP planning and change traceability', () => {
     expect(plan.backlog[0].statusReason).toMatch(/not the currently active phase/);
   });
 
+  it('keeps active-phase work in backlog when a dependency belongs to another phase', () => {
+    const dependency = proposal({ id: 'phase-two-prerequisite', requirementId: 'phase-two-req', roadmapPhase: 2 });
+    const active = proposal({ id: 'phase-one-work', requirementId: 'phase-one-req', dependencies: ['phase-two-prerequisite'] });
+    const plan = buildEngineeringPlan(context, [active, dependency]);
+    expect(plan.planned).toHaveLength(0);
+    expect(plan.backlog.map((item) => item.id)).toEqual(['phase-one-work', 'phase-two-prerequisite']);
+    expect(plan.backlog[0].statusReason).toMatch(/dependency is outside/);
+  });
+
+  it('allows one requirement to be decomposed into multiple traceable work items', () => {
+    const first = proposal({ id: 'part-one' });
+    const second = proposal({ id: 'part-two', title: 'Test SmartMock adapter' });
+    const plan = buildEngineeringPlan(context, [first, second]);
+    expect(plan.traceability).toHaveLength(2);
+    expect(plan.traceability.every((item) => item.requirementId === 'phase1-audit')).toBe(true);
+  });
+
   it('rejects file paths outside the declared scope and unsafe paths', () => {
     expect(() => buildEngineeringPlan(context, [proposal({ filePaths: ['apps/android/MainActivity.kt'] })]))
       .toThrow(/outside the declared scope boundary/);
