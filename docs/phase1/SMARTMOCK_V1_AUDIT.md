@@ -78,3 +78,42 @@ These are source-level test inventory findings, not a claim that tests were reru
 - No Cloudflare D1/DO migration as part of Phase 1.
 - No real agent execution or external AI provider invocation.
 - No merge to `main`, production deployment, paid provisioning, or data migration.
+
+
+## Follow-up trace — 2026-12-15
+
+The earlier integration note above is superseded by this repository-wide call-path trace.
+
+### Corrected Android call path
+
+The Android chat integration is present and directly traced:
+
+`MainActivity.sendMessage()` → `LocalConversationEngine.respond(...)` → `SmartIntelligenceCore.respond(...)` → `SmartMockEngine`.
+
+Evidence:
+- `MainActivity.java` invokes `LocalConversationEngine.respond` from the message-send flow.
+- `LocalConversationEngine.respond` delegates to `SmartIntelligenceCore.respond`.
+- `SmartIntelligenceCore` owns a `SmartMockEngine` instance. Explicit `mock:` / `simulasikan:` commands call `simulate`; recognized-domain analysis calls `selectSpecialists` to recommend specialists.
+- The same `SmartMockEngine` therefore participates in the Android chat path. It is not accurate to say Android integration is absent.
+
+### Catalog and routing comparison
+
+The Android catalog contains the same 20 specialist IDs as the shared Orchestrator catalog (excluding CEA from specialist selection). This is a useful parity point: there is no catalog-ID omission in the inspected source.
+
+However, routing behavior is not a shared contract:
+- Orchestrator scoring searches shared agent metadata: name, role, capability domains, languages, frameworks, and core responsibilities.
+- Android scoring searches a separately maintained display name and manually written searchable string for each specialist.
+- Orchestrator uses regular-expression hints; Android uses substring checks for most hints plus a separate token-boundary check for UI/UX.
+- Orchestrator and Android maintain separate stop-word lists and tokenization implementations.
+- Orchestrator's sort tie-break uses JavaScript `localeCompare`; Android uses Java `String.compareTo`.
+- Orchestrator broad-task detection and Android broad-task detection are not identical (for example, Android's list includes `build` and `code`, while Orchestrator removes `build` from scoring stop words but still includes it in broad-task detection).
+
+Therefore matching IDs and representative tests do not establish cross-platform routing parity. A shared fixture suite is the safest next step before changing either algorithm.
+
+### Phase 1 milestone status
+
+The official roadmap's initial milestone explicitly asks for call-path mapping, Android/Smart Intelligence Core relationship, test inventory, and derived acceptance checks. This follow-up completes the Android call-path trace and narrows the parity finding. It does not establish full Phase 1 acceptance and does not authorize Phase 2 work.
+
+### Next bounded action
+
+Create a shared routing fixture contract from existing representative cases, run it against both implementations, and record mismatches. Only then make a small parity fix with regression coverage. No behavior change is made in this follow-up audit.
