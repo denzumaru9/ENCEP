@@ -270,3 +270,20 @@ This runtime cannot be ported by swapping Node compatibility flags. It requires 
 - [ ] Confirm no Prisma usage in additional packages or generated/runtime paths outside inspected source scope.
 
 M0 source inventory is substantially complete for the Orchestrator source set, but the three remaining client-wide/payload checks above are prerequisites before claiming full cross-client contract closure. Proceed to M1 only as interface design or non-breaking extraction work; do not begin D1/DO migration or agent runtime provisioning until the relevant parity tests, cost review and approval gates are satisfied.
+
+
+## M1 progress — portable core interface design
+
+- [x] Recorded proposed ports for sessions, agents, owner identity, evidence, lifecycle, event history, live event publication, runtime sessions, realtime transport, repository change notifications, clock and ID generation.
+- [x] Documented existing Node adapter mappings and Cloudflare candidate adapters without claiming those candidates are implemented.
+- [x] Specified event append-before-publish, replay cursor, retention, ordering and duplicate-delivery guarantees.
+- [x] Recorded realtime event names and explicitly kept unresolved browser legacy event dependencies open.
+- [x] Recorded owner-authentication and authorization invariants for transport-independent application services.
+- [ ] Add runtime-neutral TypeScript interfaces and domain records.
+- [ ] Adapt existing Prisma/Redis/Socket.IO implementations to the ports without behavior changes.
+- [ ] Add adapter contract tests and extract transport-independent command handlers.
+- [ ] Run monorepo validation on the exact extraction commit.
+
+Design document: `docs/deployment/M1_PORTABLE_CORE_INTERFACES.md`.
+
+Current M1 result: interface design only. No production code extraction, Cloudflare binding/resource provisioning, database migration, billing change, or deployment was performed. The existing Node runtime remains the only implemented Orchestrator runtime.
