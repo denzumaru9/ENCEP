@@ -430,7 +430,7 @@ Batas:
 ECEP-S6 — Authorized Execution Controller dan Dual-Environment Runtime
 Status: SEDANG DIKERJAKAN pada PR #25 (OPEN, UNMERGED); belum diterima.
 Branch: ecep/s6-tool-registry-foundation; base: main.
-HEAD terakhir yang diperiksa: d2e0712ab6126070a7cf12cfdb84c65d7ee6831b.
+HEAD terakhir yang diperiksa sebelum pembaruan dokumentasi: f9c5b8cbef1fcb4bbf8450a0e82ffc6f2441893c.
 CI pada exact HEAD tersebut: ECEP-S0 run #49269133921 SUCCESS;
 Workspace Validation run #49269133584 SUCCESS;
 ECEP-S5 Quality/Security run #49269133567 dan #49269127772 SUCCESS.
@@ -444,13 +444,21 @@ Implementasi yang tersedia:
 - Authorization manager mengikat mutasi grant/approval pada owner session
   aktif dengan step-up terbaru, mencatat audit, dan memvalidasi ulang sesi
   melalui conditional database update.
-- Challenge passkey/step-up terikat owner dan dikonsumsi secara atomik;
-  session resolution memeriksa ulang status sesi saat refresh untuk menutup
-  race terhadap revocation/expiry.
-- Dependensi @simplewebauthn/server dan browser versi exact 14.2.0 tersedia.
+- OwnerPasskeyService menggunakan SimpleWebAuthn 14.2.0 untuk registrasi
+  dan assertion verification; mewajibkan user verification dan memeriksa
+  exact origin/RP ID yang dikonfigurasi.
+- Challenge registrasi/step-up terikat owner serta sessionId, berumur lima
+  menit, dan dikonsumsi satu kali secara atomik.
+- Registrasi menyimpan credential ID, public key, counter, transports, serta
+  metadata device/backup; step-up memperbarui counter dan stepUpAt dalam
+  transaksi yang sama dengan konsumsi challenge.
+- Regression tests mencakup RP/origin policy, registrasi, step-up, dan
+  kegagalan verifikasi; dependensi exact 14.2.0 tetap dikunci oleh pnpm.
 Batas yang belum selesai:
-- OAuth callback/PKCE dan WebAuthn ceremony/cryptographic verification,
-  issuance stepUpAt, HTTP owner grant/approval API, dan UI belum tersedia.
+- OAuth callback/PKCE, HTTP owner grant/approval API, dan UI belum tersedia.
+  WebAuthn registration dan step-up verification kini tersedia sebagai
+  service layer melalui SimpleWebAuthn 14.2.0, tetapi belum terhubung ke
+  HTTP endpoint atau alur login aplikasi.
 - Broker belum terhubung ke request/event path server.
 - Cloud Development Runtime, Local Android Runtime, executor shell/process/
   filesystem, streaming terminal, durable job lifecycle/recovery, dan
@@ -1046,3 +1054,54 @@ assertion verification, penerbitan sesi/cookie, CSRF endpoint, step-up yang
 benar-benar mengisi stepUpAt, broker server wiring, runtime Cloud/Local,
 executor, job lifecycle persisten, terminal UI, dan production sandbox belum
 tersedia. Tidak ada klaim bahwa ECEP-S6 telah diterima.
+
+
+PEMBARUAN ECEP-S6 — WEBAUTHN SERVICE DAN EXACT-HEAD CI (2026-12-14)
+---------------------------------------------------------------------
+PR #25 tetap OPEN dan UNMERGED, base main.
+Exact HEAD implementasi yang diverifikasi: f9c5b8cbef1fcb4bbf8450a0e82ffc6f2441893c.
+Bukti CI pada exact HEAD:
+- ECEP-S0 Inventory Reproduction #49270755353: SUCCESS.
+- ENCEP Workspace Validation #49270755327: seluruh job SUCCESS, termasuk
+  Android unit tests/debug APK, pnpm frozen install/lockfile, Prisma client
+  generation, PostgreSQL migrations, TypeScript, backend tests, inventory,
+  dan workspace build.
+- ECEP-S5 Quality and Security Gate #49270755339: seluruh job SUCCESS,
+  termasuk dependency refresh/audit, typecheck/tests/build, full-history
+  secret scan, isolated CI container boundary, dan promosi/verifikasi
+  lockfile pada branch PR.
+- Hasil tersebut berlaku pada exact SHA di atas; perubahan berikutnya
+  memerlukan verifikasi ulang pada SHA terbaru.
+
+Implementasi S6 tambahan:
+- OwnerPasskeyService memakai @simplewebauthn/server 14.2.0; tidak ada
+  implementasi kriptografi WebAuthn buatan sendiri.
+- Relying party config memvalidasi origin HTTPS yang exact (HTTP localhost
+  hanya untuk development) serta relasi host dengan RP ID.
+- Registrasi dan step-up mewajibkan user verification.
+- Challenge disimpan sebagai SHA-256, terikat pada ownerIdentityId dan
+  sessionId, memiliki TTL lima menit, dan dikonsumsi atomik.
+- Registrasi menyimpan credential ID, public key, signature counter,
+  transports, device type, dan backup state.
+- Step-up memverifikasi assertion melalui library, memperbarui counter
+  secara optimistic/atomic, dan mengisi OwnerSession.stepUpAt di transaksi
+  yang sama dengan konsumsi challenge.
+- Migration 20261214180000_owner_auth_challenge_session_scope menambahkan
+  session binding pada OwnerAuthChallenge.
+- Unit tests untuk RP/origin, registrasi, step-up, session binding, dan
+  jalur verifikasi gagal lulus dalam Workspace Validation exact HEAD.
+
+Batas yang belum terpenuhi:
+- WebAuthn service belum dipasang pada HTTP endpoint; belum ada GitHub OAuth
+  callback/PKCE, penerbitan cookie sesi, CSRF endpoint, atau UI autentikasi.
+- Owner grant/approval management API/UI belum tersedia.
+- Broker belum terhubung ke server request/event path.
+- Cloud Development Runtime, Local Android Runtime, shell/process/filesystem
+  executor, streaming terminal, durable job lifecycle/recovery, dan
+  production sandbox integration belum tersedia.
+- CI container-boundary hanya membuktikan containment runner CI, bukan
+  isolasi runtime produksi. Cancellation masih cooperative.
+- ECEP-S6 belum diterima pemilik proyek; PR #25 tidak boleh di-merge tanpa
+  persetujuan eksplisit untuk PR tersebut.
+Fase produk aktif tetap Fase 1 — SmartMock Engine v1; roadmap resmi tetap
+tepat 31 fase (Fase 0–30), dan ECEP tetap program lintas fase.
