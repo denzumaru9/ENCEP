@@ -1334,3 +1334,44 @@ Batas yang belum selesai:
   persetujuan eksplisit pemilik proyek untuk PR tersebut.
 Fase produk aktif tetap Fase 1 — SmartMock Engine v1; roadmap resmi tetap
 31 fase (Fase 0–30), dan ECEP tetap program lintas fase.
+
+
+PEMBARUAN ECEP-S6 — RATE LIMITING DAN WORKSPACE GRANT UI (2026-12-14)
+-----------------------------------------------------------------------
+Perubahan pada branch S6:
+- RedisAuthRateLimit menyediakan fixed-window rate limit atomik lintas
+  instance melalui Redis INCR/PEXPIRE; key IP di-hash dan scope endpoint
+  dipisahkan. Kegagalan Redis fail-closed pada endpoint yang memakai limiter.
+- OAuth/session/logout dibatasi per route; passkey ceremonies dibatasi
+  per route; workspace grant/revoke dibatasi per route.
+- Client address diambil dari TCP peer, bukan X-Forwarded-For yang tidak
+  tepercaya. Reverse proxy harus mempertahankan peer address atau kelak
+  menggunakan trusted-proxy contract yang eksplisit.
+- Owner UI kini menyediakan kontrol grant/revoke workspace, daftar
+  capability yang didukung, dan masa berlaku 1–30 hari. Mutasi tetap
+  membutuhkan CSRF, sesi owner aktif, dan step-up terbaru di server.
+- Unit test Redis rate limiter mencakup window/limit, isolasi scope,
+  hashing alamat, validasi parameter, dan fail-closed saat Redis gagal.
+
+Batas yang belum tertutup:
+- Browser E2E OAuth/WebAuthn belum dapat dijalankan terhadap deployment
+  HTTPS karena OAuth App, owner GitHub ID, secret, HTTPS callback,
+  RP ID/origin, dan reverse proxy belum tersedia/terkonfigurasi.
+- UI grant/revoke belum memiliki daftar grant yang tersimpan; operasi
+  revoke memerlukan workspace ID yang diketahui pengguna.
+- Rate limit memakai TCP peer address. Jangan mengaktifkan trust terhadap
+  X-Forwarded-For tanpa daftar proxy tepercaya dan validasi rantai proxy.
+- Approval API tetap ditahan sampai tool konkret diregistrasi dan adapter
+  terisolasi tersedia.
+- Broker belum dihubungkan ke server event/request; Cloud Runtime, Local
+  Android Runtime, executor, durable job lifecycle/streaming/recovery,
+  dan production sandbox belum tersedia.
+- Tidak ada klaim bahwa CI container-boundary adalah sandbox produksi.
+- ECEP-S6 tetap aktif; PR #25 OPEN/UNMERGED. Merge, deployment, dan
+  tindakan produksi tetap memerlukan persetujuan pemilik proyek.
+
+Exact implementation head saat pencatatan: fb47765c99ffd017153e0d30d8e45e4032e14fd6.
+CI yang diketahui pada saat pencatatan: ECEP-S0 #49301572874 SUCCESS;
+Workspace Validation #49301572931 dan ECEP-S5 Gate #49301572900 masih
+berjalan. Hasil akhir harus diperiksa ulang pada exact HEAD setelah seluruh
+perubahan dokumentasi.
