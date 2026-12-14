@@ -19,7 +19,7 @@ Scope: non-breaking preparation only. No production data, bindings, cloud resour
 | Port | Required application capability | Existing implementation | Cloudflare candidate (not implemented) |
 |---|---|---|---|
 | SessionRepository | create/upsert, get by session ID, list non-stopped sessions ordered by last activity, update status, conditional bulk status update | Prisma Session calls in SessionGateway | D1 adapter |
-| AgentRepository | list status projection, idle update, startup reset and metadata upsert | Prisma Agent calls in SessionGateway, WebSocketServer and bootstrap | D1 adapter |
+| AgentRepository | list status projection, idle update, startup reset, metadata upsert and lifecycle status upsert | Prisma Agent calls in SessionGateway, WebSocketServer and bootstrap | D1 adapter |
 | OwnerIdentityRepository | bootstrap owner atomically, read primary owner, resolve/revoke session, create/consume one-time challenge, append auth audit | OwnerIdentityStore over Prisma | D1 adapter; atomic consume must be concurrency-tested |
 | EvidenceRepository | append immutable evidence, list ordered by observedAt then ID, save/list gate results | PrismaEvidenceStore | D1 adapter; array fields need explicit normalized/JSON representation |
 | LifecycleRepository | create work item, read ordered snapshot, append audit, compare-and-swap revision and append transition atomically | PrismaLifecycleStore | D1 adapter; transaction and uniqueness parity required |
@@ -157,6 +157,7 @@ The current inbound payload validation is in WebSocketServer. M1 must extract th
 - [x] Added the initial `AgentRepository` and `PrismaAgentRepository` for agent idle-state updates and realtime status snapshots.
 - [x] Injected the agent repository into SessionGateway and WebSocketServer; those application services no longer issue direct Prisma Agent queries.
 - [x] Routed startup agent reset and metadata seeding through the same repository port.
+- [x] Routed hook-driven agent lifecycle status upserts through AgentRepository; HookReceiver no longer imports Prisma or accepts a PrismaClient.
 - [x] Added focused unit tests for the Prisma agent and session adapters using deterministic fakes, including agent startup operations.
 - [ ] Add session repository tests, Redis event adapter tests, and deterministic application-service contract tests.
 - [ ] Extract Agent bootstrap/state operations plus owner-auth/evidence/lifecycle repositories and services.
