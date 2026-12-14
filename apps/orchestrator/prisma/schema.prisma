@@ -197,6 +197,25 @@ enum QualityGateStatus {
   blocked
 }
 
+enum EngineeringStatus {
+  planned
+  implemented
+  tested
+  validated
+  accepted
+}
+
+enum LifecycleActorKind {
+  system
+  contributor
+  project_owner
+}
+
+enum LifecycleEventType {
+  transition
+  revision_reset
+}
+
 model EvidenceRecord {
   id         String          @id
   kind       EvidenceKind
@@ -225,4 +244,38 @@ model QualityGateResult {
   warningEvidenceIds String[]
 
   @@index([gateId, commitSha, evaluatedAt])
+}
+
+
+model EngineeringWorkItem {
+  id          String                         @id
+  title       String
+  status      EngineeringStatus              @default(planned)
+  revision    Int                            @default(0)
+  commitSha   String?
+  updatedAt   DateTime                       @updatedAt
+  transitions EngineeringLifecycleTransition[]
+
+  @@index([status, updatedAt])
+}
+
+model EngineeringLifecycleTransition {
+  id         String             @id
+  workItemId String
+  workItem   EngineeringWorkItem @relation(fields: [workItemId], references: [id], onDelete: Restrict)
+  revision   Int
+  eventType  LifecycleEventType
+  fromStatus EngineeringStatus
+  toStatus   EngineeringStatus
+  commitSha  String
+  actorId    String
+  actorKind  LifecycleActorKind
+  reason     String
+  evidenceIds String[]
+  approval   Json?
+  createdAt  DateTime           @default(now())
+
+  @@unique([workItemId, revision])
+  @@index([workItemId, createdAt])
+  @@index([commitSha, toStatus])
 }
