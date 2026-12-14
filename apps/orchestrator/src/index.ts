@@ -102,7 +102,7 @@ async function main() {
     }
   });
 
-  const wsServer = new WebSocketServer(httpServer, eventBus);
+  const wsServer = new WebSocketServer(httpServer, eventBus, config.ENCEP_WEB_ORIGIN);
   wsServer.setSessionGateway(sessionGateway);
   wsServer.setDb(db);
   wsServer.setOwnerIdentityStore(new OwnerIdentityStore(db));
