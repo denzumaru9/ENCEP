@@ -31,11 +31,7 @@ export function createRealtimeChatCommandHandler(options: RealtimeChatCommandHan
       const data = validated<ChatMessageCommand>(validateChatMessage(input), options.emit);
       if (!data) return;
 
-      options.onError?.('received chat message', {
-        sessionId: data.sessionId ?? 'new',
-        projectName: data.projectName ?? 'default',
-        preview: data.content.slice(0, 80),
-      });
+      options.onMessage?.(data);
       options.broadcast('chat:user-message', data);
 
       const gateway = options.getSessionGateway();
