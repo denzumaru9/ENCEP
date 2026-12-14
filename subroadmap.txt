@@ -156,7 +156,7 @@ TAHAPAN SUBROADMAP
 
 ECEP-S0 — Scope, Architecture, and Contract Baseline
 Status: SEDANG DIKERJAKAN — baseline repository dan arsitektur dicatat pada
-  docs/ECEP_S0_ARCHITECTURE_BASELINE.md (audit commit 1837fb6deabac6458a1ff01acf59086aef54ca2f; Git tree 3236fe0f5e3ace24b337ea32a0443ca75cd93b3d); reproduksi Git API dan CI exact-head PR #9 telah lulus; reproduksi local clone dan acceptance pemilik proyek masih terbuka.
+  docs/ECEP_S0_ARCHITECTURE_BASELINE.md (audit commit 1837fb6deabac6458a1ff01acf59086aef54ca2f; Git tree 3236fe0f5e3ace24b337ea32a0443ca75cd93b3d); reproduksi Git API dan Git CLI, review batas modul, serta CI exact-head PR #12 telah lulus; hanya acceptance eksplisit pemilik proyek yang masih terbuka.
 Tujuan:
 - Menetapkan batas ECEP Core dan hubungan dengan roadmap utama.
 - Memetakan modul, dependency, alur data, dan kontrak awal.
