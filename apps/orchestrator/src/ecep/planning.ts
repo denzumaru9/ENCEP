@@ -175,7 +175,7 @@ export function buildEngineeringPlan(
           ? { statusReason: 'A dependency is outside the currently active roadmap phase' }
           : {}),
     };
-    (inPhase ? planned : backlog).push(result);
+    (canPlan ? planned : backlog).push(result);
     traceability.push({
       requirementId: item.requirementId,
       workItemId: item.id,
