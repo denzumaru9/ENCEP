@@ -66,4 +66,25 @@ describe('PrismaAgentRepository', () => {
       create: { ...agent, status: 'IDLE' },
     });
   });
+
+  it('upserts hook-driven lifecycle status while preserving agent display metadata', async () => {
+    const upsert = vi.fn().mockResolvedValue({});
+    const repository = new PrismaAgentRepository({
+      agent: { upsert },
+    } as unknown as Pick<PrismaClient, 'agent'>);
+    const agent = {
+      configId: 'backend-engineer',
+      name: 'Backend Engineer',
+      role: 'Backend development',
+      icon: 'server',
+    };
+
+    await repository.upsertStatus(agent, 'THINKING');
+
+    expect(upsert).toHaveBeenCalledWith({
+      where: { configId: 'backend-engineer' },
+      update: { status: 'THINKING' },
+      create: { ...agent, status: 'THINKING' },
+    });
+  });
 });
