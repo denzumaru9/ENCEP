@@ -64,6 +64,16 @@ function sendRedirect(res: ServerResponse, location: string, cookies?: string[])
   res.end();
 }
 
+function sendJson(res: ServerResponse, status: number, value: unknown): void {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+  });
+  res.end(JSON.stringify(value));
+}
+
 function sendError(res: ServerResponse, status: number, message: string, cookies?: string[]): void {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -111,13 +121,17 @@ export class OwnerGithubOAuthController {
   handles(url: string | undefined): boolean {
     if (!url) return false;
     const path = url.split('?')[0];
-    return path === '/auth/github/start' || path === '/auth/github/callback' || path === '/auth/logout';
+    return path === '/auth/github/start' || path === '/auth/github/callback' || path === '/auth/logout' || path === '/auth/session';
   }
 
   async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const path = (req.url ?? '').split('?')[0];
     if (!this.handles(req.url)) {
       sendError(res, 404, 'Not found');
+      return;
+    }
+    if (path === '/auth/session') {
+      await this.sessionStatus(req, res);
       return;
     }
     if (path === '/auth/logout') {
@@ -141,6 +155,34 @@ export class OwnerGithubOAuthController {
       sendError(res, 400, 'GitHub authentication could not be completed',
         path === '/auth/github/callback' ? clearState : undefined);
     }
+  }
+
+  private async sessionStatus(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (req.method !== 'GET') {
+      res.setHeader('Allow', 'GET');
+      sendError(res, 405, 'Method not allowed');
+      return;
+    }
+    const origin = req.headers.origin;
+    if (origin && origin !== this.webOrigin.origin) {
+      sendError(res, 403, 'Origin rejected');
+      return;
+    }
+    const token = readCookie(req.headers.cookie, 'encep_owner_session');
+    if (!token) {
+      sendJson(res, 200, { authenticated: false });
+      return;
+    }
+    const principal = await this.store.resolveSession(token);
+    if (!principal) {
+      sendJson(res, 200, { authenticated: false });
+      return;
+    }
+    sendJson(res, 200, {
+      authenticated: true,
+      ownerLogin: principal.providerLogin,
+      stepUpAt: principal.stepUpAt?.toISOString() ?? null,
+    });
   }
 
   private async logout(req: IncomingMessage, res: ServerResponse): Promise<void> {
