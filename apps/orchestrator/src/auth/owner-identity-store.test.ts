@@ -115,3 +115,50 @@ describe('OwnerIdentityStore session resolution', () => {
     });
   });
 });
+
+
+describe('OwnerIdentityStore CSRF verification', () => {
+  it('verifies the supplied CSRF token against the active persisted session hash', async () => {
+    const { createHash } = await import('node:crypto');
+    const token = 'csrf-token-with-sufficient-entropy';
+    const findFirst = vi.fn().mockResolvedValue({
+      csrfTokenHash: createHash('sha256').update(token, 'utf8').digest('hex'),
+    });
+    const store = new OwnerIdentityStore({
+      ownerSession: { findFirst },
+    } as unknown as PrismaClient);
+
+    await expect(store.verifyCsrfToken('session-1', token)).resolves.toBe(true);
+    expect(findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'session-1',
+        revokedAt: null,
+        expiresAt: { gt: expect.any(Date) },
+        ownerIdentity: { is: { status: 'active' } },
+      },
+      select: { csrfTokenHash: true },
+    });
+  });
+
+  it('rejects invalid, short, missing, or malformed CSRF tokens without accepting a session', async () => {
+    const findFirst = vi.fn().mockResolvedValue({ csrfTokenHash: 'not-a-sha256-hash' });
+    const store = new OwnerIdentityStore({
+      ownerSession: { findFirst },
+    } as unknown as PrismaClient);
+
+    await expect(store.verifyCsrfToken('session-1', 'csrf-token-with-sufficient-entropy'))
+      .resolves.toBe(false);
+    await expect(store.verifyCsrfToken('session-1', 'short')).resolves.toBe(false);
+    await expect(store.verifyCsrfToken('', 'csrf-token-with-sufficient-entropy')).resolves.toBe(false);
+    expect(findFirst).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails closed for revoked or expired sessions', async () => {
+    const findFirst = vi.fn().mockResolvedValue(null);
+    const store = new OwnerIdentityStore({
+      ownerSession: { findFirst },
+    } as unknown as PrismaClient);
+    await expect(store.verifyCsrfToken('session-1', 'csrf-token-with-sufficient-entropy'))
+      .resolves.toBe(false);
+  });
+});
