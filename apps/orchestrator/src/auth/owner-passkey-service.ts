@@ -116,6 +116,7 @@ export class OwnerPasskeyService {
       data: {
         id: randomUUID(),
         ownerIdentityId,
+        sessionId,
         challengeHash: this.hashChallenge(options.challenge),
         purpose: 'passkey_registration',
         expiresAt: new Date(now.getTime() + CHALLENGE_TTL_MS),
@@ -147,7 +148,7 @@ export class OwnerPasskeyService {
 
     const credential = verification.registrationInfo.credential;
     await this.prisma.$transaction(async (tx) => {
-      await this.consumeChallenge(tx, ownerIdentityId, challenge, 'passkey_registration', now);
+      await this.consumeChallenge(tx, ownerIdentityId, sessionId, challenge, 'passkey_registration', now);
       await this.assertSessionInTransaction(tx, ownerIdentityId, sessionId, now);
       const owner = await tx.ownerIdentity.findFirst({
         where: { id: ownerIdentityId, status: 'active' },
@@ -205,6 +206,7 @@ export class OwnerPasskeyService {
       data: {
         id: randomUUID(),
         ownerIdentityId,
+        sessionId,
         challengeHash: this.hashChallenge(options.challenge),
         purpose: 'step_up',
         expiresAt: new Date(now.getTime() + CHALLENGE_TTL_MS),
@@ -251,7 +253,7 @@ export class OwnerPasskeyService {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      await this.consumeChallenge(tx, ownerIdentityId, challenge, 'step_up', now);
+      await this.consumeChallenge(tx, ownerIdentityId, sessionId, challenge, 'step_up', now);
       const counterUpdate = await tx.ownerPasskey.updateMany({
         where: { id: passkey.id, ownerIdentityId, signCount: passkey.signCount },
         data: {
@@ -281,6 +283,7 @@ export class OwnerPasskeyService {
   private async consumeChallenge(
     tx: TransactionClient,
     ownerIdentityId: string,
+    sessionId: string,
     challenge: string,
     purpose: 'passkey_registration' | 'step_up',
     now: Date,
@@ -288,6 +291,7 @@ export class OwnerPasskeyService {
     const consumed = await tx.ownerAuthChallenge.updateMany({
       where: {
         ownerIdentityId,
+        sessionId,
         challengeHash: this.hashChallenge(challenge),
         purpose,
         consumedAt: null,
