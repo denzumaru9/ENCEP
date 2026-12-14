@@ -787,14 +787,55 @@ Target efektif per artifact tersebut:
 Action audit menyebut next, yaml, postcss, dan zod sebagai REVIEW; jangan
 anggap target ini otomatis aman untuk dipaksa melalui pnpm.overrides.
 
-BATAS EKSEKUSI DAN STATUS REMEDIASI
------------------------------------
-Artifact JSON sudah diperiksa langsung. Namun sesi GitHub yang tersedia hanya
-memiliki operasi repository/API dan pembacaan Actions; tidak memiliki shell
-atau package-manager runner interaktif. Karena pnpm harus benar-benar dijalankan
-untuk menghasilkan pnpm-lock.yaml yang autentik dan memverifikasi kompatibilitas,
-tidak ada perubahan package manifest/lockfile yang dibuat secara manual.
-Remediasi dependency tetap BLOCKED ON PACKAGE-MANAGER EXECUTION dan belum
-boleh ditandai implemented/tested/validated. CI terakhir untuk dokumentasi
-head 9cdae5681c4278ae4b66e75ad3084243ece383f8: ECEP-S5 run 49243293295;
-status harus diambil dari hasil Actions, bukan diasumsikan selesai.
+HASIL REMEDIASI DAN VALIDASI ECEP-S5 (2026-12-14)
+---------------------------------------------------
+Status blocker package-manager: RESOLVED.
+pnpm dijalankan sungguhan melalui GitHub Actions runner (pnpm 9.15.0);
+package manifests dan pnpm-lock.yaml dihasilkan/diperbarui oleh pnpm, bukan
+ditulis manual. Perubahan dependency hasil runner dipromosikan ke branch PR #21
+oleh workflow, kemudian diuji ulang pada isi branch yang sudah memiliki commit
+hasil generasi.
+
+Exact branch commit yang diverifikasi: caa096904e7c9a29b604243a9ff3a54d24be08ed.
+ECEP-S5 workflow run: 49247718784.
+Semua job pada run tersebut SUCCESS:
+- Dependency refresh, frozen install, production audit, Prisma generation,
+  typecheck, backend tests, workspace build.
+- Full-history Gitleaks secret scan.
+- Isolated container boundary test.
+- Promote generated manifests/lockfile and verify exact branch commit.
+
+Audit artifact run 49247718784: 356 production dependencies; vulnerabilities
+info=0, low=0, moderate=0, high=0, critical=0; advisories=0; actions=[].
+Artifact ID 16733010235, SHA-256
+95f842b9ec736274638a164ecff66707e52317df2da9d40cda3441f9c3271d36.
+Pada exact branch commit, promotion job juga menjalankan ulang frozen install,
+audit, Prisma generation, typecheck, backend tests, dan workspace build; seluruh
+langkah berhasil. Backend test suite: 71 passed, 3 skipped.
+
+Secret scanning:
+- Gitleaks full-history scan berhasil.
+- Repository Dependabot alerts dan Dependabot security updates telah diaktifkan.
+- Secret scanning/push protection repository sudah aktif sebelumnya.
+- Dependabot version-update configuration berada di PR #21; jadwal version
+  updates baru aktif pada main setelah PR tersebut digabung.
+
+Runtime containment CI evidence:
+- Container image Node dipin dengan digest
+  sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a.
+- Network mode none; memory 256 MiB tanpa swap; CPU 0.5; PID limit 64.
+- Read-only root filesystem; tmpfs /tmp 16 MiB; non-root UID/GID 1000:1000;
+  all Linux capabilities dropped; no-new-privileges.
+- Uji network deny, filesystem, non-root, konfigurasi resource, dan cleanup
+  container berhasil.
+
+Batas bukti: containment tersebut memvalidasi sandbox CI yang digunakan sebagai
+baseline. Ini tidak mengklaim bahwa ENCEP sudah mengintegrasikan eksekusi kode
+pengguna ke runtime sandbox produksi; integrasi eksekusi dan dual-environment
+runtime tetap berada pada ruang lingkup ECEP-S6.
+
+STATUS PROGRAM:
+- ECEP-S5: IMPLEMENTED, TESTED, VALIDATED pada exact branch commit di atas.
+- ECEP-S5 belum ACCEPTED; penerimaan eksplisit tetap keputusan pemilik proyek.
+- PR #21 masih OPEN dan UNMERGED. Tidak ada merge atau deployment dilakukan.
+- Fase produk aktif tetap Fase 1 — SmartMock Engine v1.
