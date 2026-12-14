@@ -67,8 +67,9 @@ function requireWorkspaceId(workspaceId: string): void {
 
 /**
  * Owner-only grant and approval mutations. Callers must pass a principal
- * derived from the current server-side session, including its verified
- * step-up timestamp. This service is not an HTTP/WebSocket endpoint.
+ * derived from the current server-side session. The session ID and recent
+ * step-up state are revalidated against the database for every mutation.
+ * This service is not an HTTP/WebSocket endpoint.
  */
 export class ToolAuthorizationManager {
   constructor(
@@ -138,7 +139,7 @@ export class ToolAuthorizationManager {
     requestId?: string,
   ): Promise<boolean> {
     const now = this.clock();
-    requireStepUp(principal, now);
+    requirePrincipal(principal);
     requireWorkspaceId(workspaceId);
 
     return this.prisma.$transaction(async (tx) => {
@@ -180,6 +181,7 @@ export class ToolAuthorizationManager {
     if (!sensitive) throw new Error('This tool does not require an owner approval');
 
     return this.prisma.$transaction(async (tx) => {
+      await requireActiveStepUp(tx, principal, now);
       const owner = await tx.ownerIdentity.findUnique({
         where: { id: principal.actorId },
         select: { status: true, providerUserId: true },
