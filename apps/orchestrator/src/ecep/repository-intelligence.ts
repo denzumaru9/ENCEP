@@ -170,7 +170,7 @@ export async function buildRepositoryInventory(source: RepositoryTreeSource): Pr
     .filter((entry) => entry.type === 'blob')
     .map((entry) => ({ ...entry, path: safePath(entry.path) }))
     .filter((entry) => !SECRET_PATH.test(entry.path))
-    .sort((a, b) => a.path.localeCompare(b.path));
+    .sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
   const files: RepositoryFileRecord[] = entries.map((entry) => ({
     path: entry.path,
@@ -188,7 +188,7 @@ export async function buildRepositoryInventory(source: RepositoryTreeSource): Pr
     const content = await source.readFile(entry.path, identity.commitSha);
     if (content !== undefined) packages.push(parsePackage(entry.path, content));
   }
-  packages.sort((a, b) => a.path.localeCompare(b.path));
+  packages.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
   const areas = Object.fromEntries(AREAS.map((area) => [area, files.filter((file) => file.area === area).length])) as Record<RepositoryArea, number>;
   const languages: Record<string, number> = {};
@@ -196,7 +196,7 @@ export async function buildRepositoryInventory(source: RepositoryTreeSource): Pr
   const totals = {
     trackedFiles: files.length,
     areas,
-    languages: Object.fromEntries(Object.entries(languages).sort(([a], [b]) => a.localeCompare(b))),
+    languages: Object.fromEntries(Object.entries(languages).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)),
     tests: files.filter((file) => file.kind === 'test').length,
     apiFiles: files.filter((file) => file.kind === 'api').length,
     workflowFiles: files.filter((file) => file.kind === 'workflow').length,
