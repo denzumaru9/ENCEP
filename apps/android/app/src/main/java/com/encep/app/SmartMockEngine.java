@@ -53,7 +53,7 @@ public final class SmartMockEngine {
             new Specialist("ux-designer", "UX Designer", "ux ui design interface usability user experience accessibility"),
             new Specialist("qa-tester", "QA Tester", "qa quality test testing regression validation"),
             new Specialist("automation-qa-tester", "Automation QA Tester", "automation e2e end to end testing test runner"),
-            new Specialist("load-tester", "Load Tester", "load stress performance throughput benchmark"),
+            new Specialist("load-tester", "Load Tester", "load stress performance throughput benchmark load testing stress testing performance analysis capacity planning bottleneck identification load tests stress tests soak tests performance baselines"),
             new Specialist("sre-engineer", "SRE Engineer", "reliability performance operations monitoring incident"),
             new Specialist("infra-engineer", "Infra Engineer", "infrastructure cloud server networking"),
             new Specialist("dba-engineer", "DBA Engineer", "database sql postgres prisma query schema indexing"),
