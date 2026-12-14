@@ -58,7 +58,7 @@ public final class SmartMockEngine {
             new Specialist("infra-engineer", "Infra Engineer", "infrastructure cloud server networking"),
             new Specialist("dba-engineer", "DBA Engineer", "database sql postgres prisma query schema indexing"),
             new Specialist("platform-engineer", "Platform Engineer", "platform infrastructure developer platform"),
-            new Specialist("devops-engineer", "DevOps Engineer", "devops ci cd deployment pipeline automation"),
+            new Specialist("devops-engineer", "DevOps Engineer", "devops ci cd deployment pipeline automation implement"),
             new Specialist("noc-engineer", "NOC Engineer", "network monitoring observability operations"),
             new Specialist("operations-engineer", "Operations Engineer", "operations process automation batch runbook"),
             new Specialist("projects-manager", "Projects Manager", "project management planning milestone dependency risk"),
