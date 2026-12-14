@@ -157,4 +157,9 @@ public class SmartMockEngineTest {
         }
     }
 
+
+    @Test public void rapidSubstringDoesNotTriggerApiRouting() {
+        assertEquals(Arrays.asList("qa-tester"), new SmartMockEngine().selectSpecialists("Rapid adjustment"));
+    }
+
 }
