@@ -10,6 +10,15 @@ import type { OwnerIdentityStore } from '../auth/owner-identity-store.js';
 
 const OWNER_SESSION_COOKIE = 'encep_owner_session';
 
+function ownerRoom(ownerIdentityId: string): string {
+  return `owner:${ownerIdentityId}`;
+}
+
+export function filterAgentEventsForOwner(events: AgentEvent[], ownerIdentityId: string): AgentEvent[] {
+  if (!ownerIdentityId) return [];
+  return events.filter((event) => event.ownerIdentityId === ownerIdentityId);
+}
+
 export function isTrustedOwnerSocketOrigin(
   requestOrigin: string | undefined,
   configuredOrigin: string | undefined,
@@ -115,12 +124,13 @@ export class WebSocketServer {
   private setupHandlers(): void {
     this.io.on('connection', async (socket) => {
       const ownerPrincipal = socket.data.ownerPrincipal as OwnerSocketPrincipal;
+      await socket.join(ownerRoom(ownerPrincipal.actorId));
       console.log(`[WS] Client connected: ${socket.id}`);
 
       // Send recent event history on connect
       try {
         const history = await this.eventBus.getHistory(REDIS_STREAMS.EVENTS, '0', 50);
-        socket.emit('event:history', history);
+        socket.emit('event:history', filterAgentEventsForOwner(history, ownerPrincipal.actorId));
       } catch {
         // Redis might not have stream yet
       }
@@ -172,8 +182,8 @@ export class WebSocketServer {
         }
         console.log(`[WS] Chat message (session: ${data.sessionId ?? 'new'}, project: ${data.projectName ?? 'default'}): ${data.content.slice(0, 80)}`);
 
-        // Broadcast user message to all clients immediately
-        this.io.emit('chat:user-message', data);
+        // Deliver the user's message only to sockets authenticated as this Creator.
+        this.io.to(ownerRoom(ownerPrincipal.actorId)).emit('chat:user-message', data);
 
         if (!this.sessionGateway) {
           socket.emit('chat:error', { message: 'Session gateway not available' });
@@ -276,17 +286,19 @@ export class WebSocketServer {
       });
     });
 
-    // Subscribe to Redis events and relay to all connected clients
+    // Redis events carry server-assigned ownership; events without it fail closed.
     this.eventBus.subscribe(REDIS_CHANNELS.EVENTS, (event: AgentEvent) => {
-      this.io.emit('agent:event', event);
+      if (typeof event.ownerIdentityId !== 'string' || !event.ownerIdentityId) return;
+      this.io.to(ownerRoom(event.ownerIdentityId)).emit('agent:event', event);
     }).catch((error) => {
       console.error('[WS] Failed to subscribe to Redis events:', error);
     });
   }
 
-  /** Broadcast an event to all connected clients */
-  broadcast(eventName: string, data: unknown): void {
-    this.io.emit(eventName, data);
+  /** Broadcast an event only within one authenticated Creator's socket room. */
+  broadcast(ownerIdentityId: string, eventName: string, data: unknown): void {
+    if (!ownerIdentityId) return;
+    this.io.to(ownerRoom(ownerIdentityId)).emit(eventName, data);
   }
 
   /** Get count of connected clients */
