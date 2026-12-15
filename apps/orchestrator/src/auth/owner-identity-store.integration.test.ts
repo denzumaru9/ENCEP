@@ -17,6 +17,7 @@ afterAll(async () => {
     ] } });
   }
   if (enabled && ownerId) {
+    await writer.session.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerAuthChallenge.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerSession.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerPasskey.deleteMany({ where: { ownerIdentityId: ownerId } });
@@ -47,6 +48,13 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
     expect(outcomes.filter((result) => result.status === 'rejected')).toHaveLength(1);
     const winner = outcomes.find((result): result is PromiseFulfilledResult<Awaited<ReturnType<typeof first.bootstrapGithubOwner>>> => result.status === 'fulfilled')!;
     ownerId = winner.value.id;
+
+    const legacySessionId = 'legacy-' + randomUUID();
+    await writer.session.create({ data: { projectName: 'legacy-session', sessionId: legacySessionId, status: 'IDLE' } });
+    expect(await first.claimUnownedWorkspaceSessions(ownerId)).toBeGreaterThanOrEqual(1);
+    expect(await writer.session.findUnique({ where: { sessionId: legacySessionId } })).toMatchObject({
+      ownerIdentityId: ownerId,
+    });
 
     const challenge = 'challenge-' + randomUUID();
     await first.createChallenge({ ownerIdentityId: ownerId, challenge, purpose: 'passkey_registration',
