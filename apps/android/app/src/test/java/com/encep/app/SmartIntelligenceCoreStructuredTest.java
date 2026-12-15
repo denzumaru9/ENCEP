@@ -187,4 +187,12 @@ public class SmartIntelligenceCoreStructuredTest {
         assertEquals(SmartIntelligenceContract.Status.COMPLETED, result.status);
     }
 
+    @Test
+    public void textAdapterRoutesExplicitPlanningThroughStructuredCore() {
+        String response = SmartIntelligenceCore.respond("rencanakan: susun jadwal belajar", 0);
+
+        assertTrue(response.contains("RULE-BASED LOCAL"));
+        assertTrue(response.contains("susun jadwal belajar"));
+    }
+
 }
