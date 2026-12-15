@@ -362,6 +362,7 @@ public final class SmartIntelligenceCore {
         StringBuilder out = new StringBuilder();
         out.append("[SMART INTELLIGENCE CORE — RULE-BASED LOCAL]\n");
         out.append("Klasifikasi: ").append(domain).append("\n");
+        if (explicitPlan) out.append("Tujuan: ").append(prompt).append("\n");
         out.append("Prioritas awal: ").append(priority).append("\n");
         out.append("Spesialis yang disarankan: ").append(join(specialists)).append("\n\n");
         out.append(explicitPlan ? "Rencana kerja yang disarankan:\n" : "Analisis awal dan langkah yang disarankan:\n");
