@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { OwnerLifecycleAuthorizer } from './owner-lifecycle-authorizer.js';
+import { ownerStepUpContextHash } from './owner-identity-store.js';
 
 describe('OwnerLifecycleAuthorizer', () => {
   const now = new Date('2026-12-15T12:00:00.000Z');
@@ -10,6 +11,8 @@ describe('OwnerLifecycleAuthorizer', () => {
     const authorizer = new OwnerLifecycleAuthorizer({
       ownerIdentity, ownerSession,
     } as never, () => now);
+    const context = { workItemId: 'work-1', revision: 4, commitSha: 'a'.repeat(40) };
+    const context = { workItemId: 'work-1', revision: 4, commitSha: 'a'.repeat(40) };
 
     await expect(authorizer.isProjectOwner({
       actorId: 'owner-1', actorKind: 'project_owner', sessionId: 'session-1',
@@ -24,6 +27,7 @@ describe('OwnerLifecycleAuthorizer', () => {
           gte: new Date(now.getTime() - 5 * 60 * 1000),
           lte: now,
         },
+        stepUpContextHash: ownerStepUpContextHash(context),
       },
       select: { id: true },
     });
