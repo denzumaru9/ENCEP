@@ -27,6 +27,7 @@ describe('WebSocket owner-session authentication', () => {
       ownerToken: 'valid-owner-session',
       ownerIdentityStore: ownerStore as never,
     })).resolves.toEqual({
+      sessionId: 'session-1',
       actorId: 'owner-1',
       actorKind: 'project_owner',
       providerUserId: '12345',
