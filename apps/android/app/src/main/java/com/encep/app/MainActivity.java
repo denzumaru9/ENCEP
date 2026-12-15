@@ -81,9 +81,12 @@ public class MainActivity extends Activity {
         menu.setMinWidth(dp(46));
         menu.setPadding(dp(8), 0, dp(8), 0);
         header.addView(menu, new LinearLayout.LayoutParams(dp(48), dp(42)));
-        TextView mark = text("⬡", 25, 0xFF39FF88, true);
-        LinearLayout.LayoutParams markP = new LinearLayout.LayoutParams(-2, -2);
-        markP.leftMargin = dp(10);
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.drawable.encep_logo);
+        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        mark.setContentDescription("Logo ENCEP");
+        LinearLayout.LayoutParams markP = new LinearLayout.LayoutParams(dp(38), dp(38));
+        markP.leftMargin = dp(9);
         header.addView(mark, markP);
         TextView brand = text("ENCEP", 20, 0xFF39FF88, true);
         LinearLayout.LayoutParams brandP = new LinearLayout.LayoutParams(-2, -2);
