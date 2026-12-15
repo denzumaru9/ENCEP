@@ -17,7 +17,7 @@ Scope: Android application UI. This specification is the stable reference for fu
 - Keep the sidebar button visually small and secondary.
 - Do not show the word "COMMUNICATION" or equivalent section heading.
 - Do not show offline-mode/node/offline-first explanatory labels in the header or main conversation body.
-- Conversation messages use terminal-style monospace typography, with compact sender labels and timestamps. Align user messages and the “KAMU” label to the right edge; align ENCEP replies to the left. Color the “ENCEP” label dark green so assistant replies are clearly distinguished from user messages.
+- Conversation messages use terminal-style monospace typography, with compact sender labels and timestamps. Align user messages and the “KAMU” label to the right edge; align ENCEP replies to the left. Color the “ENCEP” label dark green so assistant replies are clearly distinguished from user messages. Render messages as plain text rows without chat bubbles, filled cards, or message backgrounds. Place the conversation in the independently scrollable middle viewport; keep the header fixed above it and the attachment preview/composer fixed below it so scrolling messages never shifts either.
 - Keep the composer anchored at the bottom with a more rounded pill-shaped message field. Use simple green plus/attachment and send glyphs without square or filled button backgrounds; keep both actions visually integrated with the field.
 - Keep spacing, controls, and decoration simple; avoid adding panels or labels that compete with the conversation.
 
