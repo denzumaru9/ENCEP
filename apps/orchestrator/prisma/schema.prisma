@@ -49,6 +49,8 @@ model Agent {
 
 model Task {
   id              String          @id @default(cuid())
+  ownerIdentityId String?
+  ownerIdentity   OwnerIdentity? @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   title           String
   description     String?
   status          TaskStatus      @default(PENDING)
@@ -67,6 +69,7 @@ model Task {
   completedAt     DateTime?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+  @@index([ownerIdentityId])
 }
 
 model Message {
@@ -84,12 +87,15 @@ model Message {
 
 model Conversation {
   id              String          @id @default(cuid())
+  ownerIdentityId String?
+  ownerIdentity   OwnerIdentity? @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   title           String?
   participants    String[]
   status          ConversationStatus @default(ACTIVE)
   messages        Message[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+  @@index([ownerIdentityId])
 }
 
 model ActivityLog {
@@ -103,6 +109,8 @@ model ActivityLog {
 
 model Project {
   id              String          @id @default(cuid())
+  ownerIdentityId String?
+  ownerIdentity   OwnerIdentity? @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   name            String
   description     String?
   repoUrl         String?
@@ -111,6 +119,7 @@ model Project {
   agentsAssigned  String[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+  @@index([ownerIdentityId])
 }
 
 model AgentOverride {
@@ -336,6 +345,9 @@ model OwnerIdentity {
   passkeys       OwnerPasskey[]
   sessions       OwnerSession[]
   workspaceSessions Session[]
+  projects         Project[]
+  tasks            Task[]
+  conversations   Conversation[]
   challenges     OwnerAuthChallenge[]
   auditRecords   OwnerAuthAudit[]
 }
