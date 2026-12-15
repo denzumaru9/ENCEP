@@ -250,6 +250,11 @@ public final class SmartIntelligenceCore {
     }
 
     public static String respond(String input, int taskCount) {
+        return respond(input, taskCount, Collections.<SmartIntelligenceContract.ContextItem>emptyList());
+    }
+
+    public static String respond(String input, int taskCount,
+                                 List<SmartIntelligenceContract.ContextItem> context) {
         String message = input == null ? "" : input.trim();
         String lower = message.toLowerCase(Locale.ROOT);
         if (message.isEmpty()) return "Pesan masih kosong. Tulis instruksi atau pertanyaan.";
@@ -274,8 +279,11 @@ public final class SmartIntelligenceCore {
 
         // Keep the existing text UI compatible while making the structured
         // contract the authoritative decision path for recognized requests.
-        SmartIntelligenceContract.Request request =
-                SmartIntelligenceContract.Request.local(UUID.randomUUID().toString(), message);
+        SmartIntelligenceContract.Request request = new SmartIntelligenceContract.Request(
+                UUID.randomUUID().toString(), null, message, "id-ID", context,
+                java.util.EnumSet.of(SmartIntelligenceContract.Capability.LOCAL_RULE_BASED),
+                SmartIntelligenceContract.Connectivity.UNKNOWN,
+                SmartIntelligenceContract.Policy.localOnly());
         SmartIntelligenceContract.Result result = analyze(request, taskCount);
         return result.response;
     }
