@@ -304,8 +304,10 @@ public final class SmartIntelligenceCore {
                 longestConsonantRun = Math.max(longestConsonantRun, currentConsonantRun);
             }
         }
-        return vowels == 0 && normalized.length() >= 4
-                || longestConsonantRun >= 5;
+        double vowelRatio = (double) vowels / normalized.length();
+        return (vowels == 0 && normalized.length() >= 4)
+                || longestConsonantRun >= 5
+                || (normalized.length() >= 6 && vowelRatio < 0.22);
     }
 
     private static boolean isUnderspecified(String message) {
@@ -368,7 +370,7 @@ public final class SmartIntelligenceCore {
         String lower = message.toLowerCase(Locale.ROOT);
         if (message.isEmpty()) return "Pesan masih kosong. Tulis instruksi atau pertanyaan.";
         if (isLikelyRandomText(message)) {
-            return "Maaf, pesan itu belum dapat saya pahami. Coba tulis ulang dengan kata atau kalimat yang lebih jelas.";
+            return "Saya belum dapat membaca \"" + message + "\" sebagai kata atau instruksi yang jelas. Coba periksa ejaannya atau tulis ulang dengan konteks singkat.";
         }
         if (isShortValidReply(message)) {
             boolean hasContext = hasTrustedConversationContext(context);
@@ -412,13 +414,22 @@ public final class SmartIntelligenceCore {
                 SmartIntelligenceContract.Policy.localOnly());
         String contextualText = resolveContextText(request, message);
         if (!explicitPlan && !hasRecognizedDomain(contextualText.toLowerCase(Locale.ROOT))
-                && !isUnderspecified(message)) return basic;
+                && !isUnderspecified(message)) return buildUnknownResponse(message);
         SmartIntelligenceContract.Result result = analyze(request, taskCount);
         return result.response;
     }
 
     private static boolean hasRecognizedDomain(String text) {
         return !findMatchingIntents(text).isEmpty();
+    }
+
+    private static String buildUnknownResponse(String message) {
+        String concise = message == null ? "" : message.trim();
+        if (concise.length() > 90) concise = concise.substring(0, 87) + "...";
+        return "Saya menangkap pesan \"" + concise
+                + "\", tetapi belum menemukan maksud yang didukung secara lokal. "
+                + "Apakah kamu ingin bertanya, meminta penjelasan, atau memberi instruksi tertentu? "
+                + "Ketik 'bantuan' untuk melihat kemampuan yang tersedia.";
     }
 
     static String buildAnalysis(String prompt, boolean explicitPlan, int taskCount) {
