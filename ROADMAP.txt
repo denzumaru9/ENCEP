@@ -72,8 +72,9 @@ dan di-merge ke main pada 2026-12-14:
   Merge commit: 3ea650cc80461a4ffdd5c311394363c5652b95be.
 
 Perubahan tersebut memperkuat pengujian dan dokumentasi Fase 1; tidak
-mengubah tujuan, urutan, dependency, atau acceptance gate Fase 1. Fase 1
-tetap aktif dan belum diterima pemilik proyek.
+mengubah tujuan, urutan, dependency, atau acceptance gate Fase 1. Catatan
+status ini merupakan snapshot sebelum keputusan penerimaan 2026-12-15;
+Fase 1 kemudian diterima secara eksplisit oleh pemilik proyek.
 PR #1, "refactor(rebrand): standardize repository identity as ENCEP":
 MERGED ke main pada 2026-12-14. Merge commit:
 b97a5ce29ce9fa6b455381b66f4f30c5bc0de90f.
@@ -155,10 +156,12 @@ AgentEvent, sedangkan Android menghasilkan string simulasi; keduanya belum
 setara pada event protocol, cancellation, atau execution contract.
 Seluruh output tetap simulasi lokal dan bukan eksekusi AI/tool/file nyata.
 Dengan demikian, milestone audit awal, pemetaan call path, dan baseline
-routing parity telah diimplementasikan serta diuji. Fase 1 TETAP AKTIF dan
-BELUM DITERIMA; 27 fixture dan CI sukses bukan bukti penerimaan keseluruhan.
-Acceptance/review pemilik proyek dan setiap gate lain yang telah ditetapkan
-tetap diperlukan. Tidak ada pekerjaan Fase 2, merge tambahan, atau deploy
+routing parity telah diimplementasikan serta diuji. Pada saat catatan awal
+ini dibuat, Fase 1 belum diterima; pemilik proyek kemudian memberikan
+penerimaan eksplisit pada 2026-12-15, sebagaimana dicatat pada bagian status
+operasional di atas. 27 fixture dan CI sukses tetap merupakan bukti teknis,
+bukan pengganti keputusan pemilik. Catatan ini bersifat historis dan tidak
+membatalkan penerimaan tersebut. Tidak ada merge tambahan atau deploy
 produksi yang dilakukan oleh pembaruan status ini.
 Main HEAD saat pembaruan: 9e34b2ddabbdb0c67b141c7d25f5d38a25f05d41.
 Workflow ECEP-S5 pada exact main HEAD, run 49416564893: SUCCESS; combined
