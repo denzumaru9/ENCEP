@@ -526,8 +526,10 @@ public class MainActivity extends Activity {
 
             LinearLayout content = new LinearLayout(this);
             content.setOrientation(LinearLayout.VERTICAL);
-            content.setPadding(dp(12), dp(9), dp(12), dp(8));
-            content.setBackground(bubbleBg(assistant ? 0xFF14231B : 0xFF075E46, assistant));
+            // ENCEP replies stay as plain text; only user messages use a bubble.
+            content.setPadding(assistant ? 0 : dp(12), dp(assistant ? 0 : 9),
+                    assistant ? 0 : dp(12), dp(assistant ? 0 : 8));
+            if (!assistant) content.setBackground(bubbleBg(0xFF075E46, false));
 
             TextView body = text(message.content == null ? "" : message.content, 14, 0xFFEAF2EE, false);
             body.setGravity(Gravity.START);
@@ -536,11 +538,14 @@ public class MainActivity extends Activity {
             body.setEllipsize(null);
             body.setMaxLines(Integer.MAX_VALUE);
             body.setIncludeFontPadding(true);
-            // Both directions use content-sized bubbles capped to the same readable width.
-            // Short messages stay compact; long messages wrap without stretching edge-to-edge.
-            int maxBubbleWidth = (int) (getResources().getDisplayMetrics().widthPixels * 0.84f);
-            body.setMaxWidth(Math.max(dp(96), maxBubbleWidth - dp(24)));
-            body.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+            if (assistant) {
+                body.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+            } else {
+                // User bubble stays content-sized and wraps long messages.
+                int maxBubbleWidth = (int) (getResources().getDisplayMetrics().widthPixels * 0.84f);
+                body.setMaxWidth(Math.max(dp(96), maxBubbleWidth - dp(24)));
+                body.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+            }
             content.addView(body);
             if (message.attachmentUri != null && !message.attachmentUri.isEmpty()) {
                 try {
@@ -573,7 +578,7 @@ public class MainActivity extends Activity {
             metaParams.topMargin = dp(2);
             content.addView(meta, metaParams);
 
-            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(-2, -2);
+            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(assistant ? -1 : -2, -2);
             contentParams.leftMargin = assistant ? dp(2) : 0;
             contentParams.rightMargin = assistant ? 0 : dp(2);
             row.addView(content, contentParams);
