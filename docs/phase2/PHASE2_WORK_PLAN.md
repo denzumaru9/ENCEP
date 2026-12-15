@@ -21,7 +21,7 @@ Rundown ini menerjemahkan arah kerja yang dibahas menjadi urutan pelaksanaan. Ka
 | 1 | Tetapkan ruang lingkup dan kontrak Core | Batas tanggung jawab, request/result contract, serta hubungan Core dengan SmartMock terdokumentasi dan ditinjau | Terdokumentasi; disetujui sebagai basis implementasi, bukan acceptance gate resmi |
 | 2 | Susun struktur input dan output | Model terstruktur untuk request, intent, context, status, capability label, route, dan response | Diimplementasikan; unit tests lulus |
 | 3 | Tingkatkan pemahaman intent | Klasifikasi lokal deterministik dengan kategori dan evidence yang dapat diuji | Diimplementasikan; regression tests lulus |
-| 4 | Tambahkan pemahaman konteks | Pemanfaatan konteks percakapan yang relevan, terbatas, dan memiliki provenance | Diimplementasikan; mengambil satu pesan terakhir sebelum input baru (termasuk giliran asisten) dengan provenance dan tes |
+| 4 | Tambahkan pemahaman konteks jangka pendek | Memakai beberapa pesan terakhir secara terbatas, berurutan, dan memiliki provenance; menafsirkan follow-up dan jawaban afirmatif | Implementasi multi-turn window (maks. 6 pesan/2.000 karakter) dan regression tests pada branch; CI baru menunggu |
 | 5 | Tambahkan confidence dan evidence | Tingkat keyakinan yang tidak memberi presisi palsu serta sinyal pendukung keputusan | Diimplementasikan; confidence konservatif dan evidence diuji |
 | 6 | Tangani ambiguitas | Status/pertanyaan klarifikasi saat informasi tidak cukup, alih-alih menebak | Diimplementasikan; prompt ambigu dan multi-domain diuji |
 | 7 | Perjelas mekanisme routing | Keputusan local, cloud-candidate, atau unsupported beserta alasan; rekomendasi spesialis tetap bukan handoff | Diimplementasikan; cloud-candidate hanya metadata, tanpa provider invocation |
@@ -87,6 +87,35 @@ Bukti tersebut membantu review. Bukti CI saja tidak berarti Fase 2 diterima; pen
 - Rundown ini melengkapi kedua dokumen tersebut sebagai urutan kerja.
 - Perubahan terhadap tujuan fase, dependency, milestone, atau acceptance gate resmi harus diselaraskan melalui ROADMAP.txt dan persetujuan pemilik proyek.
 - Tidak ada pekerjaan pada dokumen ini yang dengan sendirinya menyatakan Fase 2 selesai, diterima, atau siap produksi.
+
+
+## 9. Arsitektur tiga lapisan memori (2026-12-15)
+
+Rancangan ini dicatat dalam rundown agar batas tanggung jawab memori jelas. Implementasinya dibagi menurut fase resmi; bagian ini tidak memindahkan acceptance gate Fase 23 ke Fase 2.
+
+| Lapisan | Fungsi | Fase dan status |
+|---|---|---|
+| Short-term memory / conversation context | Memahami beberapa pesan terakhir dalam percakapan aktif, termasuk pesan pengguna dan balasan ENCEP. Window dibatasi jumlah pesan dan karakter, urutan kronologis, serta provenance. | **Fase 2:** termasuk scope. Implementasi awal mengambil maksimal 6 pesan sebelum input saat ini dan membatasi gabungan konteks hingga 2.000 karakter. |
+| Long-term memory | Menyimpan preferensi, identitas yang diberikan secara sukarela, dan fakta yang secara eksplisit diizinkan pengguna. Harus ada persetujuan, transparansi, provenance, kontrol lihat/ubah/hapus, dan pemisahan data sensitif. | **Fase 23 — Persistent Memory System:** dependency/fase tersendiri; tidak diimplementasikan pada Fase 2. |
+| Conversation history | Arsip percakapan lengkap yang dapat dibuka kembali dan dicari. Riwayat bukan memori dan tidak otomatis dipakai seluruhnya sebagai konteks. | Penyimpanan lokal dan tampilan History sudah tersedia secara parsial pada aplikasi Android; pencarian dan kebijakan retensi perlu mengikuti fase terkait. |
+
+### Batas perilaku
+
+1. Short-term context hanya jendela konteks kerja, bukan penyimpanan preferensi lintas percakapan.
+2. Tidak ada auto-promotion dari chat/history ke long-term memory.
+3. Long-term memory kelak harus opt-in per item atau melalui persetujuan yang jelas; pengguna dapat melihat, memperbarui, dan menghapus data yang tersimpan.
+4. Conversation history tetap terpisah dari memory store; mengambil riwayat lama harus melalui mekanisme pencarian/retrieval yang terukur.
+5. Konteks yang tidak tersedia, tidak tepercaya, atau tidak cukup jelas tidak boleh dipakai untuk menebak. ENCEP harus meminta klarifikasi.
+6. Fase 2 hanya mengerjakan short-term context. Implementasi long-term memory, memory extraction, retrieval lintas sesi, dan pengelolaan lifecycle ditunda ke Fase 23.
+
+### Pekerjaan short-term context pada Fase 2
+
+- DAO mengambil maksimal enam pesan sebelumnya dari percakapan aktif, tidak termasuk pesan baru yang sedang diproses.
+- MainActivity menyusun konteks kronologis dengan penanda peran Pengguna/ENCEP, batas 500 karakter per pesan dan 2.000 karakter total.
+- SmartIntelligenceCore memanfaatkan konteks tepercaya untuk follow-up; jawaban afirmatif pada pertanyaan perkenalan dipetakan ke respons perkenalan yang sudah tersedia.
+- Regression tests mencakup beberapa turn dan jawaban afirmatif kontekstual.
+- Batas: heuristic ini bukan pemahaman bahasa umum dan belum mengerjakan seluruh ragam jawaban afirmatif atau intent multi-turn.
+
 
 ## Referensi
 
