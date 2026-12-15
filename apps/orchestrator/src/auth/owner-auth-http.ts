@@ -7,7 +7,7 @@ import {
   verifyRegistrationResponse,
   type AuthenticationResponseJSON,
   type RegistrationResponseJSON,
-  type AuthenticatorTransportFuture,
+  type AuthenticatorTransport,
 } from '@simplewebauthn/server';
 import type { OwnerIdentityStore } from './owner-identity-store.js';
 
@@ -256,7 +256,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
           attestationType: 'none',
           authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' },
           excludeCredentials: passkeys.map(item => ({ id: item.credentialId,
-            transports: item.transports as AuthenticatorTransportFuture[] })),
+            transports: item.transports as AuthenticatorTransport[] })),
         });
         await store.createChallenge({ ownerIdentityId: owner.id, challenge: options.challenge,
           purpose: 'passkey_registration', expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS), now: new Date() });
@@ -300,7 +300,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
         const options = await generateAuthenticationOptions({
           rpID: config.rpId, userVerification: 'required',
           allowCredentials: passkeys.map(item => ({ id: item.credentialId,
-            transports: item.transports as AuthenticatorTransportFuture[] })),
+            transports: item.transports as AuthenticatorTransport[] })),
         });
         await store.createChallenge({ ownerIdentityId: owner.id, challenge: options.challenge,
           purpose: 'passkey_authentication', expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS), now: new Date() });
@@ -324,7 +324,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
           response, expectedChallenge: challenge, expectedOrigin: config.origin, expectedRPID: config.rpId,
           requireUserVerification: true,
           credential: { id: passkey.credentialId, publicKey: new Uint8Array(passkey.publicKey),
-            counter: Number(passkey.signCount), transports: passkey.transports as AuthenticatorTransportFuture[] },
+            counter: Number(passkey.signCount), transports: passkey.transports as AuthenticatorTransport[] },
         });
         if (!verification.verified) { json(res, 401, { verified: false }); return true; }
         if (!(await store.consumeChallenge(challenge, 'passkey_authentication', new Date(), passkey.ownerIdentityId))) {
