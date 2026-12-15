@@ -212,6 +212,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
           json(res, 403, { error: 'Configured owner identity does not match this GitHub account' }); return true;
         }
         await store.claimUnownedWorkspaceSessions(owner.id);
+        await store.claimUnownedCreatorResources(owner.id);
         const session = randomBytes(32).toString('base64url');
         const csrf = randomBytes(32).toString('base64url');
         const now = new Date();
@@ -335,6 +336,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
         }
         await store.updatePasskeyCounter(passkey.credentialId, verification.authenticationInfo.newCounter);
         await store.claimUnownedWorkspaceSessions(passkey.ownerIdentityId);
+        await store.claimUnownedCreatorResources(passkey.ownerIdentityId);
         await store.recordAuthAudit({ ownerIdentityId: passkey.ownerIdentityId,
           action: 'passkey_authentication', outcome: 'success', reason: 'Passkey assertion verified',
           credentialId: passkey.credentialId });
