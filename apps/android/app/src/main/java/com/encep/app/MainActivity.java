@@ -69,14 +69,18 @@ public class MainActivity extends Activity {
         screen.setPadding(dp(16), dp(12), dp(16), dp(8));
         screen.setBackgroundColor(0xFF000000);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
+        // The middle viewport is the only scrollable screen region.
+        // Header stays above it; attachment preview and composer stay below it.
+        ScrollView conversationScroll = new ScrollView(this);
+        conversationScroll.setFillViewport(true);
+        conversationScroll.setClipToPadding(false);
+        conversationScroll.setVerticalScrollBarEnabled(false);
+        conversationScroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(0, dp(10), 0, dp(12));
         body.setBackgroundColor(0xFF000000);
-        scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
+        conversationScroll.addView(body, new ScrollView.LayoutParams(-1, -2));
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -133,12 +137,12 @@ public class MainActivity extends Activity {
         sidebar.addView(sidebarItem("▤  Workspace", () -> {
             sidebar.setVisibility(View.GONE);
             menu.setText("☰");
-            scroll.post(() -> scroll.smoothScrollTo(0, taskInput.getTop() + sidebar.getTop()));
+            conversationScroll.post(() -> conversationScroll.smoothScrollTo(0, taskInput.getTop() + sidebar.getTop()));
         }));
         sidebar.addView(sidebarItem("✓  Tugas", () -> {
             sidebar.setVisibility(View.GONE);
             menu.setText("☰");
-            scroll.post(() -> scroll.smoothScrollTo(0, taskInput.getTop()));
+            conversationScroll.post(() -> conversationScroll.smoothScrollTo(0, taskInput.getTop()));
         }));
         sidebar.addView(sidebarItem("▧  Memori Lokal", () ->
                 android.widget.Toast.makeText(this, "Data lokal tersimpan di perangkat. Pengelola memori belum tersedia.", android.widget.Toast.LENGTH_SHORT).show()));
@@ -168,10 +172,12 @@ public class MainActivity extends Activity {
         sidebar.addView(taskList);
 
         LinearLayout.LayoutParams bodyScrollParams = new LinearLayout.LayoutParams(-1, 0, 1f);
-        screen.addView(scroll, bodyScrollParams);
+        screen.addView(conversationScroll, bodyScrollParams);
 
         messageList = new LinearLayout(this);
         messageList.setOrientation(LinearLayout.VERTICAL);
+        messageList.setBackgroundColor(0x00000000);
+        messageList.setClipToPadding(false);
         LinearLayout.LayoutParams listP = new LinearLayout.LayoutParams(-1, -2);
         listP.topMargin = dp(12);
         body.addView(messageList, listP);
@@ -551,12 +557,15 @@ public class MainActivity extends Activity {
         if (messages.isEmpty()) messageList.addView(emptyCard("Belum ada percakapan."));
         for (LocalMessage message : messages) {
             boolean assistant = "ASSISTANT".equals(message.role);
+            // Messages are plain text rows, never chat bubbles or cards.
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setBackgroundColor(0x00000000);
             row.setGravity(assistant ? Gravity.START : Gravity.END);
 
             LinearLayout content = new LinearLayout(this);
             content.setOrientation(LinearLayout.VERTICAL);
+            content.setBackgroundColor(0x00000000);
             content.setPadding(0, dp(10), 0, dp(12));
             content.setGravity(assistant ? Gravity.START : Gravity.END);
 
@@ -614,12 +623,6 @@ public class MainActivity extends Activity {
             rowParams.bottomMargin = dp(12);
             messageList.addView(row, rowParams);
         }
-    }
-
-    private android.graphics.drawable.Drawable bubbleBg(int color, boolean incoming) {
-        // True WhatsApp-style corner tail: incoming on the upper-left,
-        // outgoing on the upper-right. Colors and message alignment stay distinct.
-        return new ChatBubbleDrawable(color, incoming, dp(11), dp(18));
     }
 
     private View emptyCard(String message) {
