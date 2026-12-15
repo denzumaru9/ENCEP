@@ -264,7 +264,11 @@ export function analyzeSmartIntelligenceRequest(
   let routeReason: string;
   let capabilityLabel: SmartIntelligenceCapabilityLabel;
 
-  if (localAvailable) {
+  if (clarification) {
+    route = 'unsupported';
+    routeReason = 'Clarification is required before selecting a processing route.';
+    capabilityLabel = 'fallback';
+  } else if (localAvailable) {
     route = 'local';
     routeReason = 'Kapabilitas lokal tersedia; permintaan diproses tanpa jaringan.';
     capabilityLabel = 'local_rule_based';
