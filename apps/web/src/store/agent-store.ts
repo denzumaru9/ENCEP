@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import { enableMapSet } from 'immer';
-import type { AgentStatus, AgentEvent, BabyAgentType, SessionStatus } from '@encep/shared';
+import type { AgentStatus, AgentEvent, BabyAgentType, SessionStatus, SmartIntelligenceResult } from '@encep/shared';
 import { AGENT_ROLES, BABY_AGENT_ICONS } from '@encep/shared';
 import {
   calculateMeetingPoint,
@@ -151,6 +151,7 @@ interface AgentStore {
   messages: ChatMessage[];
   events: AgentEvent[];
   connected: boolean;
+  lastIntelligence: SmartIntelligenceResult | null;
 
   // Actions
   initAgents: () => void;
@@ -159,6 +160,7 @@ interface AgentStore {
   handleMovementEvent: (event: AgentEvent) => void;
   handleCollaborationSnapshot: (collabs: ActiveCollaboration[]) => void;
   setConnected: (connected: boolean) => void;
+  setLastIntelligence: (result: SmartIntelligenceResult | null) => void;
   addMessage: (message: ChatMessage) => void;
   addEvent: (event: AgentEvent) => void;
   updateAgentStatus: (configId: string, status: AgentStatus) => void;
@@ -183,6 +185,7 @@ export const useAgentStore = create<AgentStore>()(
     messages: [],
     events: [],
     connected: false,
+    lastIntelligence: null,
 
     initAgents: () => {
       set((state) => {
@@ -450,6 +453,12 @@ export const useAgentStore = create<AgentStore>()(
     setConnected: (connected) => {
       set((state) => {
         state.connected = connected;
+      });
+    },
+
+    setLastIntelligence: (result) => {
+      set((state) => {
+        state.lastIntelligence = result;
       });
     },
 
