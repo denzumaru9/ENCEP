@@ -520,33 +520,30 @@ public class MainActivity extends Activity {
         if (messages.isEmpty()) messageList.addView(emptyCard("Belum ada percakapan."));
         for (LocalMessage message : messages) {
             boolean assistant = "ASSISTANT".equals(message.role);
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(assistant ? Gravity.START : Gravity.END);
+            // Console-style transcript: both sides share one left-aligned text flow.
+            // No chat bubbles, message cards, tails, or per-message background.
+            LinearLayout entry = new LinearLayout(this);
+            entry.setOrientation(LinearLayout.VERTICAL);
+            entry.setGravity(Gravity.START);
+            entry.setPadding(dp(2), dp(4), dp(2), dp(4));
 
-            LinearLayout content = new LinearLayout(this);
-            content.setOrientation(LinearLayout.VERTICAL);
-            // ENCEP replies stay as plain text; only user messages use a bubble.
-            content.setPadding(assistant ? 0 : dp(12), dp(assistant ? 0 : 9),
-                    assistant ? 0 : dp(12), dp(assistant ? 0 : 8));
-            if (!assistant) content.setBackground(bubbleBg(0xFF075E46, false));
+            TextView speaker = text(assistant ? "ENCEP" : "KAMU",
+                    10, assistant ? 0xFF39FF88 : 0xFF8FA99A, true);
+            speaker.setLetterSpacing(0.08f);
+            entry.addView(speaker, new LinearLayout.LayoutParams(-1, -2));
 
-            TextView body = text(message.content == null ? "" : message.content, 14, 0xFFEAF2EE, false);
+            TextView body = text(message.content == null ? "" : message.content,
+                    14, 0xFFEAF2EE, false);
             body.setGravity(Gravity.START);
             body.setSingleLine(false);
             body.setHorizontallyScrolling(false);
             body.setEllipsize(null);
             body.setMaxLines(Integer.MAX_VALUE);
             body.setIncludeFontPadding(true);
-            if (assistant) {
-                body.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
-            } else {
-                // User bubble stays content-sized and wraps long messages.
-                int maxBubbleWidth = (int) (getResources().getDisplayMetrics().widthPixels * 0.84f);
-                body.setMaxWidth(Math.max(dp(96), maxBubbleWidth - dp(24)));
-                body.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
-            }
-            content.addView(body);
+            LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(-1, -2);
+            bodyParams.topMargin = dp(3);
+            entry.addView(body, bodyParams);
+
             if (message.attachmentUri != null && !message.attachmentUri.isEmpty()) {
                 try {
                     ImageView image = new ImageView(this);
@@ -555,44 +552,31 @@ public class MainActivity extends Activity {
                     image.setMaxWidth(dp(230));
                     image.setMaxHeight(dp(230));
                     LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(dp(230), dp(180));
-                    imageParams.topMargin = dp(5);
-                    content.addView(image, imageParams);
+                    imageParams.topMargin = dp(7);
+                    entry.addView(image, imageParams);
                 } catch (RuntimeException ignored) {
-                    content.addView(text("Lampiran gambar tidak dapat dibuka.", 11, 0xFFFFC857, false));
+                    entry.addView(text("Lampiran gambar tidak dapat dibuka.", 11, 0xFFFFC857, false));
                 }
             }
 
             LinearLayout meta = new LinearLayout(this);
             meta.setOrientation(LinearLayout.HORIZONTAL);
-            meta.setGravity(Gravity.CENTER_VERTICAL | (assistant ? Gravity.START : Gravity.END));
+            meta.setGravity(Gravity.CENTER_VERTICAL);
             TextView time = text(
                     new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
                             .format(new java.util.Date(message.createdAt)),
-                    10,
-                    assistant ? 0xFF718477 : 0xFFB6D6CA,
-                    false
+                    10, 0xFF718477, false
             );
             meta.addView(time);
-            if (!assistant) meta.addView(text("  ✓✓", 10, 0xFF53BDEB, true));
+            if (!assistant) meta.addView(text("  ·  TERKIRIM", 9, 0xFF718477, true));
             LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(-2, -2);
-            metaParams.topMargin = dp(2);
-            content.addView(meta, metaParams);
+            metaParams.topMargin = dp(3);
+            entry.addView(meta, metaParams);
 
-            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(assistant ? -1 : -2, -2);
-            contentParams.leftMargin = assistant ? dp(2) : 0;
-            contentParams.rightMargin = assistant ? 0 : dp(2);
-            row.addView(content, contentParams);
-
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
-            rowParams.bottomMargin = dp(11);
-            messageList.addView(row, rowParams);
+            LinearLayout.LayoutParams entryParams = new LinearLayout.LayoutParams(-1, -2);
+            entryParams.bottomMargin = dp(13);
+            messageList.addView(entry, entryParams);
         }
-    }
-
-    private android.graphics.drawable.Drawable bubbleBg(int color, boolean incoming) {
-        // True WhatsApp-style corner tail: incoming on the upper-left,
-        // outgoing on the upper-right. Colors and message alignment stay distinct.
-        return new ChatBubbleDrawable(color, incoming, dp(11), dp(18));
     }
 
     private View emptyCard(String message) {
