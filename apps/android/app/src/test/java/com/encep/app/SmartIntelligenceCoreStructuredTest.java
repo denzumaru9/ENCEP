@@ -219,13 +219,33 @@ public class SmartIntelligenceCoreStructuredTest {
     public void shortReplyCanUseTrustedPreviousConversationContext() {
         java.util.List<SmartIntelligenceContract.ContextItem> context =
                 java.util.Arrays.asList(new SmartIntelligenceContract.ContextItem(
-                        "Apakah kamu ingin saya memperkenalkan diri?",
+                        "ENCEP: Apakah kamu ingin saya memperkenalkan diri?",
                         SmartIntelligenceContract.ContextSource.CONVERSATION, true));
 
         String response = SmartIntelligenceCore.respond("bisa", 0, context);
 
         assertTrue(response.contains("Saya ENCEP"));
         assertTrue(response.contains("belum memakai model AI generatif"));
+    }
+
+    @Test
+    public void affirmativeReplyDoesNotMatchAnOlderAssistantQuestion() {
+        java.util.List<SmartIntelligenceContract.ContextItem> context =
+                java.util.Arrays.asList(
+                        new SmartIntelligenceContract.ContextItem(
+                                "ENCEP: Apakah kamu ingin saya memperkenalkan diri?",
+                                SmartIntelligenceContract.ContextSource.CONVERSATION, true),
+                        new SmartIntelligenceContract.ContextItem(
+                                "Pengguna: Tidak sekarang",
+                                SmartIntelligenceContract.ContextSource.CONVERSATION, true),
+                        new SmartIntelligenceContract.ContextItem(
+                                "ENCEP: Apakah kamu ingin saya membantu tugas lain?",
+                                SmartIntelligenceContract.ContextSource.CONVERSATION, true));
+
+        String response = SmartIntelligenceCore.respond("bisa", 0, context);
+
+        assertFalse(response.contains("Saya ENCEP, asisten lokal offline-first"));
+        assertTrue(response.contains("konteks percakapan sebelumnya"));
     }
 
     @Test
