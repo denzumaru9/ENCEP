@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { authenticateSocketCredentials, isTrustedOwnerSocketOrigin } from './websocket-server.js';
+import {
+  authenticateSocketCredentials,
+  filterAgentEventsForOwner,
+  isTrustedOwnerSocketOrigin,
+} from './websocket-server.js';
+import type { AgentEvent } from '@encep/shared';
 
 describe('WebSocket owner-session authentication', () => {
   const ownerStore = {
@@ -42,7 +47,6 @@ describe('WebSocket owner-session authentication', () => {
   });
 });
 
-
 describe('WebSocket owner-origin policy', () => {
   it('accepts only the configured origin in production', () => {
     expect(isTrustedOwnerSocketOrigin('https://encep.example.test', 'https://encep.example.test', 'production')).toBe(true);
@@ -59,5 +63,28 @@ describe('WebSocket owner-origin policy', () => {
     expect(isTrustedOwnerSocketOrigin('http://localhost:3000', undefined, 'development')).toBe(true);
     expect(isTrustedOwnerSocketOrigin('https://workspace.app.github.dev', undefined, 'test')).toBe(true);
     expect(isTrustedOwnerSocketOrigin('http://localhost:3000', undefined, 'production')).toBe(false);
+  });
+});
+
+describe('WebSocket event ownership isolation', () => {
+  const event = (ownerIdentityId?: string): AgentEvent => ({
+    id: 'event-1',
+    agentId: 'agent-1',
+    runId: 'run-1',
+    seq: 1,
+    stream: 'assistant',
+    timestamp: 1,
+    data: { text: 'private output' },
+    ...(ownerIdentityId ? { ownerIdentityId } : {}),
+  });
+
+  it('returns only events assigned to the authenticated Creator', () => {
+    const events = [event('owner-a'), event('owner-b'), event(), event('owner-a')];
+    expect(filterAgentEventsForOwner(events, 'owner-a')).toEqual([events[0], events[3]]);
+  });
+
+  it('fails closed for missing owner context', () => {
+    expect(filterAgentEventsForOwner([event('owner-a')], '')).toEqual([]);
+    expect(filterAgentEventsForOwner([event()], 'owner-a')).toEqual([]);
   });
 });
