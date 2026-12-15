@@ -228,8 +228,8 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
             !(await store.verifyCsrfToken(sessionToken, csrfCookie))) {
           json(res, 403, { error: 'CSRF validation failed' }); return true;
         }
-        await store.revokeSession(sessionToken);
         const principal = await store.resolveSession(sessionToken);
+        await store.revokeSession(sessionToken);
         if (principal) await store.recordAuthAudit({ ownerIdentityId: principal.ownerIdentityId,
           providerUserId: principal.providerUserId, action: 'session_logout', outcome: 'success',
           reason: 'Owner session revoked' });
