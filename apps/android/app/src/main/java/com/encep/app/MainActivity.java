@@ -391,16 +391,13 @@ public class MainActivity extends Activity {
 
     private List<SmartIntelligenceContract.ContextItem> buildConversationContext(
             String conversationId, String currentMessageId) {
-        List<LocalMessage> messages = database.localMessageDao().getForConversation(conversationId);
         List<SmartIntelligenceContract.ContextItem> context = new java.util.ArrayList<>();
         // A short follow-up refers to the immediately preceding user message.
-        // Using older messages can mix unrelated topics and create false ambiguity.
-        for (int i = messages.size() - 1; i >= 0 && context.isEmpty(); i--) {
-            LocalMessage item = messages.get(i);
-            if (item == null || item.id.equals(currentMessageId)
-                    || !"USER".equals(item.role) || item.content == null
-                    || item.content.trim().isEmpty()) continue;
-            String content = item.content.trim();
+        // Fetch only that bounded item instead of loading the entire conversation.
+        LocalMessage previous = database.localMessageDao()
+                .getLatestPreviousUserMessage(conversationId, currentMessageId);
+        if (previous != null && previous.content != null && !previous.content.trim().isEmpty()) {
+            String content = previous.content.trim();
             if (content.length() > 500) content = content.substring(0, 500);
             context.add(new SmartIntelligenceContract.ContextItem(content,
                     SmartIntelligenceContract.ContextSource.CONVERSATION, true));
