@@ -23,7 +23,7 @@ android {
         applicationId "com.encep.app"
         minSdk 23
         targetSdk 35
-        versionCode 8
+        versionCode 9
         versionName "Beta 0.0.0.1"
     }
 
