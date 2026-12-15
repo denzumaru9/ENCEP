@@ -64,7 +64,8 @@ export class WebSocketServer {
       try {
         const ownerToken = readCookie(socket.request.headers.cookie, OWNER_SESSION_COOKIE);
         const requestOrigin = socket.handshake.headers.origin;
-        const isTrustedOwnerOrigin = requestOrigin === process.env.ENCEP_AUTH_ORIGIN ||
+        const isTrustedOwnerOrigin = (typeof process.env.ENCEP_AUTH_ORIGIN === 'string' &&
+          process.env.ENCEP_AUTH_ORIGIN.length > 0 && requestOrigin === process.env.ENCEP_AUTH_ORIGIN) ||
           (process.env.NODE_ENV !== 'production' &&
             (requestOrigin === 'http://localhost:3000' || requestOrigin === 'http://localhost:3001' ||
               (typeof requestOrigin === 'string' && /^https:\/\/.*\.app\.github\.dev$/.test(requestOrigin))));
