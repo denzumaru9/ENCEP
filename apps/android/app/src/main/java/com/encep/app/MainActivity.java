@@ -526,8 +526,8 @@ public class MainActivity extends Activity {
 
             LinearLayout content = new LinearLayout(this);
             content.setOrientation(LinearLayout.VERTICAL);
-            content.setPadding(assistant ? 0 : dp(12), dp(8), assistant ? 0 : dp(12), dp(7));
-            if (!assistant) content.setBackground(roundBg(0xFF075E46, 0xFF075E46));
+            content.setPadding(dp(12), dp(9), dp(12), dp(8));
+            content.setBackground(bubbleBg(assistant ? 0xFF14231B : 0xFF075E46, assistant));
 
             TextView body = text(message.content == null ? "" : message.content, 14, 0xFFEAF2EE, false);
             body.setGravity(Gravity.START);
@@ -536,16 +536,11 @@ public class MainActivity extends Activity {
             body.setEllipsize(null);
             body.setMaxLines(Integer.MAX_VALUE);
             body.setIncludeFontPadding(true);
-            if (assistant) {
-                body.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
-            } else {
-                // Constrain the entire outgoing bubble, not only its TextView.
-                // WRAP_CONTENT keeps short messages compact; TextView wraps longer
-                // messages inside the available width without truncating content.
-                int maxBubbleWidth = (int) (getResources().getDisplayMetrics().widthPixels * 0.85f);
-                body.setMaxWidth(Math.max(dp(80), maxBubbleWidth - dp(24)));
-                body.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
-            }
+            // Both directions use content-sized bubbles capped to the same readable width.
+            // Short messages stay compact; long messages wrap without stretching edge-to-edge.
+            int maxBubbleWidth = (int) (getResources().getDisplayMetrics().widthPixels * 0.84f);
+            body.setMaxWidth(Math.max(dp(96), maxBubbleWidth - dp(24)));
+            body.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
             content.addView(body);
             if (message.attachmentUri != null && !message.attachmentUri.isEmpty()) {
                 try {
@@ -578,13 +573,13 @@ public class MainActivity extends Activity {
             metaParams.topMargin = dp(2);
             content.addView(meta, metaParams);
 
-            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(assistant ? -1 : -2, -2);
-            contentParams.leftMargin = 0;
-            contentParams.rightMargin = assistant ? 0 : 0;
+            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(-2, -2);
+            contentParams.leftMargin = assistant ? dp(2) : 0;
+            contentParams.rightMargin = assistant ? 0 : dp(2);
             row.addView(content, contentParams);
 
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
-            rowParams.bottomMargin = dp(7);
+            rowParams.bottomMargin = dp(11);
             messageList.addView(row, rowParams);
         }
     }
