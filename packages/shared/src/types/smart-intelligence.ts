@@ -278,7 +278,7 @@ export function analyzeSmartIntelligenceRequest(
     capabilityLabel = 'fallback';
   }
 
-  if (!clarification && classified.intent === 'unknown' &&
+  if (classified.intent === 'unknown' &&
       /\b(tolong|bantu|perbaiki|cek|lanjutkan|buatkan|kerjakan)\b/i.test(normalized) &&
       normalized.split(/\s+/).length <= 4) {
     return Object.freeze({
