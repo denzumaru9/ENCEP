@@ -1,0 +1,43 @@
+name: Orchestrator Container Build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".dockerignore"
+      - "apps/orchestrator/**"
+      - "packages/shared/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/orchestrator-container-build.yml"
+  push:
+    branches:
+      - "phase3/creator-identity-security"
+    paths:
+      - ".dockerignore"
+      - "apps/orchestrator/**"
+      - "packages/shared/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/orchestrator-container-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orchestrator-container-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Orchestrator container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build container image (no push)
+        run: docker build --file apps/orchestrator/Dockerfile --tag encep-orchestrator:ci .
