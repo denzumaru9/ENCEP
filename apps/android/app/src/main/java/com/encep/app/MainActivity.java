@@ -395,7 +395,7 @@ public class MainActivity extends Activity {
         // A short follow-up refers to the immediately preceding user message.
         // Fetch only that bounded item instead of loading the entire conversation.
         LocalMessage previous = database.localMessageDao()
-                .getLatestPreviousUserMessage(conversationId, currentMessageId);
+                .getLatestPreviousMessage(conversationId, currentMessageId);
         if (previous != null && previous.content != null && !previous.content.trim().isEmpty()) {
             String content = previous.content.trim();
             if (content.length() > 500) content = content.substring(0, 500);
@@ -522,12 +522,23 @@ public class MainActivity extends Activity {
             content.setPadding(assistant ? 0 : dp(12), dp(8), assistant ? 0 : dp(12), dp(7));
             if (!assistant) content.setBackground(roundBg(0xFF075E46, 0xFF075E46));
 
-            TextView body = text(message.content, 14, 0xFFEAF2EE, false);
+            TextView body = text(message.content == null ? "" : message.content, 14, 0xFFEAF2EE, false);
             body.setGravity(Gravity.START);
+            body.setSingleLine(false);
+            body.setHorizontallyScrolling(false);
+            body.setEllipsize(null);
+            body.setMaxLines(Integer.MAX_VALUE);
+            body.setIncludeFontPadding(true);
             if (assistant) {
                 body.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
             } else {
-                body.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.78f));
+                // Constrain the entire outgoing bubble, not only its TextView.
+                // WRAP_CONTENT keeps short messages compact; TextView wraps longer
+                // messages inside the available width without truncating content.
+                int maxBubbleWidth = (int) (getResources().getDisplayMetrics().widthPixels * 0.85f);
+                content.setMaxWidth(maxBubbleWidth);
+                body.setMaxWidth(Math.max(dp(80), maxBubbleWidth - dp(24)));
+                body.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
             }
             content.addView(body);
             if (message.attachmentUri != null && !message.attachmentUri.isEmpty()) {
