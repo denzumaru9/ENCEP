@@ -51,7 +51,7 @@ function detectIntent(text: string, domains: CoreDomainEvidence[]): CoreIntent {
 }
 
 export function analyzeCoreInput(input: string | null | undefined): CoreDecision {
-  const normalizedText = (input ?? '').trim().replace(/\\s+/gu, ' ');
+  const normalizedText = (input ?? '').trim().replace(/\s+/gu, ' ');
   const domains = findDomains(normalizedText);
   const intent = detectIntent(normalizedText, domains);
   const explicitPlan = /^(rencanakan|buat rencana):/iu.test(normalizedText);
