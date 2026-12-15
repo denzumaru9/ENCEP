@@ -51,9 +51,11 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
     const challenge = 'challenge-' + randomUUID();
     await first.createChallenge({ ownerIdentityId: ownerId, challenge, purpose: 'passkey_registration',
       expiresAt: new Date(now.getTime() + 60_000), now });
+    expect(await first.consumeChallenge(challenge, 'passkey_registration',
+      new Date(now.getTime() + 500), 'not-the-owner')).toBe(false);
     const consumed = await Promise.all([
-      first.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000)),
-      competing.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000)),
+      first.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000), ownerId!),
+      competing.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000), ownerId!),
     ]);
     expect(consumed.filter(Boolean)).toHaveLength(1);
 
@@ -66,7 +68,10 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
     });
     const stored = await writer.ownerSession.findFirst({ where: { ownerIdentityId: ownerId } });
     expect(stored?.tokenHash).not.toBe(token);
+    expect(await first.verifyCsrfToken(token, csrfToken, new Date(now.getTime() + 2_500))).toBe(true);
+    expect(await first.verifyCsrfToken(token, 'wrong-csrf-token', new Date(now.getTime() + 2_500))).toBe(false);
     expect(await first.revokeSession(token, new Date(now.getTime() + 3_000))).toBe(true);
+    expect(await first.verifyCsrfToken(token, csrfToken, new Date(now.getTime() + 4_000))).toBe(false);
     expect(await competing.resolveSession(token, new Date(now.getTime() + 4_000))).toBeNull();
   });
 });
