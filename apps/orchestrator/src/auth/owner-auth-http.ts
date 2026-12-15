@@ -40,8 +40,12 @@ function configFromEnv(): AuthConfig | null {
     origin = new URL(ENCEP_AUTH_ORIGIN);
     callback = new URL(GITHUB_CALLBACK_URL);
   } catch { return null; }
+  const rpIdMatchesOrigin = origin.hostname === ENCEP_WEBAUTHN_RP_ID ||
+    origin.hostname.endsWith('.' + ENCEP_WEBAUTHN_RP_ID);
   if (origin.protocol !== 'https:' || callback.protocol !== 'https:' ||
-      origin.origin !== ENCEP_AUTH_ORIGIN || !/^\d+$/.test(GITHUB_OWNER_ID)) return null;
+      origin.origin !== ENCEP_AUTH_ORIGIN || callback.origin !== origin.origin ||
+      callback.pathname !== '/auth/github/callback' || callback.search || callback.hash ||
+      !rpIdMatchesOrigin || !/^\d+$/.test(GITHUB_OWNER_ID)) return null;
   return {
     origin: origin.origin,
     rpId: ENCEP_WEBAUTHN_RP_ID,
