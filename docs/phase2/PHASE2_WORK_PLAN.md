@@ -21,7 +21,7 @@ Rundown ini menerjemahkan arah kerja yang dibahas menjadi urutan pelaksanaan. Ka
 | 1 | Tetapkan ruang lingkup dan kontrak Core | Batas tanggung jawab, request/result contract, serta hubungan Core dengan SmartMock terdokumentasi dan ditinjau | Terdokumentasi; disetujui sebagai basis implementasi, bukan acceptance gate resmi |
 | 2 | Susun struktur input dan output | Model terstruktur untuk request, intent, context, status, capability label, route, dan response | Diimplementasikan; unit tests lulus |
 | 3 | Tingkatkan pemahaman intent | Klasifikasi lokal deterministik dengan kategori dan evidence yang dapat diuji | Diimplementasikan; regression tests lulus |
-| 4 | Tambahkan pemahaman konteks | Pemanfaatan konteks percakapan yang relevan, terbatas, dan memiliki provenance | Diimplementasikan; konteks dibatasi ke pesan pengguna sebelumnya dan diuji |
+| 4 | Tambahkan pemahaman konteks | Pemanfaatan konteks percakapan yang relevan, terbatas, dan memiliki provenance | Diimplementasikan; mengambil satu pesan terakhir sebelum input baru (termasuk giliran asisten) dengan provenance dan tes |
 | 5 | Tambahkan confidence dan evidence | Tingkat keyakinan yang tidak memberi presisi palsu serta sinyal pendukung keputusan | Diimplementasikan; confidence konservatif dan evidence diuji |
 | 6 | Tangani ambiguitas | Status/pertanyaan klarifikasi saat informasi tidak cukup, alih-alih menebak | Diimplementasikan; prompt ambigu dan multi-domain diuji |
 | 7 | Perjelas mekanisme routing | Keputusan local, cloud-candidate, atau unsupported beserta alasan; rekomendasi spesialis tetap bukan handoff | Diimplementasikan; cloud-candidate hanya metadata, tanpa provider invocation |
@@ -114,3 +114,24 @@ Batas bukti:
 - Belum ada provider AI/cloud invocation; cloud route tetap metadata.
 - Belum ada persistent memory, real specialist handoff, atau eksekusi tool/file nyata.
 - PR tetap Draft/open dan belum di-merge. Penerimaan fase tetap keputusan eksplisit pemilik proyek.
+
+
+## 8. Perbaikan percakapan Android dan pemahaman input (2026-12-15)
+
+Paket perbaikan lanjutan pada branch PR #56, tetap dalam ruang lingkup Fase 2:
+
+- **Chat UI:** teks pesan pengguna menggunakan wrapping multi-baris, tanpa ellipsize, tanpa batas jumlah baris, ukuran bubble mengikuti isi, dan lebar maksimum 85% layar. Pesan pendek tetap wrap_content. Margin kiri bubble dikoreksi agar batas maksimum dapat dipakai di dalam baris chat.
+- **Konteks:** DAO mengambil satu pesan terakhir sebelum pesan baru, termasuk giliran asisten, sehingga jawaban pendek dapat dikaitkan dengan pertanyaan/respons sebelumnya. Konteks tetap dibatasi satu item dan ditandai sebagai CONVERSATION.
+- **Input singkat:** ya, bisa, tidak, dan oke diperlakukan sebagai jawaban valid, bukan otomatis unsupported.
+- **Input acak:** heuristik konservatif mendeteksi pola huruf dengan rangkaian konsonan tidak wajar; tidak memakai jumlah karakter sebagai satu-satunya penentu. Respons meminta pengguna menulis ulang.
+- **Instruksi perkenalan:** frasa seperti “bisakah kamu memperkenalkan diri” dikenali sebagai permintaan perkenalan ENCEP, dengan penjelasan jujur bahwa mode ini rule-based dan belum memakai model generatif.
+- **Fallback:** jawaban singkat, teks yang kemungkinan acak, instruksi belum lengkap, dan domain yang belum didukung memiliki respons berbeda.
+
+File yang diubah:
+- apps/android/app/src/main/java/com/encep/app/MainActivity.java
+- apps/android/app/src/main/java/com/encep/app/LocalMessageDao.java
+- apps/android/app/src/main/java/com/encep/app/SmartIntelligenceCore.java
+- apps/android/app/src/main/java/com/encep/app/LocalConversationEngine.java
+- apps/android/app/src/test/java/com/encep/app/SmartIntelligenceCoreStructuredTest.java
+
+Tes regresi baru mencakup input acak bdjsjdn, jawaban pendek ya/bisa/tidak/oke, konteks percakapan tepercaya, dan permintaan memperkenalkan diri. Validasi CI untuk commit terbaru masih menunggu hasil; uji visual di perangkat Android fisik juga belum dilakukan. Perubahan ini tidak mengubah acceptance gate resmi atau status penerimaan Fase 2.
