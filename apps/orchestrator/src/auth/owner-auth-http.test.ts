@@ -1,5 +1,14 @@
 import { createServer, type Server } from 'node:http';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@simplewebauthn/server', () => ({
+  generateAuthenticationOptions: vi.fn(async () => ({ challenge: 'step-up-challenge-value-123456' })),
+  generateRegistrationOptions: vi.fn(),
+  verifyAuthenticationResponse: vi.fn(async () => ({
+    verified: true, authenticationInfo: { newCounter: 7 },
+  })),
+  verifyRegistrationResponse: vi.fn(),
+}));
 import { createOwnerAuthHandler } from './owner-auth-http.js';
 
 const ENV_KEYS = [
@@ -113,6 +122,103 @@ describe('owner authentication HTTP boundary', () => {
     await withServer(handler, async (baseUrl) => {
       const response = await fetch(baseUrl + '/auth/me');
       expect(response.status).toBe(403);
+    });
+  });
+
+
+  it('issues an owner-bound step-up challenge only for a valid owner session and CSRF cookie', async () => {
+    const challenges: Array<{ ownerIdentityId: string; challenge: string; purpose: string }> = [];
+    const store = {
+      resolveSession: async () => ({ ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }),
+      verifyCsrfToken: async (_token: string, csrf: string) => csrf === 'csrf-valid',
+      getPasskeys: async () => [{ credentialId: 'credential-1', transports: ['internal'] }],
+      createChallenge: async (input: typeof challenges[number]) => { challenges.push(input); },
+    };
+    const handler = createOwnerAuthHandler(store as never);
+    await withServer(handler, async (baseUrl) => {
+      const response = await fetch(baseUrl + '/auth/passkey/step-up/options', {
+        headers: {
+          Origin: 'https://encep.example.test',
+          Cookie: 'encep_owner_session=session-valid; encep_csrf=csrf-valid',
+        },
+      });
+      expect(response.status).toBe(200);
+      expect(challenges).toEqual([{
+        ownerIdentityId: 'owner-1',
+        challenge: 'step-up-challenge-value-123456',
+        purpose: 'step_up',
+      }]);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+    });
+  });
+
+  it('requires a same-owner passkey and consumes a one-time step-up challenge before marking the session', async () => {
+    const calls: string[] = [];
+    const store = {
+      resolveSession: async () => ({ ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }),
+      verifyCsrfToken: async (_token: string, csrf: string) => csrf === 'csrf-valid',
+      getPasskeyByCredentialId: async (id: string) => id === 'credential-1' ? ({
+        ownerIdentityId: 'owner-1', credentialId: id, signCount: 6n,
+        publicKey: new Uint8Array([1, 2, 3]), transports: ['internal'],
+      }) : null,
+      getOwner: async () => ({ id: 'owner-1', status: 'active' }),
+      consumeChallenge: async (challenge: string, purpose: string, _now: Date, ownerId: string) => {
+        calls.push('consume');
+        return challenge === 'step-up-challenge-value-123456' && purpose === 'step_up' && ownerId === 'owner-1';
+      },
+      updatePasskeyCounter: async (_id: string, counter: number) => { calls.push('counter:' + counter); },
+      markSessionStepUp: async (token: string) => { calls.push('step-up:' + token); return token === 'session-valid'; },
+      recordAuthAudit: async () => { calls.push('audit'); },
+    };
+    const handler = createOwnerAuthHandler(store as never);
+    const clientDataJSON = Buffer.from(JSON.stringify({
+      type: 'webauthn.get', challenge: 'step-up-challenge-value-123456',
+      origin: 'https://encep.example.test',
+    })).toString('base64url');
+    await withServer(handler, async (baseUrl) => {
+      const response = await fetch(baseUrl + '/auth/passkey/step-up/verify', {
+        method: 'POST',
+        headers: {
+          Origin: 'https://encep.example.test',
+          'Content-Type': 'application/json',
+          'X-ENCEP-CSRF': 'csrf-valid',
+          Cookie: 'encep_owner_session=session-valid; encep_csrf=csrf-valid',
+        },
+        body: JSON.stringify({ id: 'credential-1', response: { clientDataJSON } }),
+      });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ verified: true });
+      expect(calls).toEqual(['consume', 'counter:7', 'step-up:session-valid', 'audit']);
+    });
+  });
+
+  it('rejects a passkey belonging to another owner during step-up', async () => {
+    const store = {
+      resolveSession: async () => ({ ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }),
+      verifyCsrfToken: async () => true,
+      getPasskeyByCredentialId: async () => ({
+        ownerIdentityId: 'owner-2', credentialId: 'credential-foreign', signCount: 0n,
+        publicKey: new Uint8Array([1]), transports: [],
+      }),
+    };
+    const handler = createOwnerAuthHandler(store as never);
+    const clientDataJSON = Buffer.from(JSON.stringify({
+      challenge: 'step-up-challenge-value-123456',
+    })).toString('base64url');
+    await withServer(handler, async (baseUrl) => {
+      const response = await fetch(baseUrl + '/auth/passkey/step-up/verify', {
+        method: 'POST',
+        headers: {
+          Origin: 'https://encep.example.test', 'Content-Type': 'application/json',
+          'X-ENCEP-CSRF': 'csrf-valid',
+          Cookie: 'encep_owner_session=session-valid; encep_csrf=csrf-valid',
+        },
+        body: JSON.stringify({ id: 'credential-foreign', response: { clientDataJSON } }),
+      });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({
+        error: 'Passkey does not belong to the authenticated owner',
+      });
     });
   });
 
