@@ -135,6 +135,37 @@ sudah ada atau CI fase lain.
 Dependency: Fase 0 dan Fase 1 telah diterima. Pekerjaan Fase 2 harus tetap
 mengikuti scope dan acceptance gate Fase 2 yang sudah ditetapkan di roadmap.
 
+KEPUTUSAN ARSITEKTUR PEMILIK PROYEK — ANDROID-FIRST (2026-12-15)
+-----------------------------------------------------------------
+Pemilik proyek menyetujui Android-first sebagai dasar spesifikasi resmi
+Fase 2, dengan ketentuan berikut:
+
+- Android adalah platform utama dan implementasi referensi Smart Intelligence
+  Core v2 karena aplikasi yang digunakan pengguna saat ini adalah Android.
+- Core harus offline-first: keputusan/intelligence dasar tetap tersedia
+  secara lokal tanpa mewajibkan koneksi backend, login, atau provider AI.
+- Kontrak keputusan terstruktur (CoreDecision) menjadi kontrak semantik
+  bersama. Implementasi Android menjadi acuan utama; Orchestrator mengikuti
+  kontrak melalui adapter yang sesuai.
+- Konsistensi lintas platform berarti konsistensi makna/hasil keputusan,
+  bukan keharusan menyamakan event protocol, cancellation, atau execution
+  contract pada Fase 2.
+- Orchestrator adalah backend pendukung untuk kemampuan server saat tersedia
+  dan diizinkan; bukan dependency wajib untuk setiap keputusan Core.
+- Rekomendasi spesialis tidak otomatis membuat penugasan atau mengeksekusi
+  tindakan. SmartMock tetap simulasi yang diberi label jelas.
+- Provider AI generatif, eksekusi tool nyata, memory persisten, dan kapabilitas
+  fase lain tidak otomatis ditarik ke Fase 2.
+
+Keputusan ini menetapkan arah arsitektur dan prioritas platform, bukan bukti
+implementasi atau penerimaan Fase 2. Acceptance criteria rinci tetap harus
+ditinjau dan disetujui secara eksplisit; keputusan ini tidak dengan sendirinya
+menetapkan Fase 2 selesai atau mengubah dependency fase lain.
+
+Dokumen keputusan: docs/phase2/ANDROID_FIRST_ARCHITECTURE_DECISION.md
+Proposal perilaku dan kandidat acceptance criteria: 
+docs/phase2/SMART_INTELLIGENCE_CORE_V2_PROPOSAL.md
+
 PEMBARUAN STATUS FASE 1 — PR #53 (2026-12-15)
 ------------------------------------------------
 Milestone audit awal dan perbaikan routing lintas platform telah dikerjakan
