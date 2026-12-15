@@ -128,9 +128,9 @@ describe('owner authentication HTTP boundary', () => {
 
 
   it('issues an owner-bound step-up challenge only for a valid owner session and CSRF cookie', async () => {
-    const challenges: Array<{ ownerIdentityId: string; challenge: string; purpose: string; contextHash: string; expiresAt: Date; now: Date }> = [];
+    const challenges: Array<{ ownerIdentityId: string; challenge: string; purpose: string; contextHash: string; sessionId: string; expiresAt: Date; now: Date }> = [];
     const store = {
-      resolveSession: async () => ({ ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }),
+      resolveSession: async () => ({ sessionId: 'session-valid', ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }),
       verifyCsrfToken: async (_token: string, csrf: string) => csrf === 'csrf-valid',
       getPasskeys: async () => [{ credentialId: 'credential-1', transports: ['internal'] }],
       createChallenge: async (input: typeof challenges[number]) => { challenges.push(input); },
@@ -151,6 +151,7 @@ describe('owner authentication HTTP boundary', () => {
         challenge: 'step-up-challenge-value-123456',
         purpose: 'step_up',
         contextHash: ownerStepUpContextHash(context),
+        sessionId: 'session-valid',
       });
       expect(challenges[0].expiresAt.getTime() - challenges[0].now.getTime()).toBe(5 * 60 * 1000);
       expect(response.headers.get('cache-control')).toBe('no-store');
@@ -167,10 +168,10 @@ describe('owner authentication HTTP boundary', () => {
         publicKey: new Uint8Array([1, 2, 3]), transports: ['internal'],
       }) : null,
       getOwner: async () => ({ id: 'owner-1', status: 'active' }),
-      consumeChallenge: async (challenge: string, purpose: string, _now: Date, ownerId: string, contextHash: string) => {
+      consumeChallenge: async (challenge: string, purpose: string, _now: Date, ownerId: string, contextHash: string, sessionId: string) => {
         calls.push('consume');
         return challenge === 'step-up-challenge-value-123456' && purpose === 'step_up' &&
-          ownerId === 'owner-1' && contextHash === ownerStepUpContextHash({
+          ownerId === 'owner-1' && sessionId === 'session-valid' && contextHash === ownerStepUpContextHash({
             workItemId: 'work-1', revision: 4, commitSha: 'a'.repeat(40),
           });
       },
