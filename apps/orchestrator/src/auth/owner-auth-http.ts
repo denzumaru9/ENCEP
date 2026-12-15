@@ -9,7 +9,7 @@ import {
   type RegistrationResponseJSON,
   type AuthenticatorTransport,
 } from '@simplewebauthn/server';
-import type { OwnerIdentityStore } from './owner-identity-store.js';
+import { ownerStepUpContextHash, type OwnerIdentityStore } from './owner-identity-store.js';
 
 const SESSION_COOKIE = 'encep_owner_session';
 const CSRF_COOKIE = 'encep_csrf';
@@ -313,6 +313,12 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
 
       if (req.method === 'POST' && url.pathname === '/auth/passkey/auth/verify') {
         const body = await readJson(req);
+        const revisionValue = body.revision;
+        const contextHash = ownerStepUpContextHash({
+          workItemId: typeof body.workItemId === 'string' ? body.workItemId : '',
+          revision: typeof revisionValue === 'number' ? revisionValue : -1,
+          commitSha: typeof body.commitSha === 'string' ? body.commitSha : '',
+        });
         const response = body as unknown as AuthenticationResponseJSON;
         const passkey = await store.getPasskeyByCredentialId(response.id);
         if (!passkey) { json(res, 401, { error: 'Passkey is not registered' }); return true; }
@@ -355,6 +361,12 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
         if (!csrfCookie || !(await store.verifyCsrfToken(sessionToken, csrfCookie))) {
           json(res, 403, { error: 'CSRF cookie missing or invalid' }); return true;
         }
+        const revisionValue = url.searchParams.get('revision') ?? '';
+        const contextHash = ownerStepUpContextHash({
+          workItemId: url.searchParams.get('workItemId') ?? '',
+          revision: /^\\d+$/.test(revisionValue) ? Number(revisionValue) : -1,
+          commitSha: url.searchParams.get('commitSha') ?? '',
+        });
         const passkeys = await store.getPasskeys(principal.ownerIdentityId);
         if (!passkeys.length) { json(res, 404, { error: 'No passkeys are registered' }); return true; }
         const options = await generateAuthenticationOptions({
@@ -363,7 +375,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
             transports: item.transports as AuthenticatorTransport[] })),
         });
         await store.createChallenge({ ownerIdentityId: principal.ownerIdentityId,
-          challenge: options.challenge, purpose: 'step_up',
+          challenge: options.challenge, purpose: 'step_up', contextHash,
           expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS), now: new Date() });
         json(res, 200, options); return true;
       }
@@ -393,16 +405,19 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
             counter: Number(passkey.signCount), transports: passkey.transports as AuthenticatorTransport[] },
         });
         if (!verification.verified) { json(res, 401, { verified: false }); return true; }
-        if (!(await store.consumeChallenge(challenge, 'step_up', new Date(), principal.ownerIdentityId))) {
+        if (!(await store.consumeChallenge(challenge, 'step_up', new Date(), principal.ownerIdentityId, contextHash))) {
           json(res, 400, { error: 'Challenge expired or already used' }); return true;
         }
         await store.updatePasskeyCounter(passkey.credentialId, verification.authenticationInfo.newCounter);
-        if (!(await store.markSessionStepUp(sessionToken))) {
+        if (!(await store.markSessionStepUp(sessionToken, contextHash))) {
           json(res, 401, { error: 'Owner session is no longer active' }); return true;
         }
         await store.recordAuthAudit({ ownerIdentityId: principal.ownerIdentityId,
-          credentialId: passkey.credentialId, action: 'step_up_authentication',
-          outcome: 'success', reason: 'Owner re-authenticated with a verified passkey' });
+          credentialId: passkey.credentialId, scope: 'engineering_work_item:accept',
+          targetId: body.workItemId as string, targetRevision: revisionValue as number,
+          targetCommitSha: (body.commitSha as string).toLowerCase(),
+          action: 'step_up_authentication', outcome: 'success',
+          reason: 'Owner re-authenticated for this exact work item revision and commit' });
         json(res, 200, { verified: true, stepUpAt: new Date().toISOString() }); return true;
       }
 
