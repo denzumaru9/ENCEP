@@ -38,6 +38,35 @@ public final class SmartIntelligenceCore {
         }
 
         String message = request.text.trim();
+        if (isLikelyRandomText(message)) {
+            return result(request.requestId, SmartIntelligenceContract.Intent.UNKNOWN,
+                    SmartIntelligenceContract.Confidence.LOW,
+                    Arrays.asList("input:likely_random_text"), null,
+                    SmartIntelligenceContract.Route.UNSUPPORTED,
+                    "The input does not contain enough linguistic evidence for a reliable interpretation.",
+                    "Maaf, pesan itu belum dapat saya pahami. Coba tulis ulang dengan kata atau kalimat yang lebih jelas.",
+                    SmartIntelligenceContract.CapabilityLabel.FALLBACK,
+                    Arrays.asList("Deteksi memakai pola bahasa sederhana, bukan batas jumlah karakter."),
+                    SmartIntelligenceContract.Status.UNSUPPORTED,
+                    Collections.<String>emptyList());
+        }
+        if (isShortValidReply(message)) {
+            boolean hasContext = hasTrustedConversationContext(request);
+            String reply = hasContext
+                    ? "Baik, saya menangkap jawaban \"" + message + "\" dalam konteks percakapan sebelumnya. Silakan lanjutkan atau jelaskan langkah yang kamu maksud."
+                    : "Saya mengenali \"" + message + "\" sebagai jawaban singkat yang valid. Apa yang kamu maksud atau ingin saya lakukan?";
+            return result(request.requestId, SmartIntelligenceContract.Intent.UNKNOWN,
+                    SmartIntelligenceContract.Confidence.MEDIUM,
+                    Arrays.asList("input:valid_short_reply", hasContext ? "context:available" : "context:absent"),
+                    hasContext ? null : "Apa yang sedang kamu setujui atau maksud dengan jawaban ini?",
+                    SmartIntelligenceContract.Route.UNSUPPORTED,
+                    "A short conversational reply is valid but does not identify a standalone task.",
+                    reply,
+                    SmartIntelligenceContract.CapabilityLabel.FALLBACK,
+                    Arrays.asList("Jawaban singkat dipertahankan sebagai input valid; konteks digunakan bila tersedia."),
+                    SmartIntelligenceContract.Status.NEEDS_CLARIFICATION,
+                    Collections.<String>emptyList());
+        }
         String analysisText = resolveContextText(request, message);
         String lower = analysisText.toLowerCase(Locale.ROOT);
         boolean explicitPlan = lower.startsWith("rencanakan:") || lower.startsWith("buat rencana:");
@@ -205,6 +234,53 @@ public final class SmartIntelligenceCore {
                 "hal tadi", "masalah tadi", "perbaiki itu", "jelaskan lagi");
     }
 
+    private static boolean hasTrustedConversationContext(SmartIntelligenceContract.Request request) {
+        if (request == null || !request.policy.allowContext) return false;
+        for (SmartIntelligenceContract.ContextItem item : request.context) {
+            if (item != null && item.trusted && item.content != null
+                    && !item.content.trim().isEmpty()
+                    && (item.source == SmartIntelligenceContract.ContextSource.USER
+                    || item.source == SmartIntelligenceContract.ContextSource.CONVERSATION)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isShortValidReply(String message) {
+        String normalized = message == null ? "" : message.trim().toLowerCase(Locale.ROOT)
+                .replaceAll("[.!?,]+$", "");
+        return normalized.matches("(ya|iya|tidak|nggak|enggak|oke|ok|baik|bisa|boleh|siap|setuju|belum|mau|tidak bisa)");
+    }
+
+    /**
+     * Conservative gibberish heuristic: detect letter-only input with an
+     * implausible consonant run, while allowing common interjections and
+     * valid short replies. Length alone is never used as the decision.
+     */
+    private static boolean isLikelyRandomText(String message) {
+        if (message == null) return false;
+        String normalized = message.trim().toLowerCase(Locale.ROOT);
+        if (normalized.isEmpty() || isShortValidReply(normalized)) return false;
+        if (!normalized.matches("[\\\\p{L}]+")) return false;
+        if (normalized.matches("(hmm+|hm+|huh+|sst+|psst+|wkwk+|hehe+|haha+)")) return false;
+        int vowels = 0;
+        int longestConsonantRun = 0;
+        int currentConsonantRun = 0;
+        for (int i = 0; i < normalized.length(); i++) {
+            char c = normalized.charAt(i);
+            if ("aiueo".indexOf(c) >= 0) {
+                vowels++;
+                currentConsonantRun = 0;
+            } else if (Character.isLetter(c)) {
+                currentConsonantRun++;
+                longestConsonantRun = Math.max(longestConsonantRun, currentConsonantRun);
+            }
+        }
+        return vowels == 0 && normalized.length() >= 4
+                || longestConsonantRun >= 5;
+    }
+
     private static boolean isUnderspecified(String message) {
         String lower = message.toLowerCase(Locale.ROOT).trim();
         return containsAny(lower, "tolong", "bantu", "bantu saya", "perbaiki", "cek",
@@ -264,6 +340,15 @@ public final class SmartIntelligenceCore {
         String message = input == null ? "" : input.trim();
         String lower = message.toLowerCase(Locale.ROOT);
         if (message.isEmpty()) return "Pesan masih kosong. Tulis instruksi atau pertanyaan.";
+        if (isLikelyRandomText(message)) {
+            return "Maaf, pesan itu belum dapat saya pahami. Coba tulis ulang dengan kata atau kalimat yang lebih jelas.";
+        }
+        if (isShortValidReply(message)) {
+            boolean hasContext = context != null && !context.isEmpty();
+            return hasContext
+                    ? "Baik, saya menangkap jawaban \"" + message + "\" dalam konteks percakapan sebelumnya. Silakan lanjutkan atau jelaskan langkah yang kamu maksud."
+                    : "Saya mengenali \"" + message + "\" sebagai jawaban singkat yang valid. Apa yang sedang kamu setujui atau maksud dengan jawaban ini?";
+        }
 
         if (lower.startsWith("mock:") || lower.startsWith("simulasikan:")) {
             String prompt = message.substring(message.indexOf(':') + 1).trim();
