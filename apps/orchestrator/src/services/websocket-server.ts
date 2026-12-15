@@ -43,6 +43,7 @@ export class WebSocketServer {
       cors: {
         origin: ['http://localhost:3000', 'http://localhost:3001', /^https:\/\/.*\.app\.github\.dev$/],
         methods: ['GET', 'POST'],
+        credentials: true,
       },
       maxHttpBufferSize: 1024 * 1024,
     });
