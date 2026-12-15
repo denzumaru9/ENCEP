@@ -236,7 +236,13 @@ public final class SmartIntelligenceCore {
 
     private static boolean hasTrustedConversationContext(SmartIntelligenceContract.Request request) {
         if (request == null || !request.policy.allowContext) return false;
-        for (SmartIntelligenceContract.ContextItem item : request.context) {
+        return hasTrustedConversationContext(request.context);
+    }
+
+    private static boolean hasTrustedConversationContext(
+            List<SmartIntelligenceContract.ContextItem> context) {
+        if (context == null) return false;
+        for (SmartIntelligenceContract.ContextItem item : context) {
             if (item != null && item.trusted && item.content != null
                     && !item.content.trim().isEmpty()
                     && (item.source == SmartIntelligenceContract.ContextSource.USER
@@ -344,7 +350,7 @@ public final class SmartIntelligenceCore {
             return "Maaf, pesan itu belum dapat saya pahami. Coba tulis ulang dengan kata atau kalimat yang lebih jelas.";
         }
         if (isShortValidReply(message)) {
-            boolean hasContext = context != null && !context.isEmpty();
+            boolean hasContext = hasTrustedConversationContext(context);
             return hasContext
                     ? "Baik, saya menangkap jawaban \"" + message + "\" dalam konteks percakapan sebelumnya. Silakan lanjutkan atau jelaskan langkah yang kamu maksud."
                     : "Saya mengenali \"" + message + "\" sebagai jawaban singkat yang valid. Apa yang sedang kamu setujui atau maksud dengan jawaban ini?";
