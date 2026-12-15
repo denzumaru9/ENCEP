@@ -41,7 +41,6 @@ jobs:
       ENCEP_ADAPTER: mock
       ENCEP_HOOK_SECRET: ci-only-hook-secret
       ENCEP_ACCESS_TOKEN: ci-only-access-token
-      NEXT_PUBLIC_ENCEP_ACCESS_TOKEN: ci-only-access-token
     steps:
       - name: Checkout
         uses: actions/checkout@v4
