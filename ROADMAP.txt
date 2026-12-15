@@ -1779,3 +1779,46 @@ ATURAN DEPENDENCY DAN ANTI-DEVIASI
 - Setiap perubahan pada roadmap ini harus melalui review diff dan pencatatan
   alasan. Perubahan arah, scope, dependency, acceptance gate, atau fase aktif
   memerlukan persetujuan eksplisit pemilik proyek.
+
+
+KOREKSI OPERASIONAL WAJIB — REKONSILIASI STATUS SEBELUM FASE 3
+================================================================
+Tanggal: 2026-12-15
+Basis pemeriksaan: main b0d38072515368b98514023b6035b28cca8d3ea4
+
+Status penerimaan yang berlaku:
+- Fase 0: DITERIMA.
+- Fase 1 — SmartMock Engine v1: DITERIMA PEMILIK PROYEK pada 2026-12-15.
+- Fase 2 — Smart Intelligence Core v2: DITERIMA PEMILIK PROYEK pada 2026-12-15,
+  berdasarkan PR #61 dan 13 acceptance criteria yang telah diverifikasi.
+- Fase 3 — Creator Identity & Critical Security: BELUM DIMULAI dan BELUM
+  DIAKTIFKAN. Aktivasi fase ini menunggu instruksi eksplisit pemilik proyek.
+
+Koreksi terhadap snapshot lama:
+- Baris/snapshot yang menyebut Fase 1 atau Fase 2 sebagai fase aktif setelah
+  penerimaan Fase 2 adalah catatan historis dan tidak boleh dipakai sebagai
+  status operasional terkini.
+- Fase 2 tetap berstatus diterima; penerimaan tersebut tidak boleh dibatalkan
+  atau ditafsirkan ulang hanya karena ada pekerjaan lanjutan.
+- Sampai pemilik proyek mengaktifkan Fase 3, jangan memulai implementasi
+  fitur Fase 3 atau mengubah acceptance gate-nya.
+- Pekerjaan pemeliharaan dan penyelesaian blocker yang sudah ada boleh
+  dilakukan hanya jika tidak mengubah hasil fase yang diterima dan tidak
+  memerlukan keputusan/otorisasi tambahan.
+
+Pemisahan status program:
+- ECEP-S5 telah diterima dan PR #21 telah di-merge ke main.
+- ECEP-S6 pada PR #25 merupakan pekerjaan engineering lintas fase yang
+  belum lengkap dan belum diterima. Statusnya tidak mengubah status fase
+  produk dan tidak boleh digunakan untuk menyatakan Fase 3 telah dimulai.
+- PR #50 belum merge dan tidak menjadi bukti bahwa perubahan Cloudflare
+  pada main gagal. Main pada basis pemeriksaan ini memiliki Workers Build
+  SUCCESS; perubahan PR #50 harus dibandingkan terhadap main terkini sebelum
+  diputuskan perlu, usang, atau dapat ditutup.
+- Build/CI sukses tidak membuktikan APK telah diuji ulang pada perangkat
+  fisik, dan tidak membuktikan deployment produksi telah tervalidasi.
+
+Aturan status:
+Bagian ini adalah koreksi operasional terbaru dan mengesampingkan snapshot
+fase aktif yang lebih lama jika bertentangan. Riwayat penerimaan dan bukti
+historis tetap dipertahankan apa adanya.
