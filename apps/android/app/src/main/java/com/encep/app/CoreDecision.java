@@ -2,9 +2,7 @@ package com.encep.app;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /** Immutable, versioned semantic result produced by the local intelligence core. */
 public final class CoreDecision {
@@ -12,6 +10,16 @@ public final class CoreDecision {
     public enum Confidence { LOW, MEDIUM, HIGH }
     public enum Priority { LOW, NORMAL, HIGH, UNDETERMINED }
     public enum NextAction { RESPOND, ASK_CLARIFICATION, PRESENT_PLAN, RUN_MOCK_SIMULATION, FALLBACK }
+
+    public static final class Input {
+        public final String normalizedText;
+        public final String locale;
+
+        public Input(String normalizedText, String locale) {
+            this.input = new Input(normalizedText, null);
+            this.locale = locale;
+        }
+    }
 
     public static final class DomainEvidence {
         public final String id;
@@ -24,7 +32,7 @@ public final class CoreDecision {
     }
 
     public final int version;
-    public final String normalizedText;
+    public final Input input;
     public final Intent intent;
     public final List<DomainEvidence> domains;
     public final Confidence confidence;
