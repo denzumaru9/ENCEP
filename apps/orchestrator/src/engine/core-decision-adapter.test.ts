@@ -23,4 +23,32 @@ describe('core decision adapter', () => {
     expect(result.limitations.join(' ')).toContain('bukan penugasan');
     expect(result.nextAction).toBe('present_plan');
   });
+
+  it('normalizes empty input and requests clarification', () => {
+    for (const input of [null, undefined, '', '   ']) {
+      const result = analyzeCoreRequest(input);
+      expect(result.intent).toBe('clarification');
+      expect(result.nextAction).toBe('ask_clarification');
+      expect(result.input.normalizedText).toBe('');
+      expect(result.clarificationQuestion).toBeTruthy();
+    }
+  });
+
+  it('only selects simulation for an explicit command prefix', () => {
+    expect(analyzeCoreRequest('mock: audit keamanan').nextAction).toBe('run_mock_simulation');
+    expect(analyzeCoreRequest('tolong simulasi audit keamanan').nextAction).not.toBe('run_mock_simulation');
+  });
+
+  it('uses an honest fallback for unsupported input', () => {
+    const result = analyzeCoreRequest('Tolong kerjakan sesuatu yang ajaib');
+    expect(result.intent).toBe('unsupported');
+    expect(result.nextAction).toBe('fallback');
+    expect(result.suggestedSpecialists).toEqual([]);
+  });
+
+  it('matches standalone UI but not a substring inside build', () => {
+    expect(analyzeCoreRequest('Build backend API').domains).toEqual([]);
+    expect(analyzeCoreRequest('UI dashboard').domains).toEqual([{ id: 'ui-ux', evidence: ['ui'] }]);
+  });
+
 });
