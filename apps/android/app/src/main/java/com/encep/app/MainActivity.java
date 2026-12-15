@@ -6,7 +6,6 @@ import android.net.Uri;
 import android.graphics.Typeface;
 import android.graphics.BitmapFactory;
 import android.graphics.Bitmap;
-import android.util.Base64;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import android.os.Bundle;
