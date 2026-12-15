@@ -358,7 +358,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
         const revisionValue = url.searchParams.get('revision') ?? '';
         const contextHash = ownerStepUpContextHash({
           workItemId: url.searchParams.get('workItemId') ?? '',
-          revision: /^\\d+$/.test(revisionValue) ? Number(revisionValue) : -1,
+          revision: /^\d+$/.test(revisionValue) ? Number(revisionValue) : -1,
           commitSha: url.searchParams.get('commitSha') ?? '',
         });
         const passkeys = await store.getPasskeys(principal.ownerIdentityId);
