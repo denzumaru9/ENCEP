@@ -145,3 +145,91 @@ export function classifySmartIntelligenceIntent(text: string): {
 
   return { intent: 'unknown', evidence: [], clarification: 'Bisa jelaskan tujuan atau hasil yang diharapkan?' };
 }
+
+
+/**
+ * Analyze a request using deterministic local rules only.
+ *
+ * This is the shared Phase 2 entry point. It deliberately has no provider,
+ * network, tool, or execution side effects. A cloud_candidate route is metadata
+ * for a later phase; it never sends the request anywhere.
+ */
+export function analyzeSmartIntelligenceRequest(
+  request: SmartIntelligenceRequest,
+): SmartIntelligenceResult {
+  const limitations = [
+    'Analisis menggunakan aturan lokal deterministik, bukan model AI generatif.',
+    'Rekomendasi spesialis tidak menjalankan agen, tool, atau perubahan file.',
+    'Tidak ada permintaan yang dikirim ke layanan cloud dari fungsi ini.',
+  ];
+
+  const normalized = request.text.trim().toLocaleLowerCase(request.locale || 'id-ID');
+  const shortReply = /^(ya|iya|oke|ok|baik|bisa|tidak|nggak|enggak|lanjut|setuju)[.! ]*$/i.test(normalized);
+  const eligibleContext = request.policy.allowContext
+    ? request.context
+        .filter((item) => item.trusted && item.source === 'conversation' && item.content.trim())
+        .slice(-6)
+        .map((item) => item.content.trim())
+    : [];
+  const contextText = eligibleContext.join(' ').slice(-2000);
+  const previousUserMessage = [...eligibleContext]
+    .reverse()
+    .find((item) => /^(pengguna|user)\s*:/i.test(item));
+  const analysisText = shortReply && previousUserMessage
+    ? `${previousUserMessage} ${request.text}`
+    : request.text;
+
+  const classified = classifySmartIntelligenceIntent(analysisText);
+  const clarification = classified.clarification;
+  const localAvailable = request.capabilities.includes('local_rule_based');
+  const cloudCandidateAvailable =
+    request.policy.allowCloudRouting &&
+    request.connectivity === 'online' &&
+    request.capabilities.includes('cloud_model');
+
+  let route: SmartIntelligenceRoute;
+  let routeReason: string;
+  let capabilityLabel: SmartIntelligenceCapabilityLabel;
+
+  if (localAvailable) {
+    route = 'local';
+    routeReason = 'Kapabilitas lokal tersedia; permintaan diproses tanpa jaringan.';
+    capabilityLabel = 'local_rule_based';
+  } else if (cloudCandidateAvailable) {
+    route = 'cloud_candidate';
+    routeReason = 'Kapabilitas cloud diizinkan dan koneksi tersedia, tetapi tidak dipanggil pada Fase 2.';
+    capabilityLabel = 'fallback';
+  } else {
+    route = 'unsupported';
+    routeReason = 'Tidak ada kapabilitas lokal yang dinyatakan tersedia; cloud tidak diizinkan atau belum dapat digunakan.';
+    capabilityLabel = 'fallback';
+  }
+
+  const status: SmartIntelligenceStatus = clarification
+    ? 'needs_clarification'
+    : route === 'unsupported'
+      ? 'unsupported'
+      : 'completed';
+
+  const response = clarification
+    ?? (route === 'unsupported'
+      ? 'Kapabilitas yang diperlukan belum tersedia pada mode ini. Permintaan tidak dijalankan.'
+      : classified.intent === 'general'
+        ? 'Saya memahami pesanmu sebagai percakapan umum. Jelaskan hasil yang ingin dicapai agar saya bisa membantu lebih tepat.'
+        : `Permintaan terdeteksi pada area ${classified.intent}. Analisis lokal selesai; belum ada agen atau tool yang dijalankan.`);
+
+  return Object.freeze({
+    requestId: request.requestId,
+    intent: classified.intent,
+    confidence: clarification ? 'low' : classified.intent === 'general' ? 'medium' : 'high',
+    evidence: Object.freeze([...classified.evidence]),
+    ...(clarification ? { clarification } : {}),
+    route,
+    routeReason,
+    response,
+    capabilityLabel,
+    limitations: Object.freeze(limitations),
+    specialistRecommendations: Object.freeze([]),
+    status,
+  });
+}
