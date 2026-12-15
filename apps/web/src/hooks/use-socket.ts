@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { useAgentStore } from '@/store/agent-store';
-import type { AgentEvent, AgentStatus } from '@encep/shared';
+import type { AgentEvent, AgentStatus, SmartIntelligenceResult } from '@encep/shared';
 import { AGENT_ROLE_MAP } from '@encep/shared';
 import type { ActiveCollaboration } from '@/store/agent-store';
 import { extractShortResponse } from '@/lib/voice-utils';
@@ -18,6 +18,7 @@ export function useSocket() {
     handleMovementEvent,
     handleCollaborationSnapshot,
     setConnected,
+    setLastIntelligence,
     addMessage,
     initAgents,
     updateAgentStatus,
@@ -135,6 +136,10 @@ export function useSocket() {
       }
     });
 
+    socket.on('chat:intelligence', (result: SmartIntelligenceResult) => {
+      setLastIntelligence(result);
+    });
+
     socket.on('chat:error', (data: { message?: string }) => {
       addMessage({
         id: `error-${Date.now()}`,
@@ -196,6 +201,7 @@ export function useSocket() {
 const sendMessage = (content: string, targetAgent?: string) => {
   if (socketRef.current?.connected) {
     const sessionId = useAgentStore.getState().activeSessionId;
+    setLastIntelligence(null);
 
     socketRef.current.emit('chat:message', {
       content,
