@@ -268,6 +268,21 @@ public final class SmartIntelligenceCore {
         return combined.toString();
     }
 
+    private static String getLatestTrustedAssistantMessage(
+            List<SmartIntelligenceContract.ContextItem> context) {
+        String latest = "";
+        if (context == null) return latest;
+        for (SmartIntelligenceContract.ContextItem item : context) {
+            if (item == null || !item.trusted || item.content == null
+                    || item.source != SmartIntelligenceContract.ContextSource.CONVERSATION) continue;
+            String content = item.content.trim();
+            if (content.startsWith("ENCEP:")) {
+                latest = content.substring("ENCEP:".length()).trim();
+            }
+        }
+        return latest;
+    }
+
     private static boolean isAffirmativeReply(String message) {
         String normalized = message == null ? "" : message.trim().toLowerCase(Locale.ROOT)
                 .replaceAll("[.!?,]+$", "");
@@ -373,8 +388,11 @@ public final class SmartIntelligenceCore {
         if (isShortValidReply(message)) {
             boolean hasContext = hasTrustedConversationContext(context);
             if (hasContext && isAffirmativeReply(message)) {
-                String priorContext = getTrustedConversationText(context).toLowerCase(Locale.ROOT);
-                if (containsAny(priorContext, "memperkenalkan diri", "perkenalkan diri", "kenalkan dirimu")) {
+                String latestAssistantMessage = getLatestTrustedAssistantMessage(context)
+                        .toLowerCase(Locale.ROOT);
+                if (latestAssistantMessage.contains("?")
+                        && containsAny(latestAssistantMessage,
+                        "memperkenalkan diri", "perkenalkan diri", "kenalkan dirimu")) {
                     return LocalConversationEngine.respondBasic("perkenalkan diri", taskCount);
                 }
             }
