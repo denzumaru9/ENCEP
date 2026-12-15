@@ -458,7 +458,22 @@ export const useAgentStore = create<AgentStore>()(
 
     setLastIntelligence: (result) => {
       set((state) => {
-        state.lastIntelligence = result;
+        state.lastIntelligence = result
+          ? {
+              requestId: result.requestId,
+              intent: result.intent,
+              confidence: result.confidence,
+              evidence: [...result.evidence],
+              ...(result.clarification ? { clarification: result.clarification } : {}),
+              route: result.route,
+              routeReason: result.routeReason,
+              response: result.response,
+              capabilityLabel: result.capabilityLabel,
+              limitations: [...result.limitations],
+              specialistRecommendations: [...result.specialistRecommendations],
+              status: result.status,
+            }
+          : null;
       });
     },
 
