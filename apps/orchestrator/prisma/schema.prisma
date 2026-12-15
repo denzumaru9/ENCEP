@@ -391,6 +391,7 @@ model OwnerAuthChallenge {
   ownerIdentity   OwnerIdentity?             @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   challengeHash   String                     @unique
   contextHash     String?
+  sessionId       String?
   purpose         OwnerAuthChallengePurpose
   expiresAt       DateTime
   consumedAt      DateTime?
