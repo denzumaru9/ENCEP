@@ -4,6 +4,11 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.graphics.Typeface;
+import android.graphics.BitmapFactory;
+import android.graphics.Bitmap;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -77,23 +82,29 @@ public class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         Button menu = button("☰");
-        menu.setTextSize(19);
-        menu.setMinWidth(dp(46));
-        menu.setPadding(dp(8), 0, dp(8), 0);
+        menu.setTextSize(16);
+        menu.setMinWidth(dp(0));
+        menu.setPadding(0, 0, 0, 0);
         menu.setBackground(roundBg(0xFF39FF88, 0xFF39FF88));
-        header.addView(menu, new LinearLayout.LayoutParams(dp(58), dp(58)));
-        TextView mark = text("⬡", 34, 0xFF39FF88, true);
-        LinearLayout.LayoutParams markP = new LinearLayout.LayoutParams(-2, -2);
-        markP.leftMargin = dp(10);
-        header.addView(mark, markP);
-        TextView brand = text("ENCEP", 20, 0xFF39FF88, true);
-        LinearLayout.LayoutParams brandP = new LinearLayout.LayoutParams(-2, -2);
-        brandP.leftMargin = dp(5);
-        header.addView(brand, brandP);
-        TextView mode = text("OFFLINE NODE", 9, 0xFF7D9286, false);
-        mode.setPadding(dp(10), 0, 0, 0);
-        mode.setTextSize(8);
-        header.addView(mode);
+        menu.setContentDescription("Buka menu");
+        header.addView(menu, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
+        ImageView logo = new ImageView(this);
+        logo.setImageBitmap(loadEncepLogo());
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setContentDescription("Logo ENCEP");
+        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(104), dp(64));
+        logoParams.leftMargin = dp(9);
+        header.addView(logo, logoParams);
+
+        View headerSpacer = new View(this);
+        header.addView(headerSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        Button newChatButton = button("＋");
+        newChatButton.setTextSize(20);
+        newChatButton.setPadding(0, 0, 0, 0);
+        newChatButton.setContentDescription("Percakapan baru");
+        header.addView(newChatButton, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        newChatButton.setOnClickListener(v -> startNewConversation());
         screen.addView(header);
 
         sidebar = new LinearLayout(this);
@@ -109,15 +120,9 @@ public class MainActivity extends Activity {
             menu.setContentDescription(open ? "Tutup menu" : "Buka menu");
         });
 
-        Button newChat = button("＋  Percakapan Baru");
-        sidebar.addView(newChat, buttonParams());
-        newChat.setOnClickListener(v -> {
-            currentConversationId = UUID.randomUUID().toString();
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(ACTIVE_CONVERSATION, currentConversationId).apply();
-            sidebar.setVisibility(View.GONE);
-            menu.setText("☰");
-            refreshContent();
-        });
+        Button sidebarNewChat = button("＋  Percakapan Baru");
+        sidebar.addView(sidebarNewChat, buttonParams());
+        sidebarNewChat.setOnClickListener(v -> startNewConversation());
 
         sidebar.addView(sectionTitle("MENU UTAMA", ""));
         sidebar.addView(sidebarItem("▣  Percakapan", () -> {
@@ -164,12 +169,6 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams bodyScrollParams = new LinearLayout.LayoutParams(-1, 0, 1f);
         screen.addView(scroll, bodyScrollParams);
 
-        LinearLayout.LayoutParams communicationTitleParams = new LinearLayout.LayoutParams(-1, -2);
-        communicationTitleParams.topMargin = dp(28);
-        TextView communicationTitle = sectionTitle("COMMUNICATION", "");
-        communicationTitle.setTextSize(14);
-        body.addView(communicationTitle, communicationTitleParams);
-        body.addView(text("Percakapan langsung dengan ENCEP · lokal/offline.", 11, 0xFF91A69A, false));
         messageList = new LinearLayout(this);
         messageList.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams listP = new LinearLayout.LayoutParams(-1, -2);
@@ -188,11 +187,11 @@ public class MainActivity extends Activity {
         LinearLayout composer = new LinearLayout(this);
         composer.setOrientation(LinearLayout.HORIZONTAL);
         composer.setGravity(Gravity.CENTER_VERTICAL);
-        composer.setPadding(dp(5), dp(4), dp(5), dp(4));
+        composer.setPadding(dp(4), dp(4), dp(4), dp(4));
         composer.setBackground(roundBg(0xFF07130D, 0xFF294334));
         Button attachImage = button("＋");
         attachImage.setContentDescription("Lampirkan gambar");
-        composer.addView(attachImage, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        composer.addView(attachImage, new LinearLayout.LayoutParams(dp(38), dp(38)));
         attachImage.setOnClickListener(v -> chooseImage());
         messageInput = input("Ketik pesan untuk ENCEP...");
         messageInput.setMinLines(1);
@@ -204,17 +203,37 @@ public class MainActivity extends Activity {
         composer.addView(messageInput, inputP);
         Button sendMessageButton = button("➤");
         sendMessageButton.setContentDescription("Kirim pesan");
-        LinearLayout.LayoutParams sendP = new LinearLayout.LayoutParams(dp(52), dp(52));
+        LinearLayout.LayoutParams sendP = new LinearLayout.LayoutParams(dp(40), dp(40));
         sendP.leftMargin = dp(7);
         composer.addView(sendMessageButton, sendP);
         sendMessageButton.setOnClickListener(v -> sendMessage());
         screen.addView(composer);
 
-        TextView footer = text("ENCEP  /  OFFLINE-FIRST NODE", 9, 0xFF718477, true);
-        footer.setGravity(Gravity.CENTER);
-        footer.setPadding(0, dp(20), 0, 0);
-        body.addView(footer);
         return screen;
+    }
+
+    private void startNewConversation() {
+        currentConversationId = UUID.randomUUID().toString();
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(ACTIVE_CONVERSATION, currentConversationId).apply();
+        if (sidebar != null) sidebar.setVisibility(View.GONE);
+        if (messageInput != null) messageInput.setText("");
+        refreshContent();
+    }
+
+    private Bitmap loadEncepLogo() {
+        try (InputStream input = getAssets().open("encep_logo.png.base64");
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            byte[] png = Base64.decode(output.toByteArray(), Base64.DEFAULT);
+            Bitmap bitmap = BitmapFactory.decodeByteArray(png, 0, png.length);
+            if (bitmap != null) return bitmap;
+        } catch (Exception ignored) {
+            // Keep the header usable if the optional in-app logo asset is unavailable.
+        }
+        return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
     }
 
     private View sidebarItem(String label, Runnable action) {
