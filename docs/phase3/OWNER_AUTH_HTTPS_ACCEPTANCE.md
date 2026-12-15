@@ -79,3 +79,32 @@ Run only against a designated test/staging environment first. Record timestamp, 
 - CI includes code-level tests and an OpenNext Cloudflare Worker bundle build; this does not prove live OAuth, passkey, HTTPS, WebSocket upgrade, production database, or physical-device behavior.
 - The current owner bootstrap is configured for one primary GitHub owner identity. Do not describe this implementation as a general multi-account Creator tenancy system.
 - Phase 3 remains active until the live gates above are evidenced and the owner accepts the phase.
+
+
+## 6. Read-only Cloudflare deployment inventory — 2026-12-16
+
+Observed through the connected Cloudflare account API; this section records names/status only and contains no secret values.
+
+- Worker `encep` exists and has an active `workers.dev` hostname: `encep.denzumaru.workers.dev`.
+- The deployed Worker has 100% traffic on the inspected version and has the `ASSETS` static-assets binding only.
+- The deployed Worker settings report no `ENCEP_ORCHESTRATOR_URL` binding and no Worker secret bindings.
+- The Worker architecture scan found no configured custom domain, route, D1, KV, Durable Object, queue, or incoming service binding for this Worker.
+- The account inventory returned no Pages projects, zones, or D1 databases.
+- Repository `apps/web/wrangler.jsonc` also declares only the static `ASSETS` binding. The auth proxy reads `ENCEP_ORCHESTRATOR_URL` from Cloudflare runtime context, so the missing deployed binding is a concrete blocker for live auth proxying and WebSocket forwarding.
+- No Cloudflare setting was changed during this inspection. Do not interpret the existing workers.dev static deployment as an operational authenticated ENCEP backend.
+
+## 7. Free-tier runtime constraints (planning evidence, 2026-12-16)
+
+- Cloudflare Workers Free currently documents 100,000 requests/day, 10 ms CPU time per invocation, and 128 MB memory. This is suitable for the web edge/static asset layer but is not a drop-in host for the repository's long-running Node.js Orchestrator, PostgreSQL client, Redis clients, and Socket.IO server.
+- Neon Free documents 1 GB Postgres storage per project, 100 CU-hours/month, 5 GB public egress/month, and mandatory scale-to-zero after five minutes idle. It may be considered for development/staging only after connection/reconnect behavior is tested.
+- Upstash Redis Free documents 250 MB storage and 500,000 commands/month. It may be considered for low-volume development/staging only after command and bandwidth usage are measured.
+- Koyeb's Free Web Service instance documents 512 MB RAM, 0.1 vCPU, 2 GB SSD, one free instance per organization, and scale-to-zero after one hour without traffic; its documentation says free instances are for testing/hobby projects, not production. The Orchestrator's actual memory/CPU needs and long-lived WebSocket behavior have not been proven within these limits.
+- Northflank's Developer Sandbox advertises a free allowance but requires a payment method for resource creation. It therefore does not satisfy a strict no-payment-method requirement.
+- These free allowances are provider-controlled and can change. They are not a promise of production reliability, and no provider account/resource has been created or configured by this checklist.
+
+Reference documentation:
+- Cloudflare Workers limits: https://developers.cloudflare.com/workers/platform/limits/
+- Neon Free quotas: https://neon.com/docs/introduction/plans
+- Upstash Redis pricing: https://upstash.com/pricing/redis
+- Koyeb Free instances: https://www.koyeb.com/docs/reference/instances
+- Northflank billing requirements: https://northflank.com/docs/v1/application/billing/pricing-on-northflank
