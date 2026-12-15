@@ -712,3 +712,18 @@ COMMAND S/s, F/f, DAN G/g
   berikutnya. Jangan memperluas laporan menjadi audit baru.
 - Semua batas keamanan, persetujuan eksplisit, least privilege, dan larangan
   klaim tanpa bukti tetap berlaku.
+
+
+KOREKSI OPERASIONAL STATUS FASE — 2026-12-15
+============================================
+Basis pemeriksaan main: b0d38072515368b98514023b6035b28cca8d3ea4
+
+Untuk command S/P/F/G, gunakan status penerimaan fase yang telah diverifikasi
+di bagian koreksi operasional terbaru ROADMAP.txt:
+- Fase 0, Fase 1, dan Fase 2 telah diterima.
+- Fase 3 belum dimulai dan belum diaktifkan oleh pemilik proyek.
+- Snapshot lama yang masih menyebut Fase 1 atau Fase 2 sebagai fase aktif
+  setelah penerimaan Fase 2 adalah catatan historis.
+- P/p hanya boleh menyelesaikan pemeliharaan atau blocker yang sudah ada,
+  tanpa memulai implementasi Fase 3 sampai pemilik proyek mengaktifkannya.
+- Status ECEP-S5/S6 harus dilaporkan terpisah dari fase produk.
