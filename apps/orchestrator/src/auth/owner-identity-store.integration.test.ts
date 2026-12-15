@@ -7,6 +7,7 @@ const enabled = process.env.ECEP_RUN_POSTGRES_INTEGRATION === '1';
 const writer = new PrismaClient();
 const competingWriter = new PrismaClient();
 let ownerId: string | null = null;
+let fixtureAgentId: string | null = null;
 const providerIds: string[] = [];
 
 afterAll(async () => {
@@ -18,7 +19,9 @@ afterAll(async () => {
   }
   if (enabled && ownerId) {
     await writer.session.deleteMany({ where: { ownerIdentityId: ownerId } });
+    if (fixtureAgentId) await writer.task.deleteMany({ where: { createdById: fixtureAgentId } });
     await writer.task.deleteMany({ where: { ownerIdentityId: ownerId } });
+    if (fixtureAgentId) await writer.agent.deleteMany({ where: { id: fixtureAgentId } });
     await writer.conversation.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.project.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerAuthChallenge.deleteMany({ where: { ownerIdentityId: ownerId } });
@@ -61,9 +64,20 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
 
     const legacyProject = await writer.project.create({ data: { name: 'legacy-project-' + suffix } });
     const legacyConversation = await writer.conversation.create({ data: { participants: [] } });
+    const fixtureAgent = await writer.agent.create({ data: {
+      configId: 'owner-resource-test-' + suffix, name: 'Owner Resource Test', role: 'test', icon: 'test',
+    } });
+    fixtureAgentId = fixtureAgent.id;
+    const legacyTask = await writer.task.create({ data: {
+      title: 'legacy-task-' + suffix, createdById: fixtureAgent.id, projectId: legacyProject.id,
+    } });
     const claimed = await first.claimUnownedCreatorResources(ownerId);
     expect(claimed.projects).toBeGreaterThanOrEqual(1);
+    expect(claimed.tasks).toBeGreaterThanOrEqual(1);
     expect(claimed.conversations).toBeGreaterThanOrEqual(1);
+    expect(await writer.task.findUnique({ where: { id: legacyTask.id } })).toMatchObject({
+      ownerIdentityId: ownerId,
+    });
     expect(await writer.project.findUnique({ where: { id: legacyProject.id } })).toMatchObject({
       ownerIdentityId: ownerId,
     });
