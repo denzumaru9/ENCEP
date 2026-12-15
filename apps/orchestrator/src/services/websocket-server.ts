@@ -1,6 +1,7 @@
 import { Server as SocketServer } from 'socket.io';
 import type { Server as HttpServer } from 'http';
 import type { AgentEvent } from '@encep/shared';
+import { analyzeSmartIntelligenceRequest, createSmartIntelligenceRequest } from '@encep/shared';
 import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 import type { EventBus } from './event-bus.js';
 import type { SessionGateway } from './session-gateway.js';
@@ -156,6 +157,18 @@ export class WebSocketServer {
           return;
         }
         console.log(`[WS] Chat message (session: ${data.sessionId ?? 'new'}, project: ${data.projectName ?? 'default'}): ${data.content.slice(0, 80)}`);
+
+        // Publish a private, provider-neutral analysis result to the sender.
+        // This is metadata only: the existing adapter/session execution path is unchanged.
+        const intelligence = analyzeSmartIntelligenceRequest(createSmartIntelligenceRequest({
+          requestId: `ws-${socket.id}-${Date.now()}`,
+          conversationId: data.sessionId,
+          text: data.content,
+          capabilities: ['local_rule_based'],
+          connectivity: 'unknown',
+          policy: { allowContext: false, allowCloudRouting: false },
+        }));
+        socket.emit('chat:intelligence', intelligence);
 
         // Broadcast user message to all clients immediately
         this.io.emit('chat:user-message', data);
