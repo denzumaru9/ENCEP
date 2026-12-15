@@ -98,9 +98,11 @@ public class MainActivity extends Activity {
 
         View headerSpacer = new View(this);
         header.addView(headerSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
-        Button newChatButton = button("＋");
-        newChatButton.setTextSize(20);
+        Button newChatButton = button("✎");
+        newChatButton.setTextSize(22);
+        newChatButton.setTextColor(0xFF39FF88);
         newChatButton.setPadding(0, 0, 0, 0);
+        newChatButton.setBackground(circleOutlineBg(0xFF39FF88));
         newChatButton.setContentDescription("Percakapan baru");
         header.addView(newChatButton, new LinearLayout.LayoutParams(dp(40), dp(40)));
         newChatButton.setOnClickListener(v -> startNewConversation());
@@ -324,6 +326,14 @@ public class MainActivity extends Activity {
         b.setTextColor(0xFF07110B);
         b.setBackground(roundBg(0xFF39FF88, 0xFF39FF88));
         return b;
+    }
+
+    private GradientDrawable circleOutlineBg(int stroke) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(0xFF000000);
+        d.setStroke(dp(1), stroke);
+        return d;
     }
 
     private GradientDrawable roundBg(int fill, int stroke) {
