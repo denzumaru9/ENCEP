@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import java.util.UUID;
 
 /**
  * Lightweight deterministic intelligence layer for Android.
@@ -200,7 +201,13 @@ public final class SmartIntelligenceCore {
             return basic;
         }
         if (!hasRecognizedDomain(lower)) return basic;
-        return buildAnalysis(message, false, taskCount);
+
+        // Keep the existing text UI compatible while making the structured
+        // contract the authoritative decision path for recognized requests.
+        SmartIntelligenceContract.Request request =
+                SmartIntelligenceContract.Request.local(UUID.randomUUID().toString(), message);
+        SmartIntelligenceContract.Result result = analyze(request, taskCount);
+        return result.response;
     }
 
     private static boolean hasRecognizedDomain(String text) {
