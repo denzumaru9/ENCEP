@@ -62,6 +62,8 @@ export interface LifecycleEvidenceSource {
 export interface LifecyclePrincipal {
   readonly actorId: string;
   readonly actorKind: LifecycleActorKind;
+  /** Server-resolved session ID; required by owner approval authorization. */
+  readonly sessionId?: string;
 }
 export interface LifecycleTransitionInput {
   expectedRevision: number;
