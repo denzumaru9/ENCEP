@@ -274,7 +274,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
         if (!verification.verified || !verification.registrationInfo) {
           json(res, 400, { verified: false }); return true;
         }
-        if (!(await store.consumeChallenge(challenge, 'passkey_registration'))) {
+        if (!(await store.consumeChallenge(challenge, 'passkey_registration', new Date(), principal.ownerIdentityId))) {
           json(res, 400, { error: 'Challenge expired or already used' }); return true;
         }
         const info = verification.registrationInfo;
@@ -308,6 +308,13 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
         const response = body as unknown as AuthenticationResponseJSON;
         const passkey = await store.getPasskeyByCredentialId(response.id);
         if (!passkey) { json(res, 401, { error: 'Passkey is not registered' }); return true; }
+        const owner = await store.getOwner();
+        if (!owner || owner.id !== passkey.ownerIdentityId || owner.status !== 'active') {
+          json(res, 403, { error: 'Passkey owner identity is inactive' }); return true;
+        }
+        if (passkey.signCount > BigInt(Number.MAX_SAFE_INTEGER)) {
+          json(res, 400, { error: 'Stored passkey counter is invalid' }); return true;
+        }
         const challenge = getClientDataChallenge(response.response.clientDataJSON);
         const verification = await verifyAuthenticationResponse({
           response, expectedChallenge: challenge, expectedOrigin: config.origin, expectedRPID: config.rpId,
@@ -316,7 +323,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
             counter: Number(passkey.signCount), transports: passkey.transports as AuthenticatorTransportFuture[] },
         });
         if (!verification.verified) { json(res, 401, { verified: false }); return true; }
-        if (!(await store.consumeChallenge(challenge, 'passkey_authentication'))) {
+        if (!(await store.consumeChallenge(challenge, 'passkey_authentication', new Date(), passkey.ownerIdentityId))) {
           json(res, 400, { error: 'Challenge expired or already used' }); return true;
         }
         await store.updatePasskeyCounter(passkey.credentialId, verification.authenticationInfo.newCounter);
