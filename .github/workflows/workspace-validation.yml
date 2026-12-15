@@ -92,6 +92,10 @@ jobs:
       - name: Build all workspace applications and packages
         run: pnpm build
 
+      - name: Build OpenNext Cloudflare Worker bundle
+        working-directory: apps/web
+        run: pnpm dlx @opennextjs/cloudflare@1.21.0 build
+
   webauthn-dependency-resolution:
     name: Resolve trusted WebAuthn packages and produce pnpm lockfile
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
