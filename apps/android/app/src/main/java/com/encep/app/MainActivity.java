@@ -392,15 +392,22 @@ public class MainActivity extends Activity {
     private List<SmartIntelligenceContract.ContextItem> buildConversationContext(
             String conversationId, String currentMessageId) {
         List<SmartIntelligenceContract.ContextItem> context = new java.util.ArrayList<>();
-        // A short reply may answer the immediately preceding assistant turn.
-        // Fetch only that bounded item instead of loading the entire conversation.
-        LocalMessage previous = database.localMessageDao()
-                .getLatestPreviousMessage(conversationId, currentMessageId);
-        if (previous != null && previous.content != null && !previous.content.trim().isEmpty()) {
-            String content = previous.content.trim();
-            if (content.length() > 500) content = content.substring(0, 500);
+        // Keep a bounded rolling window; do not load or persist a separate memory store.
+        List<LocalMessage> recent = database.localMessageDao()
+                .getRecentPreviousMessages(conversationId, currentMessageId);
+        java.util.Collections.reverse(recent);
+        int remaining = 2000;
+        for (LocalMessage previous : recent) {
+            if (previous == null || previous.content == null || previous.content.trim().isEmpty()
+                    || remaining <= 0) continue;
+            String role = "ASSISTANT".equals(previous.role) ? "ENCEP: " : "Pengguna: ";
+            String content = role + previous.content.trim();
+            if (content.length() > Math.min(500, remaining)) {
+                content = content.substring(0, Math.min(500, remaining));
+            }
             context.add(new SmartIntelligenceContract.ContextItem(content,
                     SmartIntelligenceContract.ContextSource.CONVERSATION, true));
+            remaining -= content.length();
         }
         return context;
     }
