@@ -80,17 +80,19 @@ public class MainActivity extends Activity {
         menu.setTextSize(19);
         menu.setMinWidth(dp(46));
         menu.setPadding(dp(8), 0, dp(8), 0);
-        header.addView(menu, new LinearLayout.LayoutParams(dp(48), dp(42)));
-        TextView mark = text("⬡", 25, 0xFF39FF88, true);
+        menu.setBackground(roundBg(0xFF39FF88, 0xFF39FF88));
+        header.addView(menu, new LinearLayout.LayoutParams(dp(58), dp(58)));
+        TextView mark = text("⬡", 34, 0xFF39FF88, true);
         LinearLayout.LayoutParams markP = new LinearLayout.LayoutParams(-2, -2);
         markP.leftMargin = dp(10);
         header.addView(mark, markP);
         TextView brand = text("ENCEP", 20, 0xFF39FF88, true);
         LinearLayout.LayoutParams brandP = new LinearLayout.LayoutParams(-2, -2);
-        brandP.leftMargin = dp(7);
+        brandP.leftMargin = dp(5);
         header.addView(brand, brandP);
         TextView mode = text("OFFLINE NODE", 9, 0xFF7D9286, false);
-        mode.setPadding(dp(9), 0, 0, 0);
+        mode.setPadding(dp(10), 0, 0, 0);
+        mode.setTextSize(8);
         header.addView(mode);
         screen.addView(header);
 
@@ -162,7 +164,11 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams bodyScrollParams = new LinearLayout.LayoutParams(-1, 0, 1f);
         screen.addView(scroll, bodyScrollParams);
 
-        body.addView(sectionTitle("COMMUNICATION", ""));
+        LinearLayout.LayoutParams communicationTitleParams = new LinearLayout.LayoutParams(-1, -2);
+        communicationTitleParams.topMargin = dp(28);
+        TextView communicationTitle = sectionTitle("COMMUNICATION", "");
+        communicationTitle.setTextSize(14);
+        body.addView(communicationTitle, communicationTitleParams);
         body.addView(text("Percakapan langsung dengan ENCEP · lokal/offline.", 11, 0xFF91A69A, false));
         messageList = new LinearLayout(this);
         messageList.setOrientation(LinearLayout.VERTICAL);
@@ -182,19 +188,23 @@ public class MainActivity extends Activity {
         LinearLayout composer = new LinearLayout(this);
         composer.setOrientation(LinearLayout.HORIZONTAL);
         composer.setGravity(Gravity.CENTER_VERTICAL);
+        composer.setPadding(dp(5), dp(4), dp(5), dp(4));
+        composer.setBackground(roundBg(0xFF07130D, 0xFF294334));
         Button attachImage = button("＋");
         attachImage.setContentDescription("Lampirkan gambar");
-        composer.addView(attachImage, new LinearLayout.LayoutParams(dp(48), dp(50)));
+        composer.addView(attachImage, new LinearLayout.LayoutParams(dp(52), dp(52)));
         attachImage.setOnClickListener(v -> chooseImage());
         messageInput = input("Ketik pesan untuk ENCEP...");
         messageInput.setMinLines(1);
         messageInput.setMaxLines(5);
+        messageInput.setBackgroundColor(0x00000000);
+        messageInput.setPadding(dp(10), dp(8), dp(10), dp(8));
         LinearLayout.LayoutParams inputP = new LinearLayout.LayoutParams(0, -2, 1);
         inputP.leftMargin = dp(7);
         composer.addView(messageInput, inputP);
         Button sendMessageButton = button("➤");
         sendMessageButton.setContentDescription("Kirim pesan");
-        LinearLayout.LayoutParams sendP = new LinearLayout.LayoutParams(dp(56), dp(50));
+        LinearLayout.LayoutParams sendP = new LinearLayout.LayoutParams(dp(52), dp(52));
         sendP.leftMargin = dp(7);
         composer.addView(sendMessageButton, sendP);
         sendMessageButton.setOnClickListener(v -> sendMessage());
@@ -323,7 +333,7 @@ public class MainActivity extends Activity {
         t.setText(value);
         t.setTextSize(size);
         t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        t.setTypeface(Typeface.SERIF, bold ? Typeface.BOLD : Typeface.NORMAL);
         return t;
     }
 
@@ -499,17 +509,21 @@ public class MainActivity extends Activity {
 
             LinearLayout content = new LinearLayout(this);
             content.setOrientation(LinearLayout.VERTICAL);
-            content.setPadding(assistant ? 0 : dp(12), dp(8), assistant ? 0 : dp(12), dp(7));
-            if (!assistant) content.setBackground(roundBg(0xFF075E46, 0xFF075E46));
+            content.setPadding(0, dp(10), 0, dp(12));
+            content.setGravity(assistant ? Gravity.START : Gravity.END);
 
-            TextView body = text(message.content, 14, 0xFFEAF2EE, false);
-            body.setGravity(Gravity.START);
-            if (assistant) {
-                body.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
-            } else {
-                body.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.78f));
-            }
-            content.addView(body);
+            TextView role = text(assistant ? "ENCEP" : "KAMU", 10,
+                    assistant ? 0xFF39FF88 : 0xFF91A69A, true);
+            content.addView(role);
+
+            TextView body = text(message.content, 15, 0xFFEAF2EE, false);
+            body.setGravity(assistant ? Gravity.START : Gravity.END);
+            body.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.90f));
+            LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
+                    assistant ? -1 : -2, -2);
+            bodyParams.topMargin = dp(8);
+            content.addView(body, bodyParams);
+
             if (message.attachmentUri != null && !message.attachmentUri.isEmpty()) {
                 try {
                     ImageView image = new ImageView(this);
@@ -531,23 +545,23 @@ public class MainActivity extends Activity {
             TextView time = text(
                     new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
                             .format(new java.util.Date(message.createdAt)),
-                    10,
-                    assistant ? 0xFF718477 : 0xFFB6D6CA,
-                    false
-            );
+                    10, 0xFF718477, false);
             meta.addView(time);
-            if (!assistant) meta.addView(text("  ✓✓", 10, 0xFF53BDEB, true));
+            if (!assistant) {
+                meta.addView(text("   ·   TERKIRIM", 9, 0xFF718477, false));
+            }
             LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(-2, -2);
-            metaParams.topMargin = dp(2);
+            metaParams.topMargin = dp(5);
             content.addView(meta, metaParams);
 
-            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(assistant ? -1 : -2, -2);
-            contentParams.leftMargin = assistant ? 0 : dp(42);
+            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(
+                    assistant ? -1 : -2, -2);
+            contentParams.leftMargin = assistant ? 0 : dp(24);
             contentParams.rightMargin = assistant ? 0 : 0;
             row.addView(content, contentParams);
 
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
-            rowParams.bottomMargin = dp(7);
+            rowParams.bottomMargin = dp(12);
             messageList.addView(row, rowParams);
         }
     }
