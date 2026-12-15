@@ -517,6 +517,7 @@ public class MainActivity extends Activity {
             content.addView(role);
 
             TextView body = text(message.content, 15, 0xFFEAF2EE, false);
+            body.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
             body.setGravity(assistant ? Gravity.START : Gravity.END);
             body.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.90f));
             LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
