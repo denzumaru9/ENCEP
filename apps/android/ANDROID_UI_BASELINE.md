@@ -34,3 +34,8 @@ Scope: Android application UI. This specification is the stable reference for fu
 - Preserve the approved black background, original ENCEP header logo, compact left menu, circular pencil/new-conversation control on the right, plain unboxed conversation rows, monospace message text, left-aligned ENCEP replies with dark-green ENCEP label, right-aligned KAMU messages, independently scrollable middle conversation viewport, fixed header, fixed bottom attachment/composer region, rounded pill composer, and simple unboxed green plus/send glyphs.
 - Functional bug fixes and accessibility/compatibility adjustments may be made only when they do not alter the approved visual appearance. If a necessary fix would visibly change the design, stop and request owner approval first.
 - Any future visual change requires a new, explicit owner instruction describing the change. A general request to fix bugs, build, test, or maintain the app is not permission to alter this design.
+
+## Final owner acceptance
+- On 2026-12-15, the project owner confirmed that the built Android APK's displayed UI is good and explicitly instructed that it must not be changed.
+- This confirmation accepts the rendered design on the owner's device, in addition to the specification above.
+- The visual baseline is frozen. Do not make visual changes unless the owner later gives a specific, explicit instruction to change the design.
