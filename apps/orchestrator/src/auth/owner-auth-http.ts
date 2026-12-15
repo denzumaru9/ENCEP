@@ -349,6 +349,63 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
         json(res, 200, { verified: true, csrfToken: csrf }); return true;
       }
 
+      if (req.method === 'GET' && url.pathname === '/auth/passkey/step-up/options') {
+        const principal = sessionToken ? await store.resolveSession(sessionToken) : null;
+        if (!principal) { json(res, 401, { error: 'Owner session required' }); return true; }
+        if (!csrfCookie || !(await store.verifyCsrfToken(sessionToken, csrfCookie))) {
+          json(res, 403, { error: 'CSRF cookie missing or invalid' }); return true;
+        }
+        const passkeys = await store.getPasskeys(principal.ownerIdentityId);
+        if (!passkeys.length) { json(res, 404, { error: 'No passkeys are registered' }); return true; }
+        const options = await generateAuthenticationOptions({
+          rpID: config.rpId, userVerification: 'required',
+          allowCredentials: passkeys.map(item => ({ id: item.credentialId,
+            transports: item.transports as AuthenticatorTransport[] })),
+        });
+        await store.createChallenge({ ownerIdentityId: principal.ownerIdentityId,
+          challenge: options.challenge, purpose: 'step_up',
+          expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS), now: new Date() });
+        json(res, 200, options); return true;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/auth/passkey/step-up/verify') {
+        if (!sessionToken || !csrfCookie ||
+            !safeEqual(csrfCookie, typeof req.headers['x-encep-csrf'] === 'string' ? req.headers['x-encep-csrf'] : '') ||
+            !(await store.verifyCsrfToken(sessionToken, csrfCookie))) {
+          json(res, 403, { error: 'CSRF validation failed' }); return true;
+        }
+        const principal = await store.resolveSession(sessionToken);
+        if (!principal) { json(res, 401, { error: 'Owner session required' }); return true; }
+        const body = await readJson(req);
+        const response = body as unknown as AuthenticationResponseJSON;
+        const passkey = await store.getPasskeyByCredentialId(response.id);
+        if (!passkey || passkey.ownerIdentityId !== principal.ownerIdentityId) {
+          json(res, 403, { error: 'Passkey does not belong to the authenticated owner' }); return true;
+        }
+        if (passkey.signCount > BigInt(Number.MAX_SAFE_INTEGER)) {
+          json(res, 400, { error: 'Stored passkey counter is invalid' }); return true;
+        }
+        const challenge = getClientDataChallenge(response.response.clientDataJSON);
+        const verification = await verifyAuthenticationResponse({
+          response, expectedChallenge: challenge, expectedOrigin: config.origin, expectedRPID: config.rpId,
+          requireUserVerification: true,
+          credential: { id: passkey.credentialId, publicKey: new Uint8Array(passkey.publicKey),
+            counter: Number(passkey.signCount), transports: passkey.transports as AuthenticatorTransport[] },
+        });
+        if (!verification.verified) { json(res, 401, { verified: false }); return true; }
+        if (!(await store.consumeChallenge(challenge, 'step_up', new Date(), principal.ownerIdentityId))) {
+          json(res, 400, { error: 'Challenge expired or already used' }); return true;
+        }
+        await store.updatePasskeyCounter(passkey.credentialId, verification.authenticationInfo.newCounter);
+        if (!(await store.markSessionStepUp(sessionToken))) {
+          json(res, 401, { error: 'Owner session is no longer active' }); return true;
+        }
+        await store.recordAuthAudit({ ownerIdentityId: principal.ownerIdentityId,
+          credentialId: passkey.credentialId, action: 'step_up_authentication',
+          outcome: 'success', reason: 'Owner re-authenticated with a verified passkey' });
+        json(res, 200, { verified: true, stepUpAt: new Date().toISOString() }); return true;
+      }
+
       json(res, 404, { error: 'Unknown authentication endpoint' });
       return true;
     } catch {
