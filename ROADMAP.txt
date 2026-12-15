@@ -1241,3 +1241,97 @@ uji sandbox adalah bukti containment CI, bukan klaim integrasi runtime eksekusi
 pengguna ENCEP; integrasi tersebut berada di ruang lingkup ECEP-S6.
 Fase produk aktif tetap Fase 1 — SmartMock Engine v1; roadmap resmi tetap
 31 fase (Fase 0–30), tanpa perubahan urutan atau gate.
+
+
+KOREKSI STATUS ECEP-S5 DAN ECEP-S6 (2026-12-14)
+------------------------------------------------
+Catatan ini mengoreksi status historis ECEP-S5 di atas. Jika terdapat
+perbedaan, status berikut adalah yang berlaku:
+- ECEP-S5 telah diterima eksplisit oleh pemilik proyek pada 2026-12-14.
+- PR #21 telah squash-merged ke main pada commit
+  89cf8e94d0db531833d7f6b6d04a2720ba8667d1. Catatan lama yang menyebut
+  PR #21 masih OPEN/UNMERGED sudah tidak berlaku.
+- Batas bukti sandbox tetap sama: CI membuktikan containment runner CI,
+  bukan integrasi runtime eksekusi kode pengguna di ENCEP.
+
+ECEP-S6 — Authorized Execution Controller and Dual-Environment Runtime
+STATUS: AKTIF / DALAM IMPLEMENTASI pada PR #25.
+- PR #25 tetap OPEN dan UNMERGED; tidak ada izin merge, release, atau deploy.
+- Exact HEAD yang diuji: c29cbe73ceb79a9805b402745db53d39083732aa.
+- ECEP-S0 Inventory Reproduction run 49261665581: SUCCESS.
+- ECEP-S5 Quality and Security Gate run 49261665578: seluruh 4 job SUCCESS.
+- ENCEP Workspace Validation run 49261665537: seluruh 4 job SUCCESS.
+- Hasil tersebut memvalidasi exact HEAD di atas, bukan commit lain atau
+  branch main secara otomatis.
+- Implemented pada HEAD: typed Tool Registry/Execution Broker, persisted
+  workspace grants, server-side principal resolver, single-use scoped
+  approval verifier, Prisma migrations, dan unit tests.
+- Belum tersedia: grant/approval management API/UI, broker server request
+  integration, Cloud Development Runtime, Local Android Runtime, process/
+  filesystem adapter, terminal streaming/UI, durable job lifecycle/recovery,
+  dan production runtime sandbox integration.
+- Cancellation masih cooperative dan bergantung pada adapter yang
+  menghormati AbortSignal.
+- Branch PR #25 masih berbasis ecep/s5-quality-security-gate. Karena S5
+  di-squash-merge ke main, base/diff memerlukan rekonstruksi aman sebelum
+  retarget; jangan menganggap PR siap merge.
+Fase produk aktif tetap Fase 1 — SmartMock Engine v1. ECEP tetap program
+lintas fase dan tidak mengubah struktur 31 fase resmi.
+
+
+KOREKSI TERBARU ECEP-S6 — VALIDASI EXACT HEAD DAN BASE PR (2026-12-14)
+-------------------------------------------------------------------------
+Status ECEP-S6 tetap AKTIF / DALAM IMPLEMENTASI; belum diterima.
+PR #25 kini berbasis langsung pada main dengan diff S6-only setelah
+rekonstruksi branch. Base commit main: 89cf8e94d0db531833d7f6b6d04a2720ba8667d1.
+Exact HEAD yang diuji setelah perbaikan grant kosong dan urutan validasi
+approval: c34d00db1e1851d90e36e63921578265156c2e23.
+- ECEP-S0 Inventory Reproduction run #49263545868: SUCCESS.
+- ENCEP Workspace Validation run #49263545865: seluruh 4 job SUCCESS.
+- ECEP-S5 Quality and Security Gate run #49263545869: seluruh 4 job SUCCESS.
+- ECEP-S5 push run #49263540756: seluruh 4 job SUCCESS.
+Perbaikan tervalidasi pada exact HEAD: migration menolak workspace grant
+dengan capability array kosong; resolver juga menolak grant kosong; broker
+memvalidasi ketersediaan adapter dan schema input sebelum mengonsumsi
+approval single-use, sehingga request invalid tidak membakar approval.
+Status CI di atas tidak berlaku otomatis untuk commit yang lebih baru.
+
+
+KOREKSI ECEP-S6 — TOOL AUTHORIZATION MANAGER DAN VALIDASI (2026-12-14)
+--------------------------------------------------------------------------
+Exact HEAD tervalidasi: 483ec6976969b791112e1a1ea7a967431dbf6081.
+PR #25 berbasis main dan tetap OPEN/UNMERGED.
+- ECEP-S0 Inventory Reproduction run #49265566217: SUCCESS.
+- ENCEP Workspace Validation run #49265565814: 4/4 job SUCCESS.
+- ECEP-S5 Quality and Security Gate run #49265565823: 4/4 job SUCCESS.
+- Workspace Validation berhasil menerapkan migration PostgreSQL, generate
+  Prisma Client, TypeScript validation, backend tests, inventory reproduction,
+  workspace build, Android unit tests/debug APK, serta lockfile pnpm frozen.
+- Backend test suite pada exact HEAD: 16 test files, 105 tests passed.
+- S5 gate juga berhasil pada dependency refresh/frozen install/audit,
+  typecheck, backend tests/build, full-history secret scan, isolated CI
+  container boundary, dan promotion lockfile hasil pnpm.
+
+Tambahan yang divalidasi:
+- ToolAuthorizationManager internal untuk grant/revoke dan approval issuance.
+- Mutasi mensyaratkan session ID owner yang diverifikasi; status session,
+  expiry, revocation, dan stepUpAt terbaru diverifikasi ulang secara atomik
+  melalui conditional database update sebelum mutasi.
+- Workspace grant mewajibkan capability non-empty dan expiry wajib maksimum
+  30 hari; resolver menolak grant kosong, expired, revoked, owner/workspace
+  nonaktif.
+- Approval untuk tool sensitif terikat ke owner/workspace/tool, berlaku
+  dua menit, single-use, dan tercatat pada audit database.
+- Broker memvalidasi adapter dan input schema sebelum approval dikonsumsi.
+
+Batas yang belum selesai:
+- Belum ada OAuth/WebAuthn step-up ceremony yang mengisi stepUpAt; manager
+  fail-closed dan belum dapat digunakan melalui UI.
+- Belum ada owner-facing grant/approval API atau UI.
+- Broker belum dihubungkan ke server request/event path.
+- Belum ada Cloud Development Runtime, Local Android Runtime, executor
+  shell/process/filesystem, streaming terminal, durable job recovery,
+  atau production sandbox integration.
+- CI container boundary tetap hanya bukti runner CI.
+Fase produk aktif tetap Fase 1 — SmartMock Engine v1; roadmap resmi tetap
+31 fase (Fase 0–30). ECEP-S6 belum diterima dan tidak ada merge/deploy.

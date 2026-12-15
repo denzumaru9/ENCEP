@@ -12,6 +12,10 @@ import { createAdapter } from './adapters/index.js';
 import { AGENT_ROLES } from '@encep/shared';
 import type { PrismaClient } from '@prisma/client';
 import { OwnerIdentityStore } from './auth/owner-identity-store.js';
+import { OwnerPasskeyHttpController } from './auth/owner-passkey-http-controller.js';
+import { OwnerGithubOAuthController } from './auth/owner-github-oauth-controller.js';
+import { OwnerToolAuthorizationHttpController } from './auth/owner-tool-authorization-http-controller.js';
+import { RedisAuthRateLimit } from './auth/auth-rate-limiter.js';
 
 async function main() {
   const config = loadConfig();
@@ -40,9 +44,51 @@ async function main() {
   hookReceiver.setDb(db);
   const fileWatcher = new FileWatcher(eventBus);
 
-  // HTTP server handles both hooks (POST /hooks/event) and WebSocket upgrades
+  const authRateLimit = new RedisAuthRateLimit(redisPub);
+
+  // Owner passkey routes are enabled only with a complete, validated RP configuration.
+  const passkeyController = config.ENCEP_WEBAUTHN_RP_ID &&
+    config.ENCEP_WEBAUTHN_RP_NAME && config.ENCEP_WEBAUTHN_ORIGIN
+    ? new OwnerPasskeyHttpController(db, {
+        rpID: config.ENCEP_WEBAUTHN_RP_ID,
+        rpName: config.ENCEP_WEBAUTHN_RP_NAME,
+        origin: config.ENCEP_WEBAUTHN_ORIGIN,
+      }, authRateLimit)
+    : null;
+
+  const ownerGithubOAuthController = config.ENCEP_GITHUB_CLIENT_ID &&
+    config.ENCEP_GITHUB_CLIENT_SECRET && config.ENCEP_OWNER_GITHUB_ID &&
+    config.ENCEP_GITHUB_CALLBACK_URL && config.ENCEP_WEB_ORIGIN &&
+    config.ENCEP_OAUTH_PKCE_SECRET
+    ? new OwnerGithubOAuthController(db, {
+        clientId: config.ENCEP_GITHUB_CLIENT_ID,
+        clientSecret: config.ENCEP_GITHUB_CLIENT_SECRET,
+        expectedOwnerGithubId: config.ENCEP_OWNER_GITHUB_ID,
+        callbackUrl: config.ENCEP_GITHUB_CALLBACK_URL,
+        webOrigin: config.ENCEP_WEB_ORIGIN,
+        pkceSecret: config.ENCEP_OAUTH_PKCE_SECRET,
+      }, undefined, fetch, authRateLimit)
+    : null;
+
+  const ownerToolAuthorizationController = config.ENCEP_WEB_ORIGIN
+    ? new OwnerToolAuthorizationHttpController(db, config.ENCEP_WEB_ORIGIN, authRateLimit)
+    : null;
+
+  // HTTP server handles owner passkeys, hooks, health checks, and WebSocket upgrades.
   const hookHandler = hookReceiver.handler();
   const httpServer = http.createServer((req, res) => {
+    if (ownerGithubOAuthController?.handles(req.url)) {
+      void ownerGithubOAuthController.handle(req, res);
+      return;
+    }
+    if (ownerToolAuthorizationController?.handles(req.url)) {
+      void ownerToolAuthorizationController.handle(req, res);
+      return;
+    }
+    if (passkeyController?.handles(req.url)) {
+      void passkeyController.handle(req, res);
+      return;
+    }
     if (req.method === 'GET' && req.url === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ status: 'ok', adapter: config.ENCEP_ADAPTER }));
@@ -59,7 +105,7 @@ async function main() {
     }
   });
 
-  const wsServer = new WebSocketServer(httpServer, eventBus);
+  const wsServer = new WebSocketServer(httpServer, eventBus, config.ENCEP_WEB_ORIGIN);
   wsServer.setSessionGateway(sessionGateway);
   wsServer.setDb(db);
   wsServer.setOwnerIdentityStore(new OwnerIdentityStore(db));

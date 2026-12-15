@@ -52,8 +52,8 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
     await first.createChallenge({ ownerIdentityId: ownerId, challenge, purpose: 'passkey_registration',
       expiresAt: new Date(now.getTime() + 60_000), now });
     const consumed = await Promise.all([
-      first.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000)),
-      competing.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000)),
+      first.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000), ownerId!),
+      competing.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000), ownerId!),
     ]);
     expect(consumed.filter(Boolean)).toHaveLength(1);
 
