@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,8 +16,15 @@ const HOP_BY_HOP_HEADERS = new Set([
   'upgrade',
 ]);
 
-function getOrchestratorOrigin(): URL | null {
-  const configured = process.env.ENCEP_ORCHESTRATOR_URL;
+async function getOrchestratorOrigin(): Promise<URL | null> {
+  let configured = process.env.ENCEP_ORCHESTRATOR_URL;
+  if (!configured) {
+    try {
+      configured = getCloudflareContext().env.ENCEP_ORCHESTRATOR_URL;
+    } catch {
+      // Local Next.js development uses .env.local / .env.development.
+    }
+  }
   if (!configured) return null;
 
   try {
@@ -35,7 +43,7 @@ function getOrchestratorOrigin(): URL | null {
 }
 
 async function proxyAuth(request: NextRequest): Promise<Response> {
-  const origin = getOrchestratorOrigin();
+  const origin = await getOrchestratorOrigin();
   if (!origin) {
     return Response.json(
       { error: 'ENCEP authentication service is not configured' },
