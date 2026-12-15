@@ -41,8 +41,12 @@ function findDomains(text: string): CoreDomainEvidence[] {
 
 function detectIntent(text: string, domains: CoreDomainEvidence[]): CoreIntent {
   if (!text) return 'clarification';
-  if (/^(mock|simulasikan):/iu.test(text)) return 'simulate';
-  if (/^(rencanakan|buat rencana):/iu.test(text)) return 'plan';
+  const simulationPrefix = /^(mock|simulasikan):/iu.test(text);
+  const planPrefix = /^(rencanakan|buat rencana):/iu.test(text);
+  const commandPayload = text.slice(text.indexOf(':') + 1).trim();
+  if ((simulationPrefix || planPrefix) && !commandPayload) return 'clarification';
+  if (simulationPrefix) return 'simulate';
+  if (planPrefix) return 'plan';
   if (/^(jelaskan|apa itu|mengapa|kenapa|bagaimana cara)/iu.test(text)) return 'explain';
   if (domains.length > 1) return 'clarification';
   if (domains.length === 1) return 'plan';
@@ -54,8 +58,9 @@ export function analyzeCoreInput(input: string | null | undefined): CoreDecision
   const normalizedText = (input ?? '').trim().replace(/\s+/gu, ' ');
   const domains = findDomains(normalizedText);
   const intent = detectIntent(normalizedText, domains);
-  const explicitPlan = /^(rencanakan|buat rencana):/iu.test(normalizedText);
-  const explicitSimulation = /^(mock|simulasikan):/iu.test(normalizedText);
+  const commandPayload = normalizedText.includes(':') ? normalizedText.slice(normalizedText.indexOf(':') + 1).trim() : '';
+  const explicitPlan = /^(rencanakan|buat rencana):/iu.test(normalizedText) && commandPayload.length > 0;
+  const explicitSimulation = /^(mock|simulasikan):/iu.test(normalizedText) && commandPayload.length > 0;
   const suggestedSpecialists = [...new Set(domains.flatMap(({ id }) => SPECIALISTS[id]))];
   if (domains.length > 0 && !suggestedSpecialists.includes('qa-tester')) suggestedSpecialists.push('qa-tester');
 
