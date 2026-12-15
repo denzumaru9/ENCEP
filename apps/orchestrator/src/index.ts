@@ -17,8 +17,8 @@ async function main() {
   const config = loadConfig();
   const hookSecret = process.env.ENCEP_HOOK_SECRET || randomBytes(32).toString('hex');
   process.env.ENCEP_HOOK_SECRET = hookSecret;
-  if (!(process.env.ENCEP_ACCESS_TOKEN)) {
-    console.warn('[ENCEP] WARNING: ENCEP_ACCESS_TOKEN is not set; WebSocket access is unauthenticated. Keep the forwarded port private.');
+  if (!process.env.ENCEP_ACCESS_TOKEN) {
+    console.info('[ENCEP] Legacy WebSocket token is disabled; connections require a valid owner session.');
   }
   console.log('[ENCEP] Starting Session Gateway...');
 
