@@ -1,6 +1,5 @@
 import { NextRequest } from 'next/server';
 
-export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
 const HOP_BY_HOP_HEADERS = new Set([
