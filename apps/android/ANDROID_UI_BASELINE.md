@@ -18,7 +18,7 @@ Scope: Android application UI. This specification is the stable reference for fu
 - Do not show the word "COMMUNICATION" or equivalent section heading.
 - Do not show offline-mode/node/offline-first explanatory labels in the header or main conversation body.
 - Conversation messages use terminal-style monospace typography, with compact sender labels and timestamps.
-- Keep the composer anchored at the bottom. Use compact plus/attachment and send buttons, visually integrated with the message field.
+- Keep the composer anchored at the bottom with a more rounded pill-shaped message field. Use simple green plus/attachment and send glyphs without square or filled button backgrounds; keep both actions visually integrated with the field.
 - Keep spacing, controls, and decoration simple; avoid adding panels or labels that compete with the conversation.
 
 ## Regression guardrails
