@@ -35,6 +35,7 @@ describe('shared Smart Intelligence Core v2', () => {
     expect(empty.status).toBe('needs_clarification');
     expect(unknown.status).toBe('needs_clarification');
     expect(unknown.intent).toBe('unknown');
+    expect(unknown.response).toContain('lebih spesifik');
   });
 
   it('asks for clarification when multiple domains match', () => {
