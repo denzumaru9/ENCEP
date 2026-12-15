@@ -18,6 +18,9 @@ afterAll(async () => {
   }
   if (enabled && ownerId) {
     await writer.session.deleteMany({ where: { ownerIdentityId: ownerId } });
+    await writer.task.deleteMany({ where: { ownerIdentityId: ownerId } });
+    await writer.conversation.deleteMany({ where: { ownerIdentityId: ownerId } });
+    await writer.project.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerAuthChallenge.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerSession.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerPasskey.deleteMany({ where: { ownerIdentityId: ownerId } });
@@ -53,6 +56,18 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
     await writer.session.create({ data: { projectName: 'legacy-session', sessionId: legacySessionId, status: 'IDLE' } });
     expect(await first.claimUnownedWorkspaceSessions(ownerId)).toBeGreaterThanOrEqual(1);
     expect(await writer.session.findUnique({ where: { sessionId: legacySessionId } })).toMatchObject({
+      ownerIdentityId: ownerId,
+    });
+
+    const legacyProject = await writer.project.create({ data: { name: 'legacy-project-' + suffix } });
+    const legacyConversation = await writer.conversation.create({ data: { participants: [] } });
+    const claimed = await first.claimUnownedCreatorResources(ownerId);
+    expect(claimed.projects).toBeGreaterThanOrEqual(1);
+    expect(claimed.conversations).toBeGreaterThanOrEqual(1);
+    expect(await writer.project.findUnique({ where: { id: legacyProject.id } })).toMatchObject({
+      ownerIdentityId: ownerId,
+    });
+    expect(await writer.conversation.findUnique({ where: { id: legacyConversation.id } })).toMatchObject({
       ownerIdentityId: ownerId,
     });
 
