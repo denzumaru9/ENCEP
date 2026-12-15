@@ -179,24 +179,36 @@ public class MainActivity extends Activity {
         attachmentPreview.addView(removeAttachment, new LinearLayout.LayoutParams(dp(44), dp(38)));
         screen.addView(attachmentPreview);
 
+        // Unified composer: attachment and send controls sit inside the input shell.
         LinearLayout composer = new LinearLayout(this);
         composer.setOrientation(LinearLayout.HORIZONTAL);
         composer.setGravity(Gravity.CENTER_VERTICAL);
+        composer.setPadding(dp(4), dp(3), dp(4), dp(3));
+        composer.setBackground(roundBg(0xFF0D1511, 0xFF294334));
+
         Button attachImage = button("＋");
         attachImage.setContentDescription("Lampirkan gambar");
-        composer.addView(attachImage, new LinearLayout.LayoutParams(dp(48), dp(50)));
+        attachImage.setMinWidth(0);
+        attachImage.setPadding(0, 0, 0, 0);
+        LinearLayout.LayoutParams attachP = new LinearLayout.LayoutParams(dp(40), dp(40));
+        composer.addView(attachImage, attachP);
         attachImage.setOnClickListener(v -> chooseImage());
+
         messageInput = input("Ketik pesan untuk ENCEP...");
         messageInput.setMinLines(1);
         messageInput.setMaxLines(5);
+        messageInput.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        messageInput.setPadding(dp(9), dp(7), dp(9), dp(7));
         LinearLayout.LayoutParams inputP = new LinearLayout.LayoutParams(0, -2, 1);
-        inputP.leftMargin = dp(7);
+        inputP.leftMargin = dp(4);
+        inputP.rightMargin = dp(4);
         composer.addView(messageInput, inputP);
+
         Button sendMessageButton = button("➤");
         sendMessageButton.setContentDescription("Kirim pesan");
-        LinearLayout.LayoutParams sendP = new LinearLayout.LayoutParams(dp(56), dp(50));
-        sendP.leftMargin = dp(7);
-        composer.addView(sendMessageButton, sendP);
+        sendMessageButton.setMinWidth(0);
+        sendMessageButton.setPadding(0, 0, 0, 0);
+        composer.addView(sendMessageButton, new LinearLayout.LayoutParams(dp(40), dp(40)));
         sendMessageButton.setOnClickListener(v -> sendMessage());
         screen.addView(composer);
 
@@ -520,27 +532,30 @@ public class MainActivity extends Activity {
         if (messages.isEmpty()) messageList.addView(emptyCard("Belum ada percakapan."));
         for (LocalMessage message : messages) {
             boolean assistant = "ASSISTANT".equals(message.role);
-            // Console-style transcript: both sides share one left-aligned text flow.
-            // No chat bubbles, message cards, tails, or per-message background.
+            // Bubble-free transcript: ENCEP on the left, user messages on the right.
             LinearLayout entry = new LinearLayout(this);
             entry.setOrientation(LinearLayout.VERTICAL);
-            entry.setGravity(Gravity.START);
+            entry.setGravity(assistant ? Gravity.START : Gravity.END);
             entry.setPadding(dp(2), dp(4), dp(2), dp(4));
 
             TextView speaker = text(assistant ? "ENCEP" : "KAMU",
                     10, assistant ? 0xFF39FF88 : 0xFF8FA99A, true);
             speaker.setLetterSpacing(0.08f);
+            speaker.setGravity(assistant ? Gravity.START : Gravity.END);
             entry.addView(speaker, new LinearLayout.LayoutParams(-1, -2));
 
             TextView body = text(message.content == null ? "" : message.content,
                     14, 0xFFEAF2EE, false);
-            body.setGravity(Gravity.START);
+            body.setGravity(assistant ? Gravity.START : Gravity.END);
             body.setSingleLine(false);
             body.setHorizontallyScrolling(false);
             body.setEllipsize(null);
             body.setMaxLines(Integer.MAX_VALUE);
             body.setIncludeFontPadding(true);
-            LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(-1, -2);
+            int maxTextWidth = (int) (getResources().getDisplayMetrics().widthPixels * 0.84f);
+            body.setMaxWidth(Math.max(dp(100), maxTextWidth));
+            LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
+                    assistant ? -1 : -2, -2);
             bodyParams.topMargin = dp(3);
             entry.addView(body, bodyParams);
 
@@ -555,13 +570,15 @@ public class MainActivity extends Activity {
                     imageParams.topMargin = dp(7);
                     entry.addView(image, imageParams);
                 } catch (RuntimeException ignored) {
-                    entry.addView(text("Lampiran gambar tidak dapat dibuka.", 11, 0xFFFFC857, false));
+                    TextView attachmentError = text("Lampiran gambar tidak dapat dibuka.", 11, 0xFFFFC857, false);
+                    attachmentError.setGravity(assistant ? Gravity.START : Gravity.END);
+                    entry.addView(attachmentError);
                 }
             }
 
             LinearLayout meta = new LinearLayout(this);
             meta.setOrientation(LinearLayout.HORIZONTAL);
-            meta.setGravity(Gravity.CENTER_VERTICAL);
+            meta.setGravity(assistant ? Gravity.START : Gravity.END);
             TextView time = text(
                     new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
                             .format(new java.util.Date(message.createdAt)),
@@ -569,7 +586,7 @@ public class MainActivity extends Activity {
             );
             meta.addView(time);
             if (!assistant) meta.addView(text("  ·  TERKIRIM", 9, 0xFF718477, true));
-            LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(-2, -2);
+            LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(-1, -2);
             metaParams.topMargin = dp(3);
             entry.addView(meta, metaParams);
 
