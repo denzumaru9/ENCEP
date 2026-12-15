@@ -572,7 +572,7 @@ public class MainActivity extends Activity {
             content.addView(meta, metaParams);
 
             LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(assistant ? -1 : -2, -2);
-            contentParams.leftMargin = assistant ? 0 : dp(42);
+            contentParams.leftMargin = 0;
             contentParams.rightMargin = assistant ? 0 : 0;
             row.addView(content, contentParams);
 
