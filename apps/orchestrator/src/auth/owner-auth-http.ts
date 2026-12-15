@@ -1,0 +1,337 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import {
+  generateAuthenticationOptions,
+  generateRegistrationOptions,
+  verifyAuthenticationResponse,
+  verifyRegistrationResponse,
+  type AuthenticationResponseJSON,
+  type RegistrationResponseJSON,
+} from '@simplewebauthn/server';
+import type { OwnerIdentityStore } from './owner-identity-store.js';
+
+const SESSION_COOKIE = 'encep_owner_session';
+const CSRF_COOKIE = 'encep_csrf';
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const CHALLENGE_TTL_MS = 5 * 60 * 1000;
+const MAX_BODY_BYTES = 64 * 1024;
+
+type AuthConfig = {
+  origin: string;
+  rpId: string;
+  rpName: string;
+  githubClientId: string;
+  githubClientSecret: string;
+  githubOwnerId: string;
+  githubCallbackUrl: string;
+};
+
+function configFromEnv(): AuthConfig | null {
+  const {
+    ENCEP_AUTH_ORIGIN, ENCEP_WEBAUTHN_RP_ID, GITHUB_CLIENT_ID,
+    GITHUB_CLIENT_SECRET, GITHUB_OWNER_ID, GITHUB_CALLBACK_URL,
+  } = process.env;
+  if (!ENCEP_AUTH_ORIGIN || !ENCEP_WEBAUTHN_RP_ID || !GITHUB_CLIENT_ID ||
+      !GITHUB_CLIENT_SECRET || !GITHUB_OWNER_ID || !GITHUB_CALLBACK_URL) return null;
+  let origin: URL;
+  let callback: URL;
+  try {
+    origin = new URL(ENCEP_AUTH_ORIGIN);
+    callback = new URL(GITHUB_CALLBACK_URL);
+  } catch { return null; }
+  if (origin.protocol !== 'https:' || callback.protocol !== 'https:' ||
+      origin.origin !== ENCEP_AUTH_ORIGIN || !/^\d+$/.test(GITHUB_OWNER_ID)) return null;
+  return {
+    origin: origin.origin,
+    rpId: ENCEP_WEBAUTHN_RP_ID,
+    rpName: 'ENCEP',
+    githubClientId: GITHUB_CLIENT_ID,
+    githubClientSecret: GITHUB_CLIENT_SECRET,
+    githubOwnerId: GITHUB_OWNER_ID,
+    githubCallbackUrl: callback.toString(),
+  };
+}
+
+function cookies(header: string | undefined): Map<string, string> {
+  const result = new Map<string, string>();
+  for (const part of (header ?? '').split(';')) {
+    const index = part.indexOf('=');
+    if (index <= 0) continue;
+    const key = part.slice(0, index).trim();
+    try { result.set(key, decodeURIComponent(part.slice(index + 1).trim())); } catch { /* ignore malformed cookie */ }
+  }
+  return result;
+}
+
+function setCookie(res: ServerResponse, name: string, value: string, options: { httpOnly?: boolean; maxAge?: number } = {}) {
+  const existing = res.getHeader('Set-Cookie');
+  const cookie = `${name}=${encodeURIComponent(value)}; Path=/; Secure; SameSite=None${options.httpOnly ? '; HttpOnly' : ''}${options.maxAge === undefined ? '' : `; Max-Age=${options.maxAge}`}`;
+  const next = existing ? (Array.isArray(existing) ? [...existing, cookie] : [String(existing), cookie]) : [cookie];
+  res.setHeader('Set-Cookie', next);
+}
+
+function clearCookie(res: ServerResponse, name: string, httpOnly = false) {
+  setCookie(res, name, '', { httpOnly, maxAge: 0 });
+}
+
+function json(res: ServerResponse, status: number, value: unknown) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(value));
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  let raw = '';
+  for await (const chunk of req) {
+    raw += chunk.toString();
+    if (Buffer.byteLength(raw) > MAX_BODY_BYTES) throw new Error('Request body too large');
+  }
+  const parsed: unknown = JSON.parse(raw || '{}');
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid request body');
+  return parsed as Record<string, unknown>;
+}
+
+function getClientDataChallenge(clientDataJSON: string): string {
+  const parsed = JSON.parse(Buffer.from(clientDataJSON, 'base64url').toString('utf8')) as { challenge?: unknown };
+  if (typeof parsed.challenge !== 'string' || parsed.challenge.length < 16 || parsed.challenge.length > 512) {
+    throw new Error('Invalid WebAuthn challenge');
+  }
+  return parsed.challenge;
+}
+
+function validOrigin(req: IncomingMessage, config: AuthConfig): boolean {
+  return req.headers.origin === config.origin;
+}
+
+function redirect(res: ServerResponse, target: string) {
+  res.writeHead(302, { Location: target, 'Cache-Control': 'no-store' });
+  res.end();
+}
+
+function issueSession(res: ServerResponse, token: string, csrf: string) {
+  setCookie(res, SESSION_COOKIE, token, { httpOnly: true, maxAge: Math.floor(SESSION_TTL_MS / 1000) });
+  setCookie(res, CSRF_COOKIE, csrf, { maxAge: Math.floor(SESSION_TTL_MS / 1000) });
+}
+
+export function createOwnerAuthHandler(store: OwnerIdentityStore) {
+  return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    if (!url.pathname.startsWith('/auth/')) return false;
+
+    const config = configFromEnv();
+    if (!config) {
+      json(res, 503, { error: 'Owner authentication is not configured for a trusted HTTPS origin' });
+      return true;
+    }
+
+    res.setHeader('Vary', 'Origin');
+    if (req.headers.origin === config.origin) {
+      res.setHeader('Access-Control-Allow-Origin', config.origin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-ENCEP-CSRF');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    }
+    if (req.method === 'OPTIONS') {
+      if (!validOrigin(req, config)) { json(res, 403, { error: 'Origin rejected' }); return true; }
+      res.writeHead(204); res.end(); return true;
+    }
+
+    const cookie = cookies(req.headers.cookie);
+    const sessionToken = cookie.get(SESSION_COOKIE) ?? '';
+    const csrfCookie = cookie.get(CSRF_COOKIE) ?? '';
+    const requireOrigin = ['POST'].includes(req.method ?? '');
+    if (requireOrigin && !validOrigin(req, config)) {
+      json(res, 403, { error: 'Origin rejected' }); return true;
+    }
+
+    try {
+      if (req.method === 'GET' && url.pathname === '/auth/github/start') {
+        const state = randomBytes(32).toString('base64url');
+        const verifier = randomBytes(48).toString('base64url');
+        const challenge = createHashValue(verifier);
+        await store.createChallenge({ challenge: state, purpose: 'oauth',
+          expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS), now: new Date() });
+        setCookie(res, 'encep_oauth_state', state, { httpOnly: true, maxAge: 300 });
+        setCookie(res, 'encep_oauth_verifier', verifier, { httpOnly: true, maxAge: 300 });
+        const authUrl = new URL('https://github.com/login/oauth/authorize');
+        authUrl.searchParams.set('client_id', config.githubClientId);
+        authUrl.searchParams.set('redirect_uri', config.githubCallbackUrl);
+        authUrl.searchParams.set('scope', 'read:user');
+        authUrl.searchParams.set('state', state);
+        authUrl.searchParams.set('code_challenge', challenge);
+        authUrl.searchParams.set('code_challenge_method', 'S256');
+        redirect(res, authUrl.toString()); return true;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/auth/github/callback') {
+        const state = url.searchParams.get('state') ?? '';
+        const code = url.searchParams.get('code') ?? '';
+        const stateCookie = cookie.get('encep_oauth_state') ?? '';
+        const verifier = cookie.get('encep_oauth_verifier') ?? '';
+        clearCookie(res, 'encep_oauth_state', true);
+        clearCookie(res, 'encep_oauth_verifier', true);
+        if (!code || !state || !stateCookie || !safeEqual(state, stateCookie) ||
+            !(await store.consumeChallenge(state, 'oauth'))) {
+          json(res, 400, { error: 'OAuth state is invalid, expired, or already used' }); return true;
+        }
+        const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ client_id: config.githubClientId, client_secret: config.githubClientSecret,
+            code, redirect_uri: config.githubCallbackUrl, code_verifier: verifier }),
+        });
+        if (!tokenResponse.ok) throw new Error('GitHub token exchange failed');
+        const tokenData = await tokenResponse.json() as { access_token?: string; error?: string };
+        if (!tokenData.access_token) throw new Error('GitHub did not issue an access token');
+        const userResponse = await fetch('https://api.github.com/user', {
+          headers: { Authorization: `Bearer ${tokenData.access_token}`, Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'ENCEP' },
+        });
+        if (!userResponse.ok) throw new Error('GitHub identity lookup failed');
+        const githubUser = await userResponse.json() as { id?: number; login?: string };
+        if (!githubUser.id || !githubUser.login || String(githubUser.id) !== config.githubOwnerId) {
+          json(res, 403, { error: 'This GitHub account is not the configured ENCEP owner' }); return true;
+        }
+        let owner = await store.getOwner();
+        if (!owner) {
+          owner = await store.bootstrapGithubOwner({ providerUserId: String(githubUser.id),
+            providerLogin: githubUser.login, expectedOwnerGithubId: config.githubOwnerId, now: new Date() });
+        } else if (owner.providerUserId !== String(githubUser.id) || owner.status !== 'active') {
+          json(res, 403, { error: 'Configured owner identity does not match this GitHub account' }); return true;
+        }
+        const session = randomBytes(32).toString('base64url');
+        const csrf = randomBytes(32).toString('base64url');
+        const now = new Date();
+        await store.createSession({ ownerIdentityId: owner.id, token: session, csrfToken: csrf,
+          expiresAt: new Date(now.getTime() + SESSION_TTL_MS), now });
+        issueSession(res, session, csrf);
+        redirect(res, config.origin); return true;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/auth/me') {
+        const principal = sessionToken ? await store.resolveSession(sessionToken) : null;
+        if (!principal) { json(res, 401, { authenticated: false }); return true; }
+        json(res, 200, { authenticated: true, owner: { providerUserId: principal.providerUserId,
+          providerLogin: principal.providerLogin }, csrfToken: csrfCookie }); return true;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/auth/logout') {
+        if (!sessionToken || !csrfCookie || !safeEqual(csrfCookie, req.headers['x-encep-csrf'] as string ?? '') ||
+            !(await store.verifyCsrfToken(sessionToken, csrfCookie))) {
+          json(res, 403, { error: 'CSRF validation failed' }); return true;
+        }
+        await store.revokeSession(sessionToken);
+        clearCookie(res, SESSION_COOKIE, true); clearCookie(res, CSRF_COOKIE);
+        json(res, 200, { authenticated: false }); return true;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/auth/passkey/register/options') {
+        const principal = sessionToken ? await store.resolveSession(sessionToken) : null;
+        if (!principal) { json(res, 401, { error: 'Owner session required' }); return true; }
+        if (!csrfCookie || !(await store.verifyCsrfToken(sessionToken, csrfCookie))) {
+          json(res, 403, { error: 'CSRF cookie missing or invalid' }); return true;
+        }
+        const owner = await store.getOwner();
+        if (!owner || owner.id !== principal.ownerIdentityId) { json(res, 403, { error: 'Owner not found' }); return true; }
+        const passkeys = await store.getPasskeys(owner.id);
+        const options = await generateRegistrationOptions({
+          rpName: config.rpName, rpID: config.rpId, userName: owner.providerLogin,
+          userID: new Uint8Array(Buffer.from(owner.id, 'utf8')),
+          attestationType: 'none',
+          authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' },
+          excludeCredentials: passkeys.map(item => ({ id: item.credentialId,
+            transports: item.transports as AuthenticatorTransportFuture[] })),
+        });
+        await store.createChallenge({ ownerIdentityId: owner.id, challenge: options.challenge,
+          purpose: 'passkey_registration', expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS), now: new Date() });
+        json(res, 200, options); return true;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/auth/passkey/register/verify') {
+        if (!sessionToken || !csrfCookie || !safeEqual(csrfCookie, req.headers['x-encep-csrf'] as string ?? '') ||
+            !(await store.verifyCsrfToken(sessionToken, csrfCookie))) {
+          json(res, 403, { error: 'CSRF validation failed' }); return true;
+        }
+        const principal = await store.resolveSession(sessionToken);
+        if (!principal) { json(res, 401, { error: 'Owner session required' }); return true; }
+        const body = await readJson(req);
+        const response = body as unknown as RegistrationResponseJSON;
+        const challenge = getClientDataChallenge(response.response.clientDataJSON);
+        const verification = await verifyRegistrationResponse({ response, expectedChallenge: challenge,
+          expectedOrigin: config.origin, expectedRPID: config.rpId, requireUserVerification: true });
+        if (!verification.verified || !verification.registrationInfo) {
+          json(res, 400, { verified: false }); return true;
+        }
+        if (!(await store.consumeChallenge(challenge, 'passkey_registration'))) {
+          json(res, 400, { error: 'Challenge expired or already used' }); return true;
+        }
+        const info = verification.registrationInfo;
+        await store.savePasskey({ ownerIdentityId: principal.ownerIdentityId,
+          credentialId: info.credential.id, publicKey: info.credential.publicKey,
+          signCount: info.credential.counter, transports: response.response.transports ?? [],
+          deviceType: info.credentialDeviceType, backedUp: info.credentialBackedUp, now: new Date() });
+        json(res, 200, { verified: true }); return true;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/auth/passkey/auth/options') {
+        const owner = await store.getOwner();
+        if (!owner || owner.status !== 'active') { json(res, 401, { error: 'Owner identity is not initialized' }); return true; }
+        const passkeys = await store.getPasskeys(owner.id);
+        if (!passkeys.length) { json(res, 404, { error: 'No passkeys are registered' }); return true; }
+        const options = await generateAuthenticationOptions({
+          rpID: config.rpId, userVerification: 'required',
+          allowCredentials: passkeys.map(item => ({ id: item.credentialId,
+            transports: item.transports as AuthenticatorTransportFuture[] })),
+        });
+        await store.createChallenge({ ownerIdentityId: owner.id, challenge: options.challenge,
+          purpose: 'passkey_authentication', expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS), now: new Date() });
+        json(res, 200, options); return true;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/auth/passkey/auth/verify') {
+        const body = await readJson(req);
+        const response = body as unknown as AuthenticationResponseJSON;
+        const passkey = await store.getPasskeyByCredentialId(response.id);
+        if (!passkey) { json(res, 401, { error: 'Passkey is not registered' }); return true; }
+        const challenge = getClientDataChallenge(response.response.clientDataJSON);
+        const verification = await verifyAuthenticationResponse({
+          response, expectedChallenge: challenge, expectedOrigin: config.origin, expectedRPID: config.rpId,
+          requireUserVerification: true,
+          credential: { id: passkey.credentialId, publicKey: new Uint8Array(passkey.publicKey),
+            counter: Number(passkey.signCount), transports: passkey.transports as AuthenticatorTransportFuture[] },
+        });
+        if (!verification.verified) { json(res, 401, { verified: false }); return true; }
+        if (!(await store.consumeChallenge(challenge, 'passkey_authentication'))) {
+          json(res, 400, { error: 'Challenge expired or already used' }); return true;
+        }
+        await store.updatePasskeyCounter(passkey.credentialId, verification.authenticationInfo.newCounter);
+        const session = randomBytes(32).toString('base64url');
+        const csrf = randomBytes(32).toString('base64url');
+        const now = new Date();
+        await store.createSession({ ownerIdentityId: passkey.ownerIdentityId, token: session, csrfToken: csrf,
+          expiresAt: new Date(now.getTime() + SESSION_TTL_MS), now });
+        issueSession(res, session, csrf);
+        json(res, 200, { verified: true, csrfToken: csrf }); return true;
+      }
+
+      json(res, 404, { error: 'Unknown authentication endpoint' });
+      return true;
+    } catch {
+      json(res, 400, { error: 'Authentication request could not be completed' });
+      return true;
+    }
+  };
+}
+
+function createHashValue(value: string): string {
+  return Buffer.from(requireSha256(value)).toString('base64url');
+}
+
+function requireSha256(value: string): Uint8Array {
+  return new Uint8Array(require('node:crypto').createHash('sha256').update(value).digest());
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
