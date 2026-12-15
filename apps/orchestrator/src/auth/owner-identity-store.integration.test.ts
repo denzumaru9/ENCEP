@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@prisma/client';
-import { OwnerIdentityStore } from './owner-identity-store.js';
+import { OwnerIdentityStore, ownerStepUpContextHash } from './owner-identity-store.js';
 
 const enabled = process.env.ECEP_RUN_POSTGRES_INTEGRATION === '1';
 const writer = new PrismaClient();
@@ -106,11 +106,14 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
     const stored = await writer.ownerSession.findFirst({ where: { ownerIdentityId: ownerId } });
     expect(stored?.tokenHash).not.toBe(token);
     expect(await first.verifyCsrfToken(token, csrfToken, new Date(now.getTime() + 2_500))).toBe(true);
-    expect(await first.markSessionStepUp(token, new Date(now.getTime() + 2_750))).toBe(true);
-    expect(await writer.ownerSession.findUnique({ where: { tokenHash: stored!.tokenHash } })).toMatchObject({
-      stepUpAt: new Date(now.getTime() + 2_750),
+    const stepUpHash = ownerStepUpContextHash({
+      workItemId: 'work-step-up', revision: 2, commitSha: 'b'.repeat(40),
     });
-    expect(await first.markSessionStepUp('unknown-session-token', new Date(now.getTime() + 2_800))).toBe(false);
+    expect(await first.markSessionStepUp(token, stepUpHash, new Date(now.getTime() + 2_750))).toBe(true);
+    expect(await writer.ownerSession.findUnique({ where: { tokenHash: stored!.tokenHash } })).toMatchObject({
+      stepUpAt: new Date(now.getTime() + 2_750), stepUpContextHash: stepUpHash,
+    });
+    expect(await first.markSessionStepUp('unknown-session-token', stepUpHash, new Date(now.getTime() + 2_800))).toBe(false);
     expect(await first.verifyCsrfToken(token, 'wrong-csrf-token', new Date(now.getTime() + 2_500))).toBe(false);
     expect(await first.revokeSession(token, new Date(now.getTime() + 3_000))).toBe(true);
     expect(await first.verifyCsrfToken(token, csrfToken, new Date(now.getTime() + 4_000))).toBe(false);
