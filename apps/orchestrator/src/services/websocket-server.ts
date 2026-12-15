@@ -22,6 +22,8 @@ export function isTrustedOwnerSocketOrigin(
 }
 
 export interface OwnerSocketPrincipal {
+  /** Opaque DB session identifier; server-internal context for step-up checks. */
+  sessionId: string;
   actorId: string;
   actorKind: 'project_owner';
   providerUserId: string;
@@ -36,6 +38,7 @@ export async function authenticateSocketCredentials(input: {
   const principal = await input.ownerIdentityStore.resolveSession(input.ownerToken);
   if (!principal) throw new Error('Owner session is invalid or expired');
   return {
+    sessionId: principal.sessionId,
     actorId: principal.ownerIdentityId,
     actorKind: 'project_owner',
     providerUserId: principal.providerUserId,
