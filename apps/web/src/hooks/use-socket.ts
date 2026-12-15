@@ -33,7 +33,7 @@ export function useSocket() {
 
     const socket = io(ORCHESTRATOR_URL, {
       transports: ['websocket'],
-      auth: { token: process.env.NEXT_PUBLIC_ENCEP_ACCESS_TOKEN ?? '' },
+      withCredentials: true,
       reconnection: true,
       reconnectionDelay: 1000,
       reconnectionAttempts: Infinity,
