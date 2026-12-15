@@ -3,6 +3,7 @@ import {
   analyzeSmartIntelligenceRequest,
   createSmartIntelligenceRequest,
 } from '@encep/shared';
+import type { SmartIntelligenceRequest } from '@encep/shared';
 
 function request(
   text: string,
