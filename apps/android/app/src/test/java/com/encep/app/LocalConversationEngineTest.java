@@ -62,7 +62,7 @@ public class LocalConversationEngineTest {
         java.util.List<SmartIntelligenceContract.ContextItem> context =
                 java.util.Arrays.asList(
                         new SmartIntelligenceContract.ContextItem(
-                                "Pengguna: perbaiki tampilan Android",
+                                "Pengguna: perbaiki tampilan aplikasi",
                                 SmartIntelligenceContract.ContextSource.CONVERSATION, true));
         String reply = LocalConversationEngine.respond("perbaiki itu", 0, context);
         assertTrue(reply.contains("tampilan") || reply.contains("ruang lingkup"));
