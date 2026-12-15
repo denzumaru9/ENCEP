@@ -41,7 +41,7 @@ public final class SmartIntelligenceCore {
         boolean explicitPlan = lower.startsWith("rencanakan:") || lower.startsWith("buat rencana:");
         String prompt = explicitPlan
                 ? message.substring(message.indexOf(':') + 1).trim() : message;
-        SmartIntelligenceContract.Intent intent = classifyIntent(prompt);
+        SmartIntelligenceContract.Intent intent = classifyIntent(message);
         List<String> evidence = collectEvidence(prompt, intent);
         SmartIntelligenceContract.Confidence confidence = evidence.size() > 1
                 ? SmartIntelligenceContract.Confidence.HIGH
