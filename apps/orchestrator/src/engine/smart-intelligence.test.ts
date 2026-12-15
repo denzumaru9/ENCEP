@@ -45,6 +45,7 @@ describe('shared Smart Intelligence Core v2', () => {
 
     expect(result.intent).toBe('unknown');
     expect(result.status).toBe('needs_clarification');
+    expect(result.route).toBe('unsupported');
     expect(result.evidence.length).toBeGreaterThan(1);
   });
 
