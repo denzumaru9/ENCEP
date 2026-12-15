@@ -1277,3 +1277,440 @@ Batas penting: uji sandbox membuktikan containment runner CI, bukan integrasi
 runtime eksekusi pengguna ENCEP. Integrasi tersebut tetap berada dalam scope
 ECEP-S6. Penerimaan S5 tidak mengubah fase produk aktif, yaitu Fase 1 —
 SmartMock Engine v1, atau roadmap resmi 31 fase (Fase 0–30).
+
+ADDENDUM WAJIB — WORK BREAKDOWN TERPERINCI FASE 0–30
+======================================================================
+Tanggal: 2026-12-15
+Status: PEDOMAN DEKOMPOSISI PEKERJAAN; BUKAN PERUBAHAN FASE ATAU ACCEPTANCE GATE
+
+TUJUAN DAN KEKUATAN DOKUMEN
+--------------------------
+Addendum ini menetapkan work breakdown terperinci agar seluruh pekerjaan
+ENCEP tetap berada pada jalur roadmap. Addendum ini melengkapi, bukan
+menggantikan, nama fase, tujuan resmi, dependency, urutan, dan acceptance
+gate yang sudah ditetapkan pada bagian roadmap sebelumnya.
+
+Ketentuan:
+1. Nama dan urutan Fase 0–30 tetap persis seperti grafik roadmap resmi.
+2. Daftar tugas di bawah adalah cakupan kerja minimum untuk perencanaan,
+   audit gap, implementasi, integrasi, dan pengujian. Daftar ini bukan izin
+   untuk mengerjakan semua fase sekaligus.
+3. Hanya fase aktif yang boleh menjadi fokus implementasi utama. Pekerjaan
+   fase berikutnya hanya boleh dilakukan jika merupakan dependency/prasyarat
+   langsung yang sudah diizinkan; selebihnya dicatat sebagai backlog.
+4. Acceptance gate resmi pada definisi fase dan ketetapan roadmap tetap
+   mengikat. Addendum ini tidak menurunkan, mengganti, atau menyatakan
+   acceptance gate baru telah terpenuhi.
+5. Setiap task harus memiliki hubungan eksplisit dengan tujuan fase, modul
+   terdampak, dependency, risiko, test, dan bukti. Task tanpa hubungan
+   langsung dengan fase aktif tidak boleh dikerjakan sebagai scope aktif.
+6. Untuk setiap task, laporkan status PLANNED, IN PROGRESS, IMPLEMENTED,
+   TESTED, VALIDATED, atau ACCEPTED secara terpisah. ACCEPTED hanya setelah
+   keputusan eksplisit pemilik proyek dan bukti yang sesuai.
+7. Build/CI sukses, kode yang sudah ada, PR merged, atau dokumentasi saja
+   tidak otomatis berarti fase diterima.
+8. Merge, release, deploy, produksi, biaya, signing/secret, migrasi produksi,
+   dan tindakan eksternal berisiko tetap memerlukan persetujuan eksplisit.
+
+FORMAT WAJIB WORK ITEM
+----------------------
+Setiap task yang diturunkan dari daftar fase harus mencatat:
+- ID task dan fase resmi;
+- tujuan serta hubungan ke milestone/acceptance gate resmi;
+- kondisi awal dan gap yang dibuktikan;
+- komponen/file/API/data yang terdampak;
+- dependency dan asumsi;
+- rencana implementasi yang terukur;
+- unit/integration/regression/E2E/security tests yang relevan;
+- bukti: diff, hasil test, CI, artifact, commit SHA, dan review;
+- risiko, blocker, dan keputusan yang diperlukan;
+- status implementasi, pengujian, validasi, dan acceptance secara terpisah.
+
+WORK BREAKDOWN PER FASE
+-----------------------
+
+FASE 0 — REPOSITORY STABILIZATION & AUDIT
+Tujuan: baseline repository dan aplikasi yang stabil serta dapat direproduksi.
+- Inventarisasi monorepo, aplikasi, package, service, bahasa, framework,
+  dependency, build system, test system, CI, dan konfigurasi runtime.
+- Petakan entry point, modul, API, skema data, alur startup, dan dependency.
+- Verifikasi instalasi dependency yang reproducible dan lockfile konsisten.
+- Verifikasi build dan test baseline per target aplikasi yang benar-benar ada.
+- Audit konfigurasi environment, secret, permission, dan data persistence.
+- Catat bug/blocker aktual, kompatibilitas, modul usang, dan technical debt.
+- Standardisasi identitas repository/aplikasi tanpa memutus kompatibilitas.
+- Sediakan dokumentasi arsitektur, hasil audit, dan bukti verifikasi perangkat.
+- Jangan menambah fitur produk yang tidak diperlukan untuk stabilisasi.
+
+FASE 1 — SMARTMOCK ENGINE V1
+Tujuan: simulasi routing specialist deterministik untuk pengujian.
+- Inventarisasi specialist, role, batas jumlah, prioritas, dan aturan routing.
+- Definisikan input/output contract dan perilaku untuk input kosong/tidak valid.
+- Implementasikan routing deterministik dan normalisasi limit.
+- Tetapkan aturan pengecualian/inclusion specialist sesuai kontrak resmi.
+- Buat shared fixtures dan parser yang digunakan lintas platform.
+- Integrasikan fixture ke Android dan Orchestrator.
+- Uji determinisme, ID, limit, urutan, edge case, dan parity routing.
+- Tegaskan label simulasi; jangan mengklaim output sebagai eksekusi AI/tool nyata.
+- Dokumentasikan batas parity yang belum mencakup event/cancellation/execution.
+
+FASE 2 — SMART INTELLIGENCE CORE V2
+Tujuan: pemahaman intent, konteks, dan tindak lanjut secara konsisten.
+- Audit baseline aktual, kontrak, call path Android/Orchestrator, dan test gap.
+- Definisikan typed intent, confidence/ambiguity, evidence, dan context provenance.
+- Klasifikasikan pertanyaan, instruksi, persetujuan, penolakan, dan follow-up.
+- Tangani jawaban pendek, input acak, instruksi kurang lengkap, dan konteks hilang.
+- Gunakan hanya konteks percakapan yang tersedia dan tepercaya.
+- Minta klarifikasi jika maksud atau parameter penting belum cukup jelas.
+- Integrasikan shared contract ke Android, Web, dan Orchestrator yang relevan.
+- Cegah stale intelligence state antar pesan, sesi, dan conversation.
+- Buat fixtures, unit, integration, regression, dan cross-platform tests.
+- Uji skenario nyata di Android/Web dan catat mismatch serta batasan.
+- Jangan menjalankan tool atau aksi eksternal hanya dari klasifikasi intent.
+
+FASE 3 — CREATOR IDENTITY & CRITICAL SECURITY
+Tujuan: identitas Creator, autentikasi, session, dan otorisasi yang aman.
+- Definisikan Creator identity, account lifecycle, dan ownership model.
+- Implementasikan GitHub OAuth dengan PKCE dan validasi callback/state.
+- Implementasikan WebAuthn/passkey memakai library kriptografi tepercaya.
+- Amankan session cookie, expiry, rotation, logout, revocation, dan CSRF.
+- Terapkan authorization server-side pada API, resource, dan WebSocket.
+- Terapkan isolasi data antar-Creator dan pemeriksaan ownership.
+- Lindungi secret, token, callback URL, origin, dan konfigurasi deployment.
+- Tambahkan step-up authentication untuk tindakan sensitif sesuai kebijakan.
+- Uji akses anonim, cross-Creator, replay, invalid state, expiry, dan revocation.
+- Verifikasi HTTPS, origin/RP ID, reverse proxy, dan konfigurasi produksi.
+
+FASE 4 — CREATOR INTELLIGENCE & GOAL ENGINE
+Tujuan: mengubah tujuan Creator menjadi task yang dapat dilacak.
+- Definisikan model Goal, Task, status, prioritas, dan ownership.
+- Implementasikan create/read/update/cancel task dengan authorization.
+- Pecah goal menjadi milestone dan subtasks dengan kriteria selesai.
+- Modelkan dependency, urutan, blocking, dan conflict antar-task.
+- Buat prioritization dan scheduling yang dapat dijelaskan.
+- Simpan progress, hasil, error, retry, dan cancellation.
+- Hubungkan Goal Engine ke percakapan, agent, dan dashboard.
+- Buat progress reporting dan pemulihan task yang gagal.
+- Uji dependency graph, concurrency, ownership, idempotency, dan state transition.
+
+FASE 5 — GENERAL INTELLIGENCE & MULTIDISCIPLINARY REASONING
+Tujuan: penalaran lintas domain berbasis bukti dan ketidakpastian.
+- Definisikan reasoning/task contract, konteks, asumsi, dan batas kemampuan.
+- Klasifikasikan domain dan tentukan kebutuhan specialist.
+- Pecah masalah kompleks menjadi submasalah yang dapat diverifikasi.
+- Gabungkan hasil lintas bidang dengan provenance.
+- Bedakan fakta, asumsi, estimasi, opini, dan kesimpulan.
+- Deteksi kontradiksi, informasi kurang, dan ketidakpastian.
+- Buat evaluator konsistensi, relevansi, dan kelengkapan jawaban.
+- Hubungkan reasoning dengan Goal Engine dan Knowledge Infrastructure.
+- Uji multi-step tasks, adversarial input, ambiguity, dan reproducibility.
+
+FASE 6 — KNOWLEDGE & RESEARCH INFRASTRUCTURE
+Tujuan: ingestion, indexing, retrieval, dan provenance pengetahuan.
+- Definisikan document/source registry, ownership, metadata, dan lifecycle.
+- Implementasikan ingestion dan extraction untuk format yang didukung.
+- Buat chunking, normalization, deduplication, dan metadata enrichment.
+- Implementasikan lexical dan semantic/vector indexing sesuai arsitektur.
+- Buat retrieval API dengan filter akses Creator dan source provenance.
+- Catat versi sumber, waktu ingestion, freshness, dan status indexing.
+- Tangani update, deletion, re-index, invalidation, dan ingestion failure.
+- Evaluasi precision/recall, relevansi, citation grounding, dan data isolation.
+- Uji file rusak, ukuran besar, prompt injection dalam dokumen, dan akses ilegal.
+
+FASE 7 — UNIVERSAL PLATFORM INTEGRATION HUB
+Tujuan: konektor eksternal modular dengan scope dan credential terkontrol.
+- Definisikan connector registry, manifest, schema, dan lifecycle.
+- Buat OAuth authorization, scope consent, callback, refresh, dan revocation.
+- Simpan credential melalui secret storage; hindari secret di client/log.
+- Buat API adapter, webhook receiver, signature verification, dan event mapping.
+- Terapkan rate limit, timeout, retry/backoff, idempotency, dan circuit breaking.
+- Catat audit event, koneksi, health, dan error tanpa membocorkan credential.
+- Integrasikan platform sesuai kebutuhan roadmap dan izin pengguna.
+- Sediakan connector disable/disconnect dan penghapusan credential.
+- Uji token expired, scope terbatas, replay webhook, provider outage, dan tenant isolation.
+
+FASE 8 — OPPORTUNITY & REVENUE INTELLIGENCE
+Tujuan: identifikasi peluang dan analisis kelayakan bisnis.
+- Definisikan sumber data, freshness, kualitas, dan batas penggunaannya.
+- Kumpulkan kebutuhan, masalah pelanggan, tren, dan alternatif pasar.
+- Segmentasikan pasar dan kelompok pengguna.
+- Susun hipotesis peluang produk/jasa dan proposisi nilai.
+- Analisis kompetitor dan substitusi dengan sumber yang dapat ditelusuri.
+- Estimasikan biaya, pendapatan, margin, dan asumsi utama.
+- Buat risk/feasibility assessment dan opportunity scoring yang transparan.
+- Uji konsistensi kalkulasi dan tandai data yang belum terverifikasi.
+
+FASE 9 — PRODUCT & SERVICE FACTORY
+Tujuan: alur terstruktur dari spesifikasi hingga artefak produk.
+- Buat product brief, requirement, acceptance criteria, dan scope.
+- Hasilkan spesifikasi fungsional/nonfungsional dan arsitektur awal.
+- Buat template project, scaffold, dan standar repository.
+- Hubungkan UI/UX planning, API/data design, dan implementation planning.
+- Integrasikan code generation/editing hanya pada workspace yang diizinkan.
+- Jalankan test, lint, typecheck, build, dependency, dan security checks.
+- Kelola version, changelog, artifacts, dan provenance.
+- Verifikasi hasil build/run pada target yang dinyatakan.
+- Jangan merge, release, atau deploy tanpa persetujuan.
+
+FASE 10 — MARKETING & CUSTOMER INTELLIGENCE
+Tujuan: pengelolaan insight pelanggan dan evaluasi pemasaran.
+- Definisikan customer profile, consent, segmentation, dan data retention.
+- Integrasikan sumber feedback/engagement yang diizinkan.
+- Buat campaign, channel, content, dan calendar planning.
+- Hubungkan konten ke segment, objective, dan campaign.
+- Buat analytics engagement, conversion, dan performance.
+- Kelola feedback, sentiment, dan issue classification secara proporsional.
+- Sediakan reporting dengan sumber dan batas representativitas data.
+- Uji akses data pelanggan, consent, retention, dan akurasi metrik.
+
+FASE 11 — BUSINESS AUTOMATION ENGINE
+Tujuan: workflow automation yang terukur dan dapat dihentikan.
+- Definisikan workflow, trigger, event, condition, branch, dan action schema.
+- Buat workflow editor/definition dan versioning.
+- Implementasikan scheduler, queue, worker, dan execution state.
+- Terapkan idempotency, timeout, retry/backoff, dead-letter, dan recovery.
+- Buat approval step untuk tindakan yang berdampak eksternal/sensitif.
+- Sediakan pause, cancel, replay terkontrol, dan emergency stop.
+- Catat input/output, actor, waktu, hasil, dan audit trail.
+- Uji concurrency, duplicate event, partial failure, dan permission boundary.
+
+FASE 12 — BUSINESS FINANCIAL ANALYTICS
+Tujuan: laporan keuangan operasional yang konsisten dan dapat direkonsiliasi.
+- Definisikan chart/category, currency, timezone, dan period convention.
+- Implementasikan transaksi pemasukan/pengeluaran dan sumber data.
+- Buat import, validation, deduplication, dan reconciliation.
+- Hitung cash flow, budget, revenue, cost, margin, dan ringkasan periode.
+- Buat forecast dengan asumsi dan interval ketidakpastian yang jelas.
+- Sediakan dashboard, export, dan audit perubahan.
+- Uji rounding, currency conversion, missing/duplicate transaction, dan totals.
+- Batasi akses dan lindungi data finansial Creator.
+
+FASE 13 — AUTONOMOUS BUSINESS MANAGER
+Tujuan: koordinasi operasi bisnis dengan batas otorisasi yang tegas.
+- Satukan status goal, workflow, produk, pelanggan, dan finansial.
+- Buat operational state model dan business task orchestration.
+- Deteksi exception, keterlambatan, dan penyimpangan KPI.
+- Hasilkan rekomendasi dengan alasan, bukti, dan dampak.
+- Bedakan rekomendasi, simulasi, dan tindakan yang benar-benar dijalankan.
+- Terapkan approval untuk transaksi/perubahan eksternal dan keputusan berdampak.
+- Sediakan monitoring, audit trail, rollback/compensation bila memungkinkan.
+- Uji least privilege, approval bypass, failure recovery, dan tenant isolation.
+
+FASE 14 — PERFORMANCE & GROWTH LEARNING
+Tujuan: evaluasi performa dan peningkatan berbasis eksperimen.
+- Definisikan KPI, metric owner, formula, baseline, dan sumber.
+- Kumpulkan hasil aktual dan bandingkan dengan target.
+- Buat trend, cohort, funnel, dan bottleneck analysis sesuai data tersedia.
+- Rancang eksperimen dengan hipotesis dan success criteria.
+- Catat perubahan, periode, hasil, confounder, dan keterbatasan.
+- Hasilkan rekomendasi yang dapat diuji dan diukur.
+- Buat regression checks untuk definisi metrik dan kualitas data.
+
+FASE 15 — MARKET DATA INFRASTRUCTURE
+Tujuan: data pasar tervalidasi, konsisten, dan memiliki provenance.
+- Definisikan provider, instrument, exchange, timezone, dan calendar.
+- Implementasikan ingestion batch/stream sesuai sumber yang tersedia.
+- Normalisasi schema, timestamp, currency, symbol, dan corporate actions.
+- Simpan historical data dan metadata lisensi/penggunaan.
+- Validasi completeness, freshness, duplicates, outliers, dan gaps.
+- Tangani provider outage, rate limit, retry, dan source failover.
+- Buat data quality dashboard dan reproducible dataset snapshot.
+- Uji konsistensi lintas provider dan batas keterlambatan data.
+
+FASE 16 — STOCK INTELLIGENCE
+Tujuan: analisis informasi saham berdasarkan data yang tervalidasi.
+- Buat instrument lookup, watchlist, dan company profile.
+- Sajikan harga/historis dengan timestamp dan sumber.
+- Implementasikan indikator teknikal dengan formula teruji.
+- Sajikan metrik fundamental beserta periode dan provenance.
+- Buat screener/filter dan perbandingan instrumen.
+- Hubungkan berita/pengumuman dengan sumber dan waktu publikasi.
+- Tampilkan keterlambatan, missing data, dan keterbatasan analisis.
+- Uji formula, split/dividend adjustment, timezone, dan data gaps.
+
+FASE 17 — CRYPTO INTELLIGENCE
+Tujuan: analisis data aset kripto dengan kualitas sumber dan risiko yang jelas.
+- Buat asset/market registry dan symbol mapping.
+- Integrasikan data harga, volume, market cap, dan historis.
+- Normalisasi exchange, pair, timestamp, dan currency.
+- Buat trend, volatility, liquidity, dan market comparison analytics.
+- Validasi outlier, wash-volume indicators bila datanya tersedia, dan provider gaps.
+- Tampilkan sumber, freshness, dan perbedaan antar-exchange.
+- Uji precision, data mapping, dan kegagalan provider.
+
+FASE 18 — RISK INTELLIGENCE
+Tujuan: pengukuran risiko dan skenario dengan asumsi transparan.
+- Definisikan risk metrics, model, parameter, dan batas penggunaan.
+- Implementasikan volatility, drawdown, exposure, dan concentration analysis.
+- Buat correlation/covariance dengan periode dan metode eksplisit.
+- Sediakan scenario analysis dan stress testing.
+- Evaluasi missing data, outlier, regime changes, dan model limitations.
+- Tampilkan asumsi, sensitivitas, dan ketidakpastian.
+- Uji formula, reproducibility, dan robustness pada dataset berbeda.
+
+FASE 19 — BACKTESTING & PAPER TRADING
+Tujuan: simulasi strategi tanpa mengirim transaksi uang sungguhan.
+- Definisikan strategy interface, portfolio state, dan event model.
+- Implementasikan historical simulation dengan timestamp yang benar.
+- Modelkan fee, spread, slippage, latency, dan execution assumptions.
+- Cegah look-ahead bias, survivorship bias, dan data leakage.
+- Buat paper ledger dan simulasi order/fill tanpa broker execution.
+- Hitung return, drawdown, exposure, turnover, dan benchmark comparison.
+- Pisahkan in-sample/out-of-sample dan walk-forward evaluation.
+- Uji deterministic replay dan rekonsiliasi hasil.
+- Tidak menghubungkan live trading tanpa scope dan otorisasi terpisah.
+
+FASE 20 — MARKET LEARNING ENGINE
+Tujuan: mengukur kualitas prediksi dan mendeteksi degradasi model.
+- Buat model/strategy registry dan versioned evaluation dataset.
+- Simpan prediction, timestamp, input provenance, dan outcome aktual.
+- Hitung prediction error dan calibration metrics yang sesuai.
+- Deteksi drift, data quality degradation, dan perubahan distribusi.
+- Buat benchmark, regression suite, dan model comparison.
+- Catat keputusan perubahan model dan alasan berbasis bukti.
+- Uji leakage, reproducibility, delayed labels, dan false alarms.
+
+FASE 21 — CENTRAL EXECUTIVE ASSISTANT
+Tujuan: satu orchestrator percakapan untuk mengoordinasikan kapabilitas ENCEP.
+- Definisikan central assistant state, request lifecycle, dan response contract.
+- Hubungkan intent/context dengan Goal Engine, specialist, knowledge, dan tools.
+- Buat routing, delegation, synthesis, dan clarification.
+- Tampilkan progress, status task, hasil, dan error secara jujur.
+- Terapkan permission checks sebelum pemanggilan tool.
+- Tangani timeout, cancellation, partial result, dan provider failure.
+- Uji end-to-end conversation, context isolation, dan duplicate request.
+
+FASE 22 — MULTI-AGENT COLLABORATION
+Tujuan: kerja multi-agent terkoordinasi dan dapat diverifikasi.
+- Buat agent registry, role, capability, dan version.
+- Definisikan task contract, input/output schema, dan resource budget.
+- Buat assignment, scheduling, handoff, dan shared task state.
+- Terapkan least privilege per agent dan pembatasan tool.
+- Buat reviewer independen, conflict detection, dan resolution.
+- Catat provenance, hasil, token/resource use, dan error.
+- Cegah agent menyetujui atau menaikkan permission dirinya sendiri.
+- Uji determinism yang relevan, deadlock, duplicate work, dan isolation.
+
+FASE 23 — PERSISTENT MEMORY SYSTEM
+Tujuan: memori jangka panjang dengan privasi, kontrol, dan provenance.
+- Definisikan jenis memori, owner, source, confidence, dan retention.
+- Implementasikan store, update, retrieval, summarization, dan versioning.
+- Pisahkan memory scope pengguna, proyek, dan sistem.
+- Terapkan access control, correction, deletion, export, dan retention policy.
+- Cegah prompt injection/data tidak tepercaya menjadi instruksi.
+- Tampilkan provenance dan freshness pada memory retrieval.
+- Uji cross-user leakage, stale memory, deletion lifecycle, dan retrieval quality.
+
+FASE 24 — AI PROVIDER INFRASTRUCTURE
+Tujuan: provider/model abstraction dan reliability.
+- Definisikan provider/model registry dan capability metadata.
+- Buat adapter contract untuk request, response, streaming, dan error.
+- Integrasikan provider yang disetujui dengan secret handling aman.
+- Buat model selection/fallback berdasarkan capability, availability, dan policy.
+- Terapkan timeout, retry, cancellation, rate limit, dan budget controls.
+- Ukur latency, error rate, token usage, dan biaya.
+- Uji schema compatibility, provider outage, streaming interruption, dan fallback.
+- Hindari logging prompt/secret/sensitive data yang tidak diperlukan.
+
+FASE 25 — FREE & LOW-COST RUNTIME
+Tujuan: runtime hemat biaya, modular, dan dapat dipindahkan.
+- Petakan komponen frontend, API/orchestrator, database, cache, queue, worker,
+  storage, dan execution runtime.
+- Evaluasi opsi gratis/low-cost beserta kuota, cold start, batas CPU/RAM,
+  storage, egress, dan kebijakan penggunaan.
+- Pisahkan konfigurasi local, preview, staging, dan production.
+- Optimalkan resource, autosuspend, caching, batching, dan job scheduling.
+- Buat usage/cost monitoring dan budget alerts.
+- Rancang fallback/migrasi jika kuota gratis berubah atau habis.
+- Verifikasi backup, restore, portability, dan vendor lock-in.
+- Jangan membuat resource berbayar atau mengubah produksi tanpa persetujuan.
+
+FASE 26 — ADVANCED SECURITY HARDENING
+Tujuan: hardening end-to-end untuk aplikasi dan runtime.
+- Lakukan threat modeling dan asset/trust-boundary inventory.
+- Audit authentication, authorization, tenant isolation, dan session lifecycle.
+- Terapkan secret handling, rotation, redaction, dan no-secret-by-default.
+- Terapkan input validation, output encoding, rate limit, dan abuse controls.
+- Isolasi filesystem, process, network, dan runtime execution.
+- Terapkan resource limits, timeout, cancellation, cleanup, dan audit.
+- Lakukan dependency, supply-chain, container, dan configuration scanning.
+- Uji privilege escalation, data leakage, sandbox escape boundary, dan SSRF.
+- Siapkan incident response, backup, recovery, dan security regression tests.
+
+FASE 27 — TOOL & SKILL ECOSYSTEM
+Tujuan: katalog tools/skills dan eksekusi terotorisasi termasuk perangkat.
+- Definisikan tool/skill manifest, schema, version, capability, dan owner.
+- Buat discovery, registry, installation/enablement, dan lifecycle.
+- Terapkan permission per tool, scope, user consent, dan audit trail.
+- Buat uniform execution contract, result/error normalization, timeout,
+  cancellation, dan idempotency.
+- Integrasikan terminal/shell, filesystem, Git/GitHub, test runner, compiler,
+  build tools, logs, dan artifact handling yang benar-benar tersedia.
+- Hubungkan tool execution ke Execution Broker dan runtime terisolasi.
+- Implementasikan Local Android Runtime sesuai batas sandbox dan Android API.
+- Sediakan integrasi pembukaan aplikasi dan UI interaction yang diizinkan,
+  dengan permission transparan, kontrol pengguna, dan emergency stop.
+- Terapkan konfirmasi untuk tindakan sensitif/berdampak eksternal; jangan
+  membaca atau menyimpan kredensial rahasia pengguna melalui UI automation.
+- Uji permission denial, revocation, cancellation, timeout, auditability,
+  dan kegagalan runtime tanpa merusak runtime lain.
+
+FASE 28 — VOICE INTELLIGENCE
+Tujuan: interaksi suara dua arah dengan kontrol privasi.
+- Definisikan audio session dan permission lifecycle.
+- Integrasikan speech-to-text dan text-to-speech provider/engine.
+- Buat streaming audio input/output dan buffering.
+- Implementasikan voice activity detection dan turn-taking.
+- Tangani interruption, barge-in, silence, timeout, dan reconnect.
+- Dukung bahasa, locale, dan pengaturan suara yang disepakati.
+- Sediakan indikator mikrofon, recording state, dan kontrol stop.
+- Uji akurasi, latency, noise, interruption, dan permission revocation.
+
+FASE 29 — ADVANCED CREATOR INTERFACE
+Tujuan: antarmuka terpadu untuk fitur ENCEP yang telah tersedia.
+- Tetapkan information architecture dan navigation.
+- Bangun chat, project, goal/task, agent, knowledge, dan tool views.
+- Bangun file/workspace/terminal dan execution progress views sesuai izin.
+- Sediakan memory, connector, permission, dan account settings.
+- Sediakan notification, error, loading, empty, dan recovery states.
+- Pastikan responsive behavior, accessibility, localization, dan design system.
+- Integrasikan status backend secara nyata; jangan menampilkan kemampuan palsu.
+- Uji Android dan web pada ukuran layar/perangkat yang didukung.
+
+FASE 30 — PROACTIVE INTELLIGENCE & PRODUCTION READINESS
+Tujuan: verifikasi kesiapan produksi dan operasi berkelanjutan.
+- Buat proactive event/task detection dengan opt-in, policy, dan kontrol.
+- Implementasikan scheduler, reminder, dan notification lifecycle.
+- Sediakan health checks, metrics, structured logs, tracing, dan alerting.
+- Jalankan load, stress, soak, reliability, dan recovery tests.
+- Verifikasi security, privacy, authorization, dan data isolation end-to-end.
+- Uji backup/restore, disaster recovery, migration, dan rollback plan.
+- Verifikasi deployment, HTTPS, domain, secrets, database, cache, dan runtime.
+- Sediakan runbook, incident response, maintenance, dan release procedure.
+- Jalankan full end-to-end acceptance untuk seluruh alur produk.
+- Tutup hanya setelah seluruh acceptance gate Fase 0–30 dipenuhi dan
+  penerimaan tiap fase dapat diverifikasi.
+
+ATURAN DEPENDENCY DAN ANTI-DEVIASI
+----------------------------------
+- Jalankan fase secara berurutan sesuai roadmap; dependency boleh dikerjakan
+  lebih dahulu hanya jika diperlukan untuk acceptance fase aktif dan tidak
+  melanggar urutan/otorisasi.
+- Fase aktif saat ini harus selalu dibaca dari bagian STATUS ROADMAP terbaru,
+  bukan ditentukan dari addendum ini.
+- Untuk Fase 2 yang aktif pada snapshot 2026-12-15, prioritasnya adalah audit
+  baseline Smart Intelligence, kontrak, integrasi Android/Orchestrator,
+  gap tests, dan acceptance checks Fase 2. Fitur fase lain bukan scope aktif
+  kecuali dependency langsung yang dibuktikan dan diizinkan.
+- Pekerjaan lintas fase ECEP harus dipetakan ke fase resmi dan tidak boleh
+  menjadi alasan mengerjakan fitur masa depan lebih awal.
+- Jika suatu pekerjaan tidak cocok dengan task fase aktif, masukkan ke backlog
+  dengan alasan, dependency, dan fase target; jangan mengerjakannya diam-diam.
+- Jangan mengubah nama/urutan fase, status penerimaan, dependency, atau
+  acceptance gate melalui daftar task ini.
+- Jika rincian ini bertentangan dengan definisi fase/acceptance gate yang lebih
+  spesifik di bagian roadmap lain, definisi resmi fase dan ketetapan terbaru
+  yang berlaku; catat konflik dan minta keputusan sebelum perubahan scope.
+- Setiap perubahan pada roadmap ini harus melalui review diff dan pencatatan
+  alasan. Perubahan arah, scope, dependency, acceptance gate, atau fase aktif
+  memerlukan persetujuan eksplisit pemilik proyek.
