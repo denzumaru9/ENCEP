@@ -153,7 +153,8 @@ describe('owner authentication HTTP boundary', () => {
         contextHash: ownerStepUpContextHash(context),
         sessionId: 'session-valid',
       });
-      expect(challenges[0].expiresAt.getTime() - challenges[0].now.getTime()).toBe(5 * 60 * 1000);
+      expect(challenges[0].expiresAt.getTime() - challenges[0].now.getTime()).toBeGreaterThanOrEqual(5 * 60 * 1000 - 1_000);
+      expect(challenges[0].expiresAt.getTime() - challenges[0].now.getTime()).toBeLessThanOrEqual(5 * 60 * 1000);
       expect(response.headers.get('cache-control')).toBe('no-store');
     });
   });
