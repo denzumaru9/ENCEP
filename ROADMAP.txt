@@ -13,6 +13,53 @@ Program ENCEP Elite Engineering & Continuous Evolution Program (ECEP)
 ditetapkan sebagai PROGRAM LINTAS FASE yang berjalan berkelanjutan di atas
 roadmap 31 fase. ECEP bukan Fase 31 dan tidak menggantikan fase mana pun.
 
+
+ATURAN WAJIB — PEMERIKSAAN ROADMAP SEBELUM MENAMBAHKAN KEMAMPUAN ENCEP
+-----------------------------------------------------------------------
+Ketetapan pemilik proyek (2026-12-15):
+
+1. Sebelum mengusulkan, merencanakan, atau mengimplementasikan kemampuan,
+   fitur, atau peningkatan baru untuk ENCEP, periksa ROADMAP.txt terbaru
+   secara menyeluruh, termasuk seluruh Fase 0–30, pemetaan ECEP, dan
+   subroadmap yang relevan. Jangan hanya memeriksa fase aktif atau
+   mengandalkan ingatan/ringkasan percakapan.
+2. Cocokkan kebutuhan baru dengan tujuan, ruang lingkup, milestone,
+   dependency, dan acceptance gate seluruh fase. Catat fase yang sudah
+   memuat kemampuan tersebut serta bukti implementasinya jika tersedia.
+3. JIKA KEMAMPUAN SUDAH TERCANTUM DI ROADMAP:
+   - HENTIKAN usulan penambahan sebagai kemampuan baru, duplikasi,
+     perluasan scope, atau fase/milestone tambahan.
+   - Jangan membangun ulang atau memajukan implementasinya di luar urutan.
+   - Jika berada dalam fase aktif, lanjutkan hanya pekerjaan yang memang
+     diperlukan untuk milestone dan acceptance gate fase aktif tersebut.
+   - Jika dialokasikan ke fase berikutnya, catat/defer sampai fase dan
+     dependency resminya tercapai; lanjutkan pekerjaan jalur utama yang
+     sedang aktif.
+   - Keberadaan di roadmap tidak boleh dianggap sebagai bukti bahwa fitur
+     sudah diimplementasikan atau diterima.
+4. JIKA KEMAMPUAN TIDAK DITEMUKAN DI SELURUH ROADMAP:
+   - Lanjutkan analisis kebutuhan dan susun usulan yang terhubung dengan
+     tujuan produk, dependency, risiko, biaya, keamanan, serta acceptance
+     criteria.
+   - Implementasi hanya boleh dimulai jika sesuai scope fase aktif dan
+     otorisasi yang berlaku. Jika memerlukan perubahan roadmap, fase,
+     prioritas, atau acceptance gate, ajukan perubahan kepada pemilik
+     proyek dan tunggu persetujuan eksplisit sebelum mengubah arah.
+   - Jangan menyisipkan kemampuan baru secara diam-diam ke fase yang tidak
+     sesuai atau membuat fase tambahan sendiri.
+5. Setiap pemeriksaan harus melaporkan hasil secara jelas:
+   kemampuan ditemukan/tidak ditemukan, fase dan bagian roadmap terkait,
+   status implementasi yang terbukti, serta keputusan lanjutkan, defer,
+   atau hentikan penambahan.
+6. Jika roadmap atau subroadmap tidak dapat dibaca, tidak lengkap, atau
+   saling bertentangan, hentikan penambahan kemampuan yang terdampak dan
+   selesaikan pemeriksaan/penyelarasan dokumen terlebih dahulu.
+7. Aturan ini berlaku untuk semua kemampuan ENCEP, termasuk NLU,
+   reasoning, code intelligence, memory, agent, provider/model, tools,
+   runtime, Android, dan integrasi. Aturan ini tidak mengubah nama,
+   urutan, dependency, scope, atau acceptance gate 31 fase resmi.
+
+
 A. GRAFIK ROADMAP RESMI — 31 FASE
 ---------------------------------
 Fase 0  — Repository Stabilization & Audit
