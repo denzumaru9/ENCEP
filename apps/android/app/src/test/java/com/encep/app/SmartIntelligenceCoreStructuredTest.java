@@ -26,6 +26,17 @@ public class SmartIntelligenceCoreStructuredTest {
     }
 
     @Test
+    public void multipleKeywordMatchesDoNotClaimHighConfidence() {
+        SmartIntelligenceContract.Request request = SmartIntelligenceContract.Request.local(
+                "req-confidence", "Audit keamanan aplikasi dan cek OWASP vulnerability");
+
+        SmartIntelligenceContract.Result result = SmartIntelligenceCore.analyze(request, 0);
+
+        assertEquals(SmartIntelligenceContract.Confidence.MEDIUM, result.confidence);
+        assertTrue(result.evidence.size() > 1);
+    }
+
+    @Test
     public void cloudCandidateIsOnlyRoutingMetadataAndDoesNotInvokeProvider() {
         SmartIntelligenceContract.Request request = new SmartIntelligenceContract.Request(
                 "req-cloud", "conversation-1", "Audit keamanan aplikasi", "id-ID",
