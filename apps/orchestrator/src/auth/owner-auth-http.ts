@@ -162,6 +162,8 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
         authUrl.searchParams.set('client_id', config.githubClientId);
         authUrl.searchParams.set('redirect_uri', config.githubCallbackUrl);
         authUrl.searchParams.set('scope', 'read:user');
+        authUrl.searchParams.set('allow_signup', 'false');
+        authUrl.searchParams.set('prompt', 'select_account');
         authUrl.searchParams.set('state', state);
         authUrl.searchParams.set('code_challenge', challenge);
         authUrl.searchParams.set('code_challenge_method', 'S256');
