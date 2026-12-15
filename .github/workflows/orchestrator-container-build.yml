@@ -32,12 +32,71 @@ concurrency:
 
 jobs:
   build:
-    name: Build Orchestrator container image
+    name: Build and smoke-test Orchestrator container
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: encep
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: encep
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U encep -d encep"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build container image (no push)
+      - name: Build Orchestrator container image (no push)
         run: docker build --file apps/orchestrator/Dockerfile --tag encep-orchestrator:ci .
+
+      - name: Apply migrations to ephemeral CI PostgreSQL
+        run: |
+          docker run --rm --network host \
+            -e DATABASE_URL="postgresql://encep:ci-only-password@127.0.0.1:5432/encep?schema=public" \
+            encep-orchestrator:ci \
+            pnpm --filter @encep/orchestrator exec prisma migrate deploy --schema=prisma/schema.prisma
+
+      - name: Start container and verify PostgreSQL, Redis, and health endpoint
+        run: |
+          set -eu
+          docker run -d --name encep-orchestrator-smoke --network host \
+            -e DATABASE_URL="postgresql://encep:ci-only-password@127.0.0.1:5432/encep?schema=public" \
+            -e REDIS_URL="redis://127.0.0.1:6379" \
+            -e ENCEP_ADAPTER=mock \
+            -e ENCEP_HOOK_SECRET="ci-only-hook-secret-0123456789abcdef" \
+            encep-orchestrator:ci
+          cleanup() {
+            docker logs encep-orchestrator-smoke || true
+            docker rm -f encep-orchestrator-smoke >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:4000/health; then
+              echo
+              echo "Orchestrator container connected to ephemeral PostgreSQL and Redis."
+              exit 0
+            fi
+            if [ "$(docker inspect --format='{{.State.Running}}' encep-orchestrator-smoke)" != "true" ]; then
+              echo "Orchestrator container exited before becoming healthy."
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "Orchestrator health endpoint did not become ready in time."
+          exit 1
