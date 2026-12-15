@@ -11,6 +11,14 @@ import type { OwnerIdentityStore } from '../auth/owner-identity-store.js';
 
 const OWNER_SESSION_COOKIE = 'encep_owner_session';
 
+/** Legacy shared credentials may authenticate ordinary sockets, never owner identity. */
+export function isValidLegacyAccessToken(configuredToken: string | undefined, suppliedToken: unknown): boolean {
+  if (!configuredToken || typeof suppliedToken !== 'string' || suppliedToken.length === 0) return false;
+  const expectedBuffer = Buffer.from(configuredToken);
+  const suppliedBuffer = Buffer.from(suppliedToken);
+  return suppliedBuffer.length === expectedBuffer.length && timingSafeEqual(suppliedBuffer, expectedBuffer);
+}
+
 function readCookie(header: string | undefined, name: string): string | null {
   if (!header) return null;
   for (const part of header.split(';')) {
@@ -64,14 +72,9 @@ export class WebSocketServer {
 
         // The legacy shared token may still open ordinary sessions, but never
         // creates an owner principal or authorizes owner-only operations.
-        if (accessToken) {
-          const supplied = String(socket.handshake.auth?.token ?? '');
-          const expectedBuffer = Buffer.from(accessToken);
-          const suppliedBuffer = Buffer.from(supplied);
-          if (suppliedBuffer.length !== expectedBuffer.length || !timingSafeEqual(suppliedBuffer, expectedBuffer)) {
-            next(new Error('Unauthorized'));
-            return;
-          }
+        if (!accessToken || !isValidLegacyAccessToken(accessToken, socket.handshake.auth?.token)) {
+          next(new Error('Authentication required'));
+          return;
         }
         socket.data.ownerPrincipal = null;
         next();
