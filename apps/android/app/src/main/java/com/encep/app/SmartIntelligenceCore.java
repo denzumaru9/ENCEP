@@ -1,5 +1,8 @@
 package com.encep.app;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -12,6 +15,167 @@ public final class SmartIntelligenceCore {
     private static final SmartMockEngine MOCK_ENGINE = new SmartMockEngine();
 
     private SmartIntelligenceCore() {}
+
+    /**
+     * Produces a structured, provider-neutral decision. A cloud candidate is
+     * metadata only: this method never performs network or provider calls.
+     */
+    public static SmartIntelligenceContract.Result analyze(
+            SmartIntelligenceContract.Request request, int taskCount) {
+        if (request == null || request.text.trim().isEmpty()) {
+            return result(request == null ? null : request.requestId,
+                    SmartIntelligenceContract.Intent.UNKNOWN,
+                    SmartIntelligenceContract.Confidence.LOW,
+                    Collections.<String>emptyList(), null,
+                    SmartIntelligenceContract.Route.UNSUPPORTED,
+                    "Request text is empty or unavailable.",
+                    "Pesan masih kosong. Tulis instruksi atau pertanyaan.",
+                    SmartIntelligenceContract.CapabilityLabel.FALLBACK,
+                    Arrays.asList("Tidak ada analisis yang dijalankan."),
+                    SmartIntelligenceContract.Status.FAILED,
+                    Collections.<String>emptyList());
+        }
+
+        String message = request.text.trim();
+        String lower = message.toLowerCase(Locale.ROOT);
+        boolean explicitPlan = lower.startsWith("rencanakan:") || lower.startsWith("buat rencana:");
+        String prompt = explicitPlan
+                ? message.substring(message.indexOf(':') + 1).trim() : message;
+        SmartIntelligenceContract.Intent intent = classifyIntent(prompt);
+        List<String> evidence = collectEvidence(prompt, intent);
+        SmartIntelligenceContract.Confidence confidence = evidence.size() > 1
+                ? SmartIntelligenceContract.Confidence.HIGH
+                : evidence.isEmpty() ? SmartIntelligenceContract.Confidence.LOW
+                : SmartIntelligenceContract.Confidence.MEDIUM;
+
+        boolean localAvailable = request.capabilities.contains(
+                SmartIntelligenceContract.Capability.LOCAL_RULE_BASED);
+        boolean cloudEligible = request.capabilities.contains(
+                SmartIntelligenceContract.Capability.CLOUD_MODEL)
+                && request.connectivity == SmartIntelligenceContract.Connectivity.ONLINE
+                && request.policy.allowCloudRouting;
+
+        if (intent == SmartIntelligenceContract.Intent.UNKNOWN) {
+            return result(request.requestId, intent, confidence, evidence, null,
+                    SmartIntelligenceContract.Route.UNSUPPORTED,
+                    "No supported local intent was identified.",
+                    "Permintaan ini belum didukung oleh pemahaman lokal ENCEP. Coba jelaskan tujuan atau domainnya dengan lebih spesifik.",
+                    SmartIntelligenceContract.CapabilityLabel.FALLBACK,
+                    Arrays.asList("Tidak ada model generatif atau provider yang dipanggil."),
+                    SmartIntelligenceContract.Status.UNSUPPORTED,
+                    Collections.<String>emptyList());
+        }
+
+        if (localAvailable) {
+            List<String> specialists = MOCK_ENGINE.selectSpecialists(prompt);
+            return result(request.requestId, intent, confidence, evidence, null,
+                    SmartIntelligenceContract.Route.LOCAL,
+                    "The required deterministic local capability is available.",
+                    buildAnalysis(prompt, explicitPlan, taskCount),
+                    SmartIntelligenceContract.CapabilityLabel.LOCAL_RULE_BASED,
+                    Arrays.asList("Analisis berbasis aturan dan pencocokan kata kunci; bukan AI generatif.",
+                            "Rekomendasi spesialis bukan handoff atau eksekusi tugas."),
+                    SmartIntelligenceContract.Status.COMPLETED, specialists);
+        }
+
+        if (cloudEligible) {
+            return result(request.requestId, intent, confidence, evidence, null,
+                    SmartIntelligenceContract.Route.CLOUD_CANDIDATE,
+                    "Cloud routing is permitted and available, but provider invocation is out of scope.",
+                    "Permintaan memerlukan kapabilitas cloud. ENCEP hanya menandai kandidat routing; belum ada provider yang dipanggil.",
+                    SmartIntelligenceContract.CapabilityLabel.FALLBACK,
+                    Arrays.asList("Cloud candidate bukan bukti model telah dipanggil.",
+                            "Integrasi provider ditangani pada Fase 24."),
+                    SmartIntelligenceContract.Status.COMPLETED,
+                    Collections.<String>emptyList());
+        }
+
+        return result(request.requestId, intent, confidence, evidence, null,
+                SmartIntelligenceContract.Route.UNSUPPORTED,
+                "The required capability is unavailable under the current policy or connectivity.",
+                "Kapabilitas untuk permintaan ini belum tersedia pada konfigurasi lokal saat ini.",
+                SmartIntelligenceContract.CapabilityLabel.FALLBACK,
+                Arrays.asList("Tidak ada pemanggilan jaringan atau provider."),
+                SmartIntelligenceContract.Status.UNSUPPORTED,
+                Collections.<String>emptyList());
+    }
+
+    private static SmartIntelligenceContract.Result result(
+            String requestId, SmartIntelligenceContract.Intent intent,
+            SmartIntelligenceContract.Confidence confidence, List<String> evidence,
+            String clarification, SmartIntelligenceContract.Route route,
+            String routeReason, String response,
+            SmartIntelligenceContract.CapabilityLabel capabilityLabel,
+            List<String> limitations, SmartIntelligenceContract.Status status,
+            List<String> specialists) {
+        return new SmartIntelligenceContract.Result(requestId, intent, confidence,
+                evidence, clarification, route, routeReason, response,
+                capabilityLabel, limitations, specialists, status);
+    }
+
+    private static SmartIntelligenceContract.Intent classifyIntent(String text) {
+        String lower = text.toLowerCase(Locale.ROOT);
+        if (containsAny(lower, "keamanan", "security", "vulnerability", "kerentanan", "owasp")) {
+            return SmartIntelligenceContract.Intent.SECURITY;
+        }
+        if (containsAny(lower, "performa", "performance", "lambat", "beban", "load")) {
+            return SmartIntelligenceContract.Intent.PERFORMANCE;
+        }
+        if (containsAny(lower, "database", "basis data", "sql", "postgres", "query")) {
+            return SmartIntelligenceContract.Intent.DATABASE;
+        }
+        if (containsAny(lower, "android", "mobile", "aplikasi hp", "apk")) {
+            return SmartIntelligenceContract.Intent.ANDROID;
+        }
+        if (containsAny(lower, "ui", "ux", "tampilan", "antarmuka", "desain")) {
+            return SmartIntelligenceContract.Intent.UI_UX;
+        }
+        if (containsAny(lower, "test", "testing", "pengujian", "bug", "error")) {
+            return SmartIntelligenceContract.Intent.TESTING_DEBUGGING;
+        }
+        if (lower.startsWith("rencanakan:") || lower.startsWith("buat rencana:")) {
+            return SmartIntelligenceContract.Intent.PLANNING;
+        }
+        return SmartIntelligenceContract.Intent.UNKNOWN;
+    }
+
+    private static List<String> collectEvidence(
+            String text, SmartIntelligenceContract.Intent intent) {
+        String lower = text.toLowerCase(Locale.ROOT);
+        List<String> evidence = new ArrayList<>();
+        switch (intent) {
+            case SECURITY:
+                addEvidence(lower, evidence, "keamanan", "security", "vulnerability", "kerentanan", "owasp");
+                break;
+            case PERFORMANCE:
+                addEvidence(lower, evidence, "performa", "performance", "lambat", "beban", "load");
+                break;
+            case DATABASE:
+                addEvidence(lower, evidence, "database", "basis data", "sql", "postgres", "query");
+                break;
+            case ANDROID:
+                addEvidence(lower, evidence, "android", "mobile", "aplikasi hp", "apk");
+                break;
+            case UI_UX:
+                addEvidence(lower, evidence, "ui", "ux", "tampilan", "antarmuka", "desain");
+                break;
+            case TESTING_DEBUGGING:
+                addEvidence(lower, evidence, "test", "testing", "pengujian", "bug", "error");
+                break;
+            case PLANNING:
+                evidence.add("explicit planning command");
+                break;
+            default:
+                break;
+        }
+        return evidence;
+    }
+
+    private static void addEvidence(String text, List<String> evidence, String... terms) {
+        for (String term : terms) {
+            if (containsAny(text, term)) evidence.add("keyword:" + term);
+        }
+    }
 
     public static String respond(String input, int taskCount) {
         String message = input == null ? "" : input.trim();
@@ -39,12 +203,7 @@ public final class SmartIntelligenceCore {
     }
 
     private static boolean hasRecognizedDomain(String text) {
-        return containsAny(text, "keamanan", "security", "vulnerability", "kerentanan", "owasp",
-                "performa", "performance", "lambat", "beban", "load",
-                "database", "basis data", "sql", "postgres", "query",
-                "android", "mobile", "aplikasi hp", "apk",
-                "ui", "ux", "tampilan", "antarmuka", "desain",
-                "test", "testing", "pengujian", "bug", "error");
+        return classifyIntent(text) != SmartIntelligenceContract.Intent.UNKNOWN;
     }
 
     static String buildAnalysis(String prompt, boolean explicitPlan, int taskCount) {
