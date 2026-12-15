@@ -224,7 +224,25 @@ public class SmartIntelligenceCoreStructuredTest {
 
         String response = SmartIntelligenceCore.respond("bisa", 0, context);
 
-        assertTrue(response.contains("konteks percakapan sebelumnya"));
+        assertTrue(response.contains("Saya ENCEP"));
+        assertTrue(response.contains("belum memakai model AI generatif"));
+    }
+
+    @Test
+    public void recentConversationWindowUsesMultipleTrustedTurns() {
+        java.util.List<SmartIntelligenceContract.ContextItem> context =
+                java.util.Arrays.asList(
+                        new SmartIntelligenceContract.ContextItem(
+                                "Pengguna: Saya ingin audit keamanan aplikasi",
+                                SmartIntelligenceContract.ContextSource.CONVERSATION, true),
+                        new SmartIntelligenceContract.ContextItem(
+                                "ENCEP: Apakah kamu ingin saya lanjutkan audit keamanan aplikasi?",
+                                SmartIntelligenceContract.ContextSource.CONVERSATION, true));
+
+        String response = SmartIntelligenceCore.respond("Lanjutkan itu", 0, context);
+
+        assertTrue(response.contains("KEAMANAN"));
+        assertTrue(response.contains("RULE-BASED LOCAL"));
     }
 
     @Test
