@@ -379,6 +379,7 @@ model OwnerSession {
   expiresAt       DateTime
   revokedAt       DateTime?
   stepUpAt        DateTime?
+  stepUpContextHash String?
 
   @@index([ownerIdentityId, expiresAt])
   @@index([expiresAt, revokedAt])
@@ -389,6 +390,7 @@ model OwnerAuthChallenge {
   ownerIdentityId String?
   ownerIdentity   OwnerIdentity?             @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   challengeHash   String                     @unique
+  contextHash     String?
   purpose         OwnerAuthChallengePurpose
   expiresAt       DateTime
   consumedAt      DateTime?
@@ -403,6 +405,10 @@ model OwnerAuthAudit {
   ownerIdentity   OwnerIdentity?         @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   providerUserId  String?
   credentialId   String?
+  scope          String?
+  targetId       String?
+  targetRevision Int?
+  targetCommitSha String?
   action          String
   outcome         OwnerAuthAuditOutcome
   reason          String
