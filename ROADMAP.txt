@@ -125,15 +125,19 @@ Ringkasan hasil Fase 1:
 
 FASE 2 — SMART INTELLIGENCE CORE V2
 -----------------------------------
-Status: AKTIF — tahap pemeriksaan baseline dan pemetaan implementasi.
-Komponen Smart Intelligence Core serta adaptasi Android/pengujian telah ada
-secara parsial. Langkah pertama adalah menilai baseline aktual, kontrak,
-integrasi, celah tes, dan acceptance checks sesuai definisi Fase 2 di roadmap.
-Jangan menyatakan Fase 2 selesai atau diterima hanya berdasarkan komponen yang
-sudah ada atau CI fase lain.
+Status: AKTIF — implementasi Smart Intelligence Core v2 sedang berjalan.
+Pemilik proyek menyetujui pada 2026-12-15 scope Android-first, deterministic,
+offline-first, kontrak keputusan terstruktur versi 1, adapter semantik
+Orchestrator, dan 13 acceptance criteria yang dicatat pada
+ docs/phase2/SMART_INTELLIGENCE_CORE_V2_ACCEPTANCE.md.
+Implementasi dilakukan pada branch terisolasi dan belum dianggap tervalidasi
+atau diterima sampai build/test/CI pada exact SHA dan review bukti selesai.
+Jangan menyatakan Fase 2 selesai hanya berdasarkan komponen yang tersedia
+atau CI fase lain.
 
-Dependency: Fase 0 dan Fase 1 telah diterima. Pekerjaan Fase 2 harus tetap
-mengikuti scope dan acceptance gate Fase 2 yang sudah ditetapkan di roadmap.
+Dependency: Fase 0 dan Fase 1 telah diterima. Fase 2 tetap tidak mencakup
+provider AI generatif, eksekusi tool nyata, penugasan agen, memory persisten,
+atau perubahan database/infrastruktur.
 
 PEMBARUAN STATUS FASE 1 — PR #53 (2026-12-15)
 ------------------------------------------------
