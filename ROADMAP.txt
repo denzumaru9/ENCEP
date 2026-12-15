@@ -156,11 +156,16 @@ Batasan hasil yang diterima:
   perubahan database/infrastruktur, dan kontrol perangkat berada di luar
   scope Fase 2.
 
-STATUS INTEGRASI: PR #61 masih OPEN dan belum di-merge. Penerimaan pemilik
-atas hasil Fase 2 telah dicatat; integrasi ke main dan aktivasi Fase 3 menunggu
-proses merge tersendiri. Penerimaan ini TIDAK memberikan izin merge, release,
-atau deployment produksi. Cloudflare preview otomatis untuk PR bukan deploy
-produksi.
+STATUS INTEGRASI: PR #61 TELAH DI-MERGE ke main pada 2026-12-15
+melalui squash merge.
+- Merge commit: 5f6e5316a9e37bdb70c612c2b3942052ce775813.
+- Exact PR head yang digabung: 734a5771c0e57c324c4eb954e5bddbc3eb493950.
+- Empat workflow pada exact PR head tersebut SUCCESS: ENCEP Workspace
+  Validation, Phase 1 SmartMock shared fixtures, Android Offline Core, dan
+  ECEP-S5 Quality and Security Gate.
+- Merge ini hanya mengintegrasikan scope Fase 2 yang telah diterima.
+  Tidak ada release atau deployment produksi.
+- Cloudflare preview otomatis untuk PR bukan deploy produksi.
 
 Dependency: Fase 0 dan Fase 1 telah diterima sebelum Fase 2.
 
