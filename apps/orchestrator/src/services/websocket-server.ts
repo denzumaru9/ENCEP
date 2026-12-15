@@ -11,14 +11,6 @@ import type { OwnerIdentityStore } from '../auth/owner-identity-store.js';
 
 const OWNER_SESSION_COOKIE = 'encep_owner_session';
 
-/** Legacy shared credentials may authenticate ordinary sockets, never owner identity. */
-export function isValidLegacyAccessToken(configuredToken: string | undefined, suppliedToken: unknown): boolean {
-  if (!configuredToken || typeof suppliedToken !== 'string' || suppliedToken.length === 0) return false;
-  const expectedBuffer = Buffer.from(configuredToken);
-  const suppliedBuffer = Buffer.from(suppliedToken);
-  return suppliedBuffer.length === expectedBuffer.length && timingSafeEqual(suppliedBuffer, expectedBuffer);
-}
-
 export interface OwnerSocketPrincipal {
   actorId: string;
   actorKind: 'project_owner';
@@ -27,25 +19,17 @@ export interface OwnerSocketPrincipal {
 
 export async function authenticateSocketCredentials(input: {
   ownerToken: string | null;
-  configuredLegacyToken: string | undefined;
-  suppliedLegacyToken: unknown;
   ownerIdentityStore: OwnerIdentityStore | null;
-}): Promise<OwnerSocketPrincipal | null> {
-  if (input.ownerToken) {
-    if (!input.ownerIdentityStore) throw new Error('Owner authentication is unavailable');
-    const principal = await input.ownerIdentityStore.resolveSession(input.ownerToken);
-    if (!principal) throw new Error('Owner session is invalid or expired');
-    return {
-      actorId: principal.ownerIdentityId,
-      actorKind: 'project_owner',
-      providerUserId: principal.providerUserId,
-    };
-  }
-
-  if (!isValidLegacyAccessToken(input.configuredLegacyToken, input.suppliedLegacyToken)) {
-    throw new Error('Authentication required');
-  }
-  return null;
+}): Promise<OwnerSocketPrincipal> {
+  if (!input.ownerToken) throw new Error('Authentication required');
+  if (!input.ownerIdentityStore) throw new Error('Owner authentication is unavailable');
+  const principal = await input.ownerIdentityStore.resolveSession(input.ownerToken);
+  if (!principal) throw new Error('Owner session is invalid or expired');
+  return {
+    actorId: principal.ownerIdentityId,
+    actorKind: 'project_owner',
+    providerUserId: principal.providerUserId,
+  };
 }
 
 function readCookie(header: string | undefined, name: string): string | null {
@@ -77,7 +61,6 @@ export class WebSocketServer {
       maxHttpBufferSize: 1024 * 1024,
     });
 
-    const accessToken = process.env.ENCEP_ACCESS_TOKEN;
     this.io.use(async (socket, next) => {
       try {
         const ownerToken = readCookie(socket.request.headers.cookie, OWNER_SESSION_COOKIE);
@@ -92,8 +75,6 @@ export class WebSocketServer {
         // A present but invalid owner cookie must not fall back to a legacy credential.
         socket.data.ownerPrincipal = await authenticateSocketCredentials({
           ownerToken,
-          configuredLegacyToken: accessToken,
-          suppliedLegacyToken: socket.handshake.auth?.token,
           ownerIdentityStore: this.ownerIdentityStore,
         });
         next();
