@@ -21,12 +21,12 @@ Rundown ini menerjemahkan arah kerja yang dibahas menjadi urutan pelaksanaan. Ka
 | 1 | Tetapkan ruang lingkup dan kontrak Core | Batas tanggung jawab, request/result contract, serta hubungan Core dengan SmartMock terdokumentasi dan ditinjau | Terdokumentasi; disetujui sebagai basis implementasi, bukan acceptance gate resmi |
 | 2 | Susun struktur input dan output | Model terstruktur untuk request, intent, context, status, capability label, route, dan response | Diimplementasikan; unit tests lulus |
 | 3 | Tingkatkan pemahaman intent | Klasifikasi lokal deterministik dengan kategori dan evidence yang dapat diuji | Diimplementasikan; regression tests lulus |
-| 4 | Tambahkan pemahaman konteks jangka pendek | Memakai beberapa pesan terakhir secara terbatas, berurutan, dan memiliki provenance; menafsirkan follow-up dan jawaban afirmatif | Implementasi multi-turn window (maks. 6 pesan/2.000 karakter) dan regression tests pada branch; CI baru menunggu |
+| 4 | Tambahkan pemahaman konteks jangka pendek | Memakai beberapa pesan terakhir secara terbatas, berurutan, dan memiliki provenance; menafsirkan follow-up dan jawaban afirmatif | Implementasi multi-turn window (maks. 6 pesan/2.000 karakter) dan regression tests; Android Offline Core SUCCESS pada exact head b07cff9 |
 | 5 | Tambahkan confidence dan evidence | Tingkat keyakinan yang tidak memberi presisi palsu serta sinyal pendukung keputusan | Diimplementasikan; confidence konservatif dan evidence diuji |
 | 6 | Tangani ambiguitas | Status/pertanyaan klarifikasi saat informasi tidak cukup, alih-alih menebak | Diimplementasikan; prompt ambigu dan multi-domain diuji |
 | 7 | Perjelas mekanisme routing | Keputusan local, cloud-candidate, atau unsupported beserta alasan; rekomendasi spesialis tetap bukan handoff | Diimplementasikan; cloud-candidate hanya metadata, tanpa provider invocation |
 | 8 | Pisahkan Core dan SmartMock | Batas analisis, rekomendasi, simulasi, dan eksekusi nyata tetap tegas | Diimplementasikan; SmartMock tetap simulasi dan rekomendasi bukan eksekusi |
-| 9 | Perluas pengujian | Regression tests untuk intent, prompt ambigu/campuran, konteks, input boundary, offline/fallback, dan determinisme | Baseline CI sebelumnya lulus; tes multi-turn terbaru ditambahkan dan menunggu CI pada head baru |
+| 9 | Perluas pengujian | Regression tests untuk intent, prompt ambigu/campuran, konteks, input boundary, offline/fallback, dan determinisme | Tes multi-turn terbaru termasuk dalam Android Offline Core SUCCESS dan Workspace Validation SUCCESS pada exact head b07cff9 |
 | 10 | Validasi integrasi Android | Alur aplikasi memakai kontrak Core secara konsisten dan tetap berfungsi pada kondisi lokal/offline | Integrasi diuji melalui Android unit tests dan APK build; uji perangkat nyata masih diperlukan |
 
 ## 3. Batas fase dan dependency
@@ -101,13 +101,13 @@ Bukti tersebut membantu review. Bukti CI saja tidak berarti Fase 2 diterima; pen
 
 ## 7. Snapshot validasi implementasi (2026-12-15)
 
-Exact PR head yang divalidasi: `45b10a1f6a8a8cefe7dffa51d3497f3f3fb2969f`.
+Exact PR head yang divalidasi: `b07cff9646b894212528b18d28081bec5f1f7ad9`.
 
 Workflow GitHub Actions pada exact head tersebut:
-- Android Offline Core, run `49493140019`: SUCCESS (unit tests, debug APK, release APK dan signing verification).
-- ENCEP Workspace Validation, run `49493140131`: SUCCESS (TypeScript, backend tests, workspace build, dependency checks).
-- Phase 1 SmartMock shared fixtures, run `49493140224`: SUCCESS.
-- ECEP-S5 Quality and Security Gate, run `49493140105`: SUCCESS (isolated container boundary, dependency audit, full-history secret scan, dan verifikasi branch).
+- Android Offline Core, run `49500133081`: SUCCESS (unit tests, debug APK, release APK dan signing verification).
+- ENCEP Workspace Validation, run `49500132952`: SUCCESS (TypeScript, backend tests, workspace build, dependency checks).
+- Phase 1 SmartMock shared fixtures, run `49500132996`: SUCCESS.
+- ECEP-S5 Quality and Security Gate, run `49500132975`: SUCCESS (isolated container boundary, dependency audit, full-history secret scan, dan verifikasi branch).
 
 Batas bukti:
 - Validasi ini membuktikan hasil CI pada exact head tersebut, bukan acceptance Fase 2.
@@ -135,7 +135,7 @@ File yang diubah:
 - apps/android/app/src/main/java/com/encep/app/LocalConversationEngine.java
 - apps/android/app/src/test/java/com/encep/app/SmartIntelligenceCoreStructuredTest.java
 
-Tes regresi baru mencakup input acak bdjsjdn, jawaban pendek ya/bisa/tidak/oke, konteks percakapan tepercaya, beberapa turn konteks, dan jawaban afirmatif pada pertanyaan perkenalan. CI pada commit perubahan konteks multi-turn ini belum terpicu/terverifikasi; uji visual di perangkat Android fisik juga belum dilakukan. Perubahan ini tidak mengubah acceptance gate resmi atau status penerimaan Fase 2.
+Tes regresi baru mencakup input acak bdjsjdn, jawaban pendek ya/bisa/tidak/oke, konteks percakapan tepercaya, beberapa turn konteks, dan jawaban afirmatif pada pertanyaan perkenalan. CI pada exact head b07cff9646b894212528b18d28081bec5f1f7ad9 telah selesai: Android Offline Core run 49500133081, Workspace Validation run 49500132952, ECEP-S5 run 49500132975, dan SmartMock fixtures run 49500132996 semuanya SUCCESS. Uji visual/interaksi di perangkat Android fisik masih belum dilakukan. Perubahan ini tidak mengubah acceptance gate resmi atau status penerimaan Fase 2.
 
 ## 9. Arsitektur tiga lapisan memori (2026-12-15)
 
@@ -164,4 +164,19 @@ Rancangan ini dicatat dalam rundown agar batas tanggung jawab memori jelas. Impl
 - Regression tests mencakup beberapa turn dan jawaban afirmatif kontekstual.
 - Batas: heuristic ini bukan pemahaman bahasa umum dan belum mengerjakan seluruh ragam jawaban afirmatif atau intent multi-turn.
 
+## 10. Pembaruan validasi exact head (2026-12-15)
 
+PR #56 head `b07cff9646b894212528b18d28081bec5f1f7ad9` telah divalidasi oleh empat workflow:
+- Android Offline Core run `49500133081`: SUCCESS.
+- ENCEP Workspace Validation run `49500132952`: SUCCESS.
+- ECEP-S5 Quality and Security Gate run `49500132975`: SUCCESS.
+- Phase 1 SmartMock shared fixtures run `49500132996`: SUCCESS.
+
+Dengan demikian, tes regresi short-term context yang ditambahkan pada branch tercakup dalam workflow Android Offline Core yang berhasil. Hasil ini tidak menggantikan pengujian manual pada perangkat Android fisik dan tidak menjadi penerimaan resmi Fase 2.
+
+Pekerjaan yang masih terbuka pada jalur Fase 2:
+1. Pengujian alur percakapan multi-turn dan tampilan bubble pada perangkat Android fisik.
+2. Pemeriksaan akhir integrasi Android berdasarkan perilaku nyata, bukan hanya unit test/build.
+3. Review akhir scope dan acceptance gate resmi bersama pemilik proyek.
+
+PR #56 tetap Draft/open dan belum di-merge. Tidak ada deployment produksi, provider invocation, persistent memory, atau perubahan database produksi.
