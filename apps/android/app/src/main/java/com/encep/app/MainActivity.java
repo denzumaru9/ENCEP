@@ -355,11 +355,13 @@ public class MainActivity extends Activity {
         databaseExecutor.execute(() -> {
             database.localMessageDao().insert(message);
             String reply;
+            List<SmartIntelligenceContract.ContextItem> conversationContext =
+                    buildConversationContext(conversationId, message.id);
             if (attachment != null && value.isEmpty()) {
                 reply = "Gambar berhasil disimpan pada percakapan. Analisis isi gambar belum tersedia pada mode offline.";
             } else if (attachment != null) {
                 reply = "Gambar dan pesan disimpan. Analisis isi gambar belum tersedia pada mode offline. " +
-                        LocalConversationEngine.respond(value, database.localTaskDao().getAll().size());
+                        LocalConversationEngine.respond(value, database.localTaskDao().getAll().size(), conversationContext);
             } else {
                 String normalized = value.trim();
                 if (normalized.toLowerCase(java.util.Locale.ROOT).startsWith("buat tugas:")) {
@@ -383,6 +385,25 @@ public class MainActivity extends Activity {
             refreshOnUi(false, true);
             runOnUiThread(() -> clearPendingImage());
         });
+    }
+
+
+    private List<SmartIntelligenceContract.ContextItem> buildConversationContext(
+            String conversationId, String currentMessageId) {
+        List<LocalMessage> messages = database.localMessageDao().getForConversation(conversationId);
+        List<SmartIntelligenceContract.ContextItem> context = new java.util.ArrayList<>();
+        for (int i = messages.size() - 1; i >= 0 && context.size() < 4; i--) {
+            LocalMessage item = messages.get(i);
+            if (item == null || item.id.equals(currentMessageId)
+                    || !"USER".equals(item.role) || item.content == null
+                    || item.content.trim().isEmpty()) continue;
+            String content = item.content.trim();
+            if (content.length() > 500) content = content.substring(0, 500);
+            context.add(new SmartIntelligenceContract.ContextItem(content,
+                    SmartIntelligenceContract.ContextSource.CONVERSATION, true));
+        }
+        java.util.Collections.reverse(context);
+        return context;
     }
 
     private void updateTaskStatus(String taskId, String status) {
