@@ -23,6 +23,24 @@ export interface OwnerSessionPrincipal {
   providerLogin: string;
 }
 
+export interface OwnerStepUpContext {
+  workItemId: string;
+  revision: number;
+  commitSha: string;
+}
+
+export function ownerStepUpContextHash(context: OwnerStepUpContext): string {
+  if (!context.workItemId || !Number.isInteger(context.revision) || context.revision < 0 ||
+      !/^[a-f0-9]{40}$/i.test(context.commitSha)) {
+    throw new Error('Invalid owner step-up context');
+  }
+  return sha256(JSON.stringify([
+    context.workItemId,
+    context.revision,
+    context.commitSha.toLowerCase(),
+  ]));
+}
+
 function sha256(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex');
 }
@@ -119,6 +137,10 @@ export class OwnerIdentityStore {
     ownerIdentityId?: string;
     providerUserId?: string;
     credentialId?: string;
+    scope?: string;
+    targetId?: string;
+    targetRevision?: number;
+    targetCommitSha?: string;
     action: string;
     outcome: 'success' | 'rejected';
     reason: string;
@@ -128,6 +150,10 @@ export class OwnerIdentityStore {
       ownerIdentityId: input.ownerIdentityId,
       providerUserId: input.providerUserId,
       credentialId: input.credentialId,
+      scope: input.scope,
+      targetId: input.targetId,
+      targetRevision: input.targetRevision,
+      targetCommitSha: input.targetCommitSha,
       action: input.action,
       outcome: input.outcome,
       reason: input.reason.slice(0, 240),
@@ -221,11 +247,11 @@ export class OwnerIdentityStore {
   }
 
   /** Mark the current unrevoked owner session as recently re-authenticated. */
-  async markSessionStepUp(token: string, now = new Date()): Promise<boolean> {
+  async markSessionStepUp(token: string, contextHash: string, now = new Date()): Promise<boolean> {
     if (!token) return false;
     const result = await this.prisma.ownerSession.updateMany({
       where: { tokenHash: sha256(token), revokedAt: null, expiresAt: { gt: now } },
-      data: { stepUpAt: now, lastSeenAt: now },
+      data: { stepUpAt: now, stepUpContextHash: contextHash, lastSeenAt: now },
     });
     return result.count === 1;
   }
@@ -234,6 +260,7 @@ export class OwnerIdentityStore {
     ownerIdentityId?: string;
     challenge: string;
     purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up';
+    contextHash?: string;
     expiresAt: Date;
     now: Date;
   }): Promise<void> {
@@ -242,6 +269,7 @@ export class OwnerIdentityStore {
     await this.prisma.ownerAuthChallenge.create({ data: {
       ownerIdentityId: input.ownerIdentityId,
       challengeHash: sha256(input.challenge),
+      contextHash: input.contextHash,
       purpose: input.purpose,
       expiresAt: input.expiresAt,
       createdAt: input.now,
@@ -249,10 +277,10 @@ export class OwnerIdentityStore {
   }
 
   /** Atomic one-time consume prevents challenge replay across concurrent requests. */
-  async consumeChallenge(challenge: string, purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up', now = new Date(), ownerIdentityId?: string): Promise<boolean> {
+  async consumeChallenge(challenge: string, purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up', now = new Date(), ownerIdentityId?: string, contextHash?: string): Promise<boolean> {
     if (!challenge) return false;
     const result = await this.prisma.ownerAuthChallenge.updateMany({
-      where: { challengeHash: sha256(challenge), purpose, consumedAt: null, expiresAt: { gt: now }, ...(ownerIdentityId ? { ownerIdentityId } : {}) },
+      where: { challengeHash: sha256(challenge), purpose, contextHash: contextHash ?? null, consumedAt: null, expiresAt: { gt: now }, ...(ownerIdentityId ? { ownerIdentityId } : {}) },
       data: { consumedAt: now },
     });
     return result.count === 1;
