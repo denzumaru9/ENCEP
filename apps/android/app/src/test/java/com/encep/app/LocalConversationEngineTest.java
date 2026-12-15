@@ -2,6 +2,7 @@ package com.encep.app;
 
 import org.junit.Test;
 
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 public class LocalConversationEngineTest {
@@ -13,7 +14,7 @@ public class LocalConversationEngineTest {
     @Test
     public void wordContainingHaiDoesNotTriggerGreeting() {
         String reply = LocalConversationEngine.respond("Saya memahami pesan ini", 0);
-        assertTrue(reply.contains("kemampuan memahami bahasa saya masih terbatas"));
+        assertTrue(reply.contains("belum menemukan maksud"));
     }
 
     @Test
@@ -34,8 +35,36 @@ public class LocalConversationEngineTest {
     }
 
     @Test
-    public void unknownRequestGetsHonestFallback() {
-        assertTrue(LocalConversationEngine.respond("jelaskan teori relativitas umum", 0)
-                .contains("belum memakai AI generatif"));
+    public void unknownRequestGetsMessageSpecificClarification() {
+        String reply = LocalConversationEngine.respond("jelaskan teori relativitas umum", 0);
+        assertTrue(reply.contains("jelaskan teori relativitas umum"));
+        assertTrue(reply.contains("belum menemukan maksud"));
+    }
+
+    @Test
+    public void differentUnknownMessagesReceiveDifferentResponses() {
+        String first = LocalConversationEngine.respond("coba", 0);
+        String second = LocalConversationEngine.respond("ceritakan tentang astronomi", 0);
+        assertTrue(first.contains("\"coba\""));
+        assertTrue(second.contains("\"ceritakan tentang astronomi\""));
+        assertNotEquals(first, second);
+    }
+
+    @Test
+    public void randomLookingInputGetsSpecificRewritePrompt() {
+        String reply = LocalConversationEngine.respond("dndkhke", 0);
+        assertTrue(reply.contains("\"dndkhke\""));
+        assertTrue(reply.contains("tulis ulang"));
+    }
+
+    @Test
+    public void contextualFollowUpUsesPreviousConversation() {
+        java.util.List<SmartIntelligenceContract.ContextItem> context =
+                java.util.Arrays.asList(
+                        new SmartIntelligenceContract.ContextItem(
+                                "Pengguna: perbaiki tampilan Android",
+                                SmartIntelligenceContract.ContextSource.CONVERSATION, true));
+        String reply = LocalConversationEngine.respond("perbaiki itu", 0, context);
+        assertTrue(reply.contains("tampilan") || reply.contains("ruang lingkup"));
     }
 }
