@@ -68,9 +68,10 @@ jobs:
       - name: Apply migrations to ephemeral CI PostgreSQL
         run: |
           docker run --rm --network host \
+            --entrypoint pnpm \
             -e DATABASE_URL="postgresql://encep:ci-only-password@127.0.0.1:5432/encep?schema=public" \
             encep-orchestrator:ci \
-            pnpm --filter @encep/orchestrator exec prisma migrate deploy --schema=prisma/schema.prisma
+            --filter @encep/orchestrator exec prisma migrate deploy --schema=prisma/schema.prisma
 
       - name: Start container and verify PostgreSQL, Redis, and health endpoint
         run: |
