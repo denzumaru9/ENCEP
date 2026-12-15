@@ -10,6 +10,7 @@ vi.mock('@simplewebauthn/server', () => ({
   verifyRegistrationResponse: vi.fn(),
 }));
 import { createOwnerAuthHandler } from './owner-auth-http.js';
+import { ownerStepUpContextHash } from './owner-identity-store.js';
 
 const ENV_KEYS = [
   'ENCEP_AUTH_ORIGIN', 'ENCEP_WEBAUTHN_RP_ID', 'GITHUB_CLIENT_ID',
@@ -127,7 +128,7 @@ describe('owner authentication HTTP boundary', () => {
 
 
   it('issues an owner-bound step-up challenge only for a valid owner session and CSRF cookie', async () => {
-    const challenges: Array<{ ownerIdentityId: string; challenge: string; purpose: string }> = [];
+    const challenges: Array<{ ownerIdentityId: string; challenge: string; purpose: string; contextHash: string; expiresAt: Date; now: Date }> = [];
     const store = {
       resolveSession: async () => ({ ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }),
       verifyCsrfToken: async (_token: string, csrf: string) => csrf === 'csrf-valid',
@@ -136,7 +137,7 @@ describe('owner authentication HTTP boundary', () => {
     };
     const handler = createOwnerAuthHandler(store as never);
     await withServer(handler, async (baseUrl) => {
-      const response = await fetch(baseUrl + '/auth/passkey/step-up/options', {
+      const response = await fetch(baseUrl + '/auth/passkey/step-up/options?workItemId=work-1&revision=4&commitSha=' + 'a'.repeat(40), {
         headers: {
           Origin: 'https://encep.example.test',
           Cookie: 'encep_owner_session=session-valid; encep_csrf=csrf-valid',
@@ -144,10 +145,12 @@ describe('owner authentication HTTP boundary', () => {
       });
       expect(response.status).toBe(200);
       expect(challenges).toHaveLength(1);
+      const context = { workItemId: 'work-1', revision: 4, commitSha: 'a'.repeat(40) };
       expect(challenges[0]).toMatchObject({
         ownerIdentityId: 'owner-1',
         challenge: 'step-up-challenge-value-123456',
         purpose: 'step_up',
+        contextHash: ownerStepUpContextHash(context),
       });
       expect(challenges[0].expiresAt.getTime() - challenges[0].now.getTime()).toBe(5 * 60 * 1000);
       expect(response.headers.get('cache-control')).toBe('no-store');
@@ -164,12 +167,20 @@ describe('owner authentication HTTP boundary', () => {
         publicKey: new Uint8Array([1, 2, 3]), transports: ['internal'],
       }) : null,
       getOwner: async () => ({ id: 'owner-1', status: 'active' }),
-      consumeChallenge: async (challenge: string, purpose: string, _now: Date, ownerId: string) => {
+      consumeChallenge: async (challenge: string, purpose: string, _now: Date, ownerId: string, contextHash: string) => {
         calls.push('consume');
-        return challenge === 'step-up-challenge-value-123456' && purpose === 'step_up' && ownerId === 'owner-1';
+        return challenge === 'step-up-challenge-value-123456' && purpose === 'step_up' &&
+          ownerId === 'owner-1' && contextHash === ownerStepUpContextHash({
+            workItemId: 'work-1', revision: 4, commitSha: 'a'.repeat(40),
+          });
       },
       updatePasskeyCounter: async (_id: string, counter: number) => { calls.push('counter:' + counter); },
-      markSessionStepUp: async (token: string) => { calls.push('step-up:' + token); return token === 'session-valid'; },
+      markSessionStepUp: async (token: string, contextHash: string) => {
+        calls.push('step-up:' + token);
+        return token === 'session-valid' && contextHash === ownerStepUpContextHash({
+          workItemId: 'work-1', revision: 4, commitSha: 'a'.repeat(40),
+        });
+      },
       recordAuthAudit: async () => { calls.push('audit'); },
     };
     const handler = createOwnerAuthHandler(store as never);
@@ -186,7 +197,7 @@ describe('owner authentication HTTP boundary', () => {
           'X-ENCEP-CSRF': 'csrf-valid',
           Cookie: 'encep_owner_session=session-valid; encep_csrf=csrf-valid',
         },
-        body: JSON.stringify({ id: 'credential-1', response: { clientDataJSON } }),
+        body: JSON.stringify({ id: 'credential-1', response: { clientDataJSON }, workItemId: 'work-1', revision: 4, commitSha: 'a'.repeat(40) }),
       });
       expect(response.status).toBe(200);
       expect(await response.json()).toMatchObject({ verified: true });
@@ -215,7 +226,7 @@ describe('owner authentication HTTP boundary', () => {
           'X-ENCEP-CSRF': 'csrf-valid',
           Cookie: 'encep_owner_session=session-valid; encep_csrf=csrf-valid',
         },
-        body: JSON.stringify({ id: 'credential-foreign', response: { clientDataJSON } }),
+        body: JSON.stringify({ id: 'credential-foreign', response: { clientDataJSON }, workItemId: 'work-1', revision: 4, commitSha: 'a'.repeat(40) }),
       });
       expect(response.status).toBe(403);
       expect(await response.json()).toMatchObject({
