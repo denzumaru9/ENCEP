@@ -12,6 +12,7 @@ import { createAdapter } from './adapters/index.js';
 import { AGENT_ROLES } from '@encep/shared';
 import type { PrismaClient } from '@prisma/client';
 import { OwnerIdentityStore } from './auth/owner-identity-store.js';
+import { createOwnerAuthHandler } from './auth/owner-auth-http.js';
 
 async function main() {
   const config = loadConfig();
@@ -40,9 +41,12 @@ async function main() {
   hookReceiver.setDb(db);
   const fileWatcher = new FileWatcher(eventBus);
 
-  // HTTP server handles both hooks (POST /hooks/event) and WebSocket upgrades
+  // HTTP server handles owner authentication, hooks, health, and WebSocket upgrades
   const hookHandler = hookReceiver.handler();
-  const httpServer = http.createServer((req, res) => {
+  const ownerIdentityStore = new OwnerIdentityStore(db);
+  const ownerAuthHandler = createOwnerAuthHandler(ownerIdentityStore);
+  const httpServer = http.createServer(async (req, res) => {
+    if (await ownerAuthHandler(req, res)) return;
     if (req.method === 'GET' && req.url === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ status: 'ok', adapter: config.ENCEP_ADAPTER }));
@@ -62,7 +66,7 @@ async function main() {
   const wsServer = new WebSocketServer(httpServer, eventBus);
   wsServer.setSessionGateway(sessionGateway);
   wsServer.setDb(db);
-  wsServer.setOwnerIdentityStore(new OwnerIdentityStore(db));
+  wsServer.setOwnerIdentityStore(ownerIdentityStore);
 
   // Recover sessions left ACTIVE by an unclean shutdown. They can be resumed on demand.
   await db.session.updateMany({ where: { status: 'ACTIVE' }, data: { status: 'IDLE' } });
