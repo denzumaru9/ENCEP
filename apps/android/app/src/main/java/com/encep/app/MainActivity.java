@@ -374,7 +374,8 @@ public class MainActivity extends Activity {
                         reply = "Tugas berhasil disimpan secara lokal: " + title + ". Tugas ini belum dijalankan.";
                     }
                 } else {
-                    reply = LocalConversationEngine.respond(value, database.localTaskDao().getAll().size());
+                    reply = LocalConversationEngine.respond(value,
+                            database.localTaskDao().getAll().size(), conversationContext);
                 }
             }
             LocalMessage response = new LocalMessage(
