@@ -27,3 +27,10 @@ Scope: Android application UI. This specification is the stable reference for fu
 - Do not alter the existing launcher icon.
 - Every future UI change must be compared against this document and the owner-approved reference screenshot. Any intentional deviation requires explicit owner approval.
 - A successful build is not visual acceptance; the owner must verify the rendered screen on a physical Android device.
+
+## Owner-approved design lock
+- The owner has explicitly approved the current ENCEP Android chat-screen design represented by the latest UI preview in this project conversation.
+- Treat this document and that approved preview as the permanent visual baseline. Do not redesign, restyle, rearrange, resize for aesthetic reasons, replace controls, change typography, or introduce/remove visual elements without the owner's explicit approval.
+- Preserve the approved black background, original ENCEP header logo, compact left menu, circular pencil/new-conversation control on the right, plain unboxed conversation rows, monospace message text, left-aligned ENCEP replies with dark-green ENCEP label, right-aligned KAMU messages, independently scrollable middle conversation viewport, fixed header, fixed bottom attachment/composer region, rounded pill composer, and simple unboxed green plus/send glyphs.
+- Functional bug fixes and accessibility/compatibility adjustments may be made only when they do not alter the approved visual appearance. If a necessary fix would visibly change the design, stop and request owner approval first.
+- Any future visual change requires a new, explicit owner instruction describing the change. A general request to fix bugs, build, test, or maintain the app is not permission to alter this design.
