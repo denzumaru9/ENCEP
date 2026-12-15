@@ -5,7 +5,7 @@ describe('OwnerLifecycleAuthorizer', () => {
   const now = new Date('2026-12-15T12:00:00.000Z');
 
   it('requires an active primary owner and recent step-up on the exact active session', async () => {
-    const ownerIdentity = { findFirst: vi.fn(async () => ({ id: 'owner-1' })) };
+    const ownerIdentity = { findFirst: vi.fn(async (): Promise<{ id: string } | null> => ({ id: 'owner-1' })) };
     const ownerSession = { findFirst: vi.fn(async () => ({ id: 'session-1' })) };
     const authorizer = new OwnerLifecycleAuthorizer({
       ownerIdentity, ownerSession,
