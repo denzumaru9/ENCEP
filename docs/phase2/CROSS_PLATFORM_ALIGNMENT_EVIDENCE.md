@@ -46,6 +46,7 @@ These are existing foundations; they must be extended or integrated rather than 
 
 - Added `analyzeSmartIntelligenceRequest(...)` as the shared provider-neutral analysis entry point.
 - Added greeting classification for the `general` intent while retaining clarification for unknown or multi-domain input.
+- Aligned shared behavior with Android for short valid replies, likely-random letter input, underspecified commands, and explicit contextual follow-ups. Short replies remain clarification states rather than being silently converted into inferred tasks.
 - Applied context policy, trusted conversation provenance, a six-item window, and a 2,000-character bound; short replies may use the latest trusted user-context item.
 - Added conservative local/cloud-candidate/unsupported routing based on declared capabilities, connectivity, and policy. Cloud-candidate remains metadata only; no provider is invoked.
 - Kept explicit limitations and empty specialist recommendations so analysis cannot be mistaken for agent/tool execution.
@@ -54,7 +55,8 @@ These are existing foundations; they must be extended or integrated rather than 
 
 ## Next in-scope work
 
-- Add shared parity fixtures against the Android v2 behavior; current tests cover the shared contract but do not yet prove Android/TypeScript parity.
+- Add shared parity fixtures against the Android v2 behavior; current tests exercise matching cases but do not yet consume one canonical fixture file on both platforms.
+- Review the remaining adapter-level difference: Android handles greetings in its conversation layer, while the shared contract reports them as `general`.
 - Decide whether the web client should consume `chat:intelligence` for a user-facing capability/clarification indicator, without duplicating or overriding the existing adapter response.
 - Keep physical Android multi-turn/UI verification outstanding until it can be performed on a device.
 
