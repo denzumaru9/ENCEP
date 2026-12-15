@@ -33,7 +33,7 @@ describe('OwnerLifecycleAuthorizer', () => {
   });
 
   it('rejects missing session context, inactive owners, and sessions without fresh step-up', async () => {
-    const ownerIdentity = { findFirst: vi.fn(async () => ({ id: 'owner-1' })) };
+    const ownerIdentity = { findFirst: vi.fn(async (): Promise<{ id: string } | null> => ({ id: 'owner-1' })) };
     const ownerSession = { findFirst: vi.fn(async () => null) };
     const authorizer = new OwnerLifecycleAuthorizer({
       ownerIdentity, ownerSession,
