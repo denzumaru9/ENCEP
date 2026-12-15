@@ -15,8 +15,8 @@ public interface LocalMessageDao {
     @Query("SELECT * FROM local_messages WHERE conversationId = :conversationId ORDER BY createdAt ASC")
     List<LocalMessage> getForConversation(String conversationId);
 
-    @Query("SELECT * FROM local_messages WHERE conversationId = :conversationId AND id != :currentMessageId ORDER BY createdAt DESC LIMIT 1")
-    LocalMessage getLatestPreviousMessage(String conversationId, String currentMessageId);
+    @Query("SELECT * FROM local_messages WHERE conversationId = :conversationId AND id != :currentMessageId ORDER BY createdAt DESC LIMIT 6")
+    List<LocalMessage> getRecentPreviousMessages(String conversationId, String currentMessageId);
 
     @Query("SELECT conversationId FROM local_messages GROUP BY conversationId ORDER BY MAX(createdAt) DESC")
     List<String> getConversationIds();
