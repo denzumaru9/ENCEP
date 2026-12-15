@@ -161,7 +161,7 @@ describe('owner authentication HTTP boundary', () => {
   it('requires a same-owner passkey and consumes a one-time step-up challenge before marking the session', async () => {
     const calls: string[] = [];
     const store = {
-      resolveSession: async () => ({ ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }),
+      resolveSession: async () => ({ sessionId: 'session-valid', ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }),
       verifyCsrfToken: async (_token: string, csrf: string) => csrf === 'csrf-valid',
       getPasskeyByCredentialId: async (id: string) => id === 'credential-1' ? ({
         ownerIdentityId: 'owner-1', credentialId: id, signCount: 6n,
