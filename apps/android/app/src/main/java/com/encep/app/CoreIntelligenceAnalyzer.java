@@ -41,11 +41,14 @@ public final class CoreIntelligenceAnalyzer {
         }
         if (!domains.isEmpty()) specialists.add("qa-tester");
 
-        boolean explicitSimulation = lower.startsWith("mock:") || lower.startsWith("simulasikan:");
-        boolean explicitPlan = lower.startsWith("rencanakan:") || lower.startsWith("buat rencana:");
+        boolean simulationPrefix = lower.startsWith("mock:") || lower.startsWith("simulasikan:");
+        boolean planPrefix = lower.startsWith("rencanakan:") || lower.startsWith("buat rencana:");
+        boolean explicitSimulation = simulationPrefix && !lower.substring(lower.indexOf(':') + 1).trim().isEmpty();
+        boolean explicitPlan = planPrefix && !lower.substring(lower.indexOf(':') + 1).trim().isEmpty();
         CoreDecision.Intent intent;
         if (text.isEmpty()) intent = CoreDecision.Intent.CLARIFICATION;
         else if (explicitSimulation) intent = CoreDecision.Intent.SIMULATE;
+        else if ((simulationPrefix && !explicitSimulation) || (planPrefix && !explicitPlan)) intent = CoreDecision.Intent.CLARIFICATION;
         else if (explicitPlan) intent = CoreDecision.Intent.PLAN;
         else if (startsWithAny(lower, "jelaskan", "apa itu", "mengapa", "kenapa", "bagaimana cara")) intent = CoreDecision.Intent.EXPLAIN;
         else if (domains.size() > 1) intent = CoreDecision.Intent.CLARIFICATION;
