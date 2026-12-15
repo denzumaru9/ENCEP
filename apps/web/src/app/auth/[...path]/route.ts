@@ -20,7 +20,7 @@ async function getOrchestratorOrigin(): Promise<URL | null> {
   let configured = process.env.ENCEP_ORCHESTRATOR_URL;
   if (!configured) {
     try {
-      configured = getCloudflareContext().env.ENCEP_ORCHESTRATOR_URL;
+      configured = (getCloudflareContext().env as { ENCEP_ORCHESTRATOR_URL?: string }).ENCEP_ORCHESTRATOR_URL;
     } catch {
       // Local Next.js development uses .env.local / .env.development.
     }
