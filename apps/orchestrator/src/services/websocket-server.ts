@@ -135,23 +135,31 @@ export class WebSocketServer {
         // Redis might not have stream yet
       }
 
-      // Send current agent statuses from DB so the UI is immediately up-to-date
-      if (this.db) {
-        try {
-          const agents = await this.db.agent.findMany({
-            select: { configId: true, status: true },
-          });
-          socket.emit('agent:status-snapshot', agents);
-        } catch {
-          // Best effort
-        }
-      }
-
-      // Send active session list on connect
+      // Resolve this Creator's sessions once; never expose the global agent pool.
+      let ownerSessions: Array<{ sessionId: string; projectName: string; status: string }> = [];
       if (this.sessionGateway) {
         try {
-          const sessions = await this.sessionGateway.listSessions(ownerPrincipal.actorId);
-          socket.emit('session:list', sessions);
+          ownerSessions = await this.sessionGateway.listSessions(ownerPrincipal.actorId);
+          socket.emit('session:list', ownerSessions);
+        } catch {
+          // Best effort; fail closed for the owner-scoped agent snapshot below.
+        }
+      } else {
+        socket.emit('session:list', []);
+      }
+
+      // Agent rows are shared infrastructure records, so only disclose statuses
+      // attached to sessions owned by the authenticated Creator.
+      if (this.db) {
+        try {
+          const sessionIds = ownerSessions.map((session) => session.sessionId);
+          const agents = sessionIds.length
+            ? await this.db.agent.findMany({
+                where: { sessionId: { in: sessionIds } },
+                select: { configId: true, status: true },
+              })
+            : [];
+          socket.emit('agent:status-snapshot', agents);
         } catch {
           // Best effort
         }
