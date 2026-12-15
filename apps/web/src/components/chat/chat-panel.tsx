@@ -16,6 +16,7 @@ interface ChatPanelProps {
 
 export function ChatPanel({ onSend }: ChatPanelProps) {
   const messages = useAgentStore((s) => s.messages);
+  const lastIntelligence = useAgentStore((s) => s.lastIntelligence);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [selectedAgent, setSelectedAgent] = useState('cea');
 
@@ -62,6 +63,20 @@ export function ChatPanel({ onSend }: ChatPanelProps) {
           </div>
         ))}
       </div>
+
+      {lastIntelligence && (
+        <div
+          className="border-t border-encep-border px-3 py-2 text-[10px] text-encep-muted"
+          aria-live="polite"
+          aria-label="Local intelligence analysis"
+        >
+          <div className="font-medium text-encep-purple">
+            Local analysis · {lastIntelligence.intent} · {lastIntelligence.status.replaceAll('_', ' ')}
+          </div>
+          <p className="mt-0.5">{lastIntelligence.response}</p>
+          <p className="mt-0.5 opacity-70">{lastIntelligence.routeReason}</p>
+        </div>
+      )}
 
       {/* Input with agent selector */}
       <ChatInput
