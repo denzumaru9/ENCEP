@@ -148,4 +148,23 @@ public class SmartIntelligenceCoreStructuredTest {
         assertEquals(SmartIntelligenceContract.Status.NEEDS_CLARIFICATION, result.status);
     }
 
+    @Test
+    public void textAdapterUsesTrustedConversationContextForFollowUp() {
+        java.util.List<SmartIntelligenceContract.ContextItem> context =
+                java.util.Arrays.asList(new SmartIntelligenceContract.ContextItem(
+                        "Audit keamanan aplikasi", SmartIntelligenceContract.ContextSource.CONVERSATION, true));
+
+        String response = SmartIntelligenceCore.respond("Lanjutkan itu", 0, context);
+
+        assertTrue(response.contains("KEAMANAN"));
+        assertTrue(response.contains("RULE-BASED LOCAL"));
+    }
+
+    @Test
+    public void textAdapterReturnsClarificationForVagueRequest() {
+        String response = SmartIntelligenceCore.respond("Tolong bantu saya", 0);
+
+        assertTrue(response.contains("Bisa jelaskan sedikit lebih spesifik"));
+    }
+
 }
