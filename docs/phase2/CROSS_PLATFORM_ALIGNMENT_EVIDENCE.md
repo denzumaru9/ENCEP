@@ -51,13 +51,14 @@ These are existing foundations; they must be extended or integrated rather than 
 - Added conservative local/cloud-candidate/unsupported routing based on declared capabilities, connectivity, and policy. Cloud-candidate remains metadata only; no provider is invoked.
 - Kept explicit limitations and empty specialist recommendations so analysis cannot be mistaken for agent/tool execution.
 - Wired the analysis result into the orchestrator WebSocket chat boundary as a private `chat:intelligence` event to the requesting socket; the existing adapter/session execution path remains unchanged.
+- Connected the web socket client, Zustand store, and chat panel to receive and display the latest analysis, including intent, status, response, and route reason. The displayed analysis resets on new messages and session changes.
 - Added Vitest coverage for general greetings, empty/unknown input, multi-domain ambiguity, short replies, contextual follow-ups, likely-random input, trusted-context policy, cloud-candidate metadata, and unsupported capability (8 test cases).
 
 ## Next in-scope work
 
 - Add shared parity fixtures against the Android v2 behavior; current tests exercise matching cases but do not yet consume one canonical fixture file on both platforms.
 - Review the remaining adapter-level difference: Android handles greetings in its conversation layer, while the shared contract reports them as `general`.
-- Decide whether the web client should consume `chat:intelligence` for a user-facing capability/clarification indicator, without duplicating or overriding the existing adapter response.
+- Add a device/browser integration check for the new private `chat:intelligence` event and confirm the UI indicator remains separate from the adapter's actual response.
 - Keep physical Android multi-turn/UI verification outstanding until it can be performed on a device.
 
 ## Verification boundary
