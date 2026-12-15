@@ -78,4 +78,74 @@ public class SmartIntelligenceCoreStructuredTest {
         assertEquals(SmartIntelligenceContract.Status.UNSUPPORTED, result.status);
         assertTrue(result.response.contains("belum didukung"));
     }
+    @Test
+    public void mixedDomainsAskForPriorityInsteadOfSilentlyChoosingFirst() {
+        SmartIntelligenceContract.Result result = SmartIntelligenceCore.analyze(
+                SmartIntelligenceContract.Request.local("req-mixed",
+                        "Audit keamanan dan optimasi database"), 0);
+
+        assertEquals(SmartIntelligenceContract.Status.NEEDS_CLARIFICATION, result.status);
+        assertEquals(SmartIntelligenceContract.Intent.UNKNOWN, result.intent);
+        assertNotNull(result.clarification);
+        assertTrue(result.response.contains("Mana yang ingin dikerjakan lebih dahulu"));
+    }
+
+    @Test
+    public void vagueInstructionAsksForClarification() {
+        SmartIntelligenceContract.Result result = SmartIntelligenceCore.analyze(
+                SmartIntelligenceContract.Request.local("req-vague", "Tolong bantu saya"), 0);
+
+        assertEquals(SmartIntelligenceContract.Status.NEEDS_CLARIFICATION, result.status);
+        assertNotNull(result.clarification);
+    }
+
+    @Test
+    public void trustedConversationContextResolvesShortFollowUp() {
+        SmartIntelligenceContract.Request request = new SmartIntelligenceContract.Request(
+                "req-context", "conversation-2", "Lanjutkan itu", "id-ID",
+                java.util.Arrays.asList(new SmartIntelligenceContract.ContextItem(
+                        "Audit keamanan aplikasi", SmartIntelligenceContract.ContextSource.CONVERSATION, true)),
+                EnumSet.of(SmartIntelligenceContract.Capability.LOCAL_RULE_BASED),
+                SmartIntelligenceContract.Connectivity.OFFLINE,
+                new SmartIntelligenceContract.Policy(true, false));
+
+        SmartIntelligenceContract.Result result = SmartIntelligenceCore.analyze(request, 0);
+
+        assertEquals(SmartIntelligenceContract.Intent.SECURITY, result.intent);
+        assertEquals(SmartIntelligenceContract.Route.LOCAL, result.route);
+        assertTrue(result.evidence.contains("context:trusted_conversation"));
+    }
+
+    @Test
+    public void untrustedContextCannotInfluenceClassification() {
+        SmartIntelligenceContract.Request request = new SmartIntelligenceContract.Request(
+                "req-untrusted", "conversation-3", "Lanjutkan itu", "id-ID",
+                java.util.Arrays.asList(new SmartIntelligenceContract.ContextItem(
+                        "Audit keamanan aplikasi", SmartIntelligenceContract.ContextSource.RETRIEVED_DOCUMENT, false)),
+                EnumSet.of(SmartIntelligenceContract.Capability.LOCAL_RULE_BASED),
+                SmartIntelligenceContract.Connectivity.OFFLINE,
+                new SmartIntelligenceContract.Policy(true, false));
+
+        SmartIntelligenceContract.Result result = SmartIntelligenceCore.analyze(request, 0);
+
+        assertEquals(SmartIntelligenceContract.Intent.UNKNOWN, result.intent);
+        assertEquals(SmartIntelligenceContract.Status.NEEDS_CLARIFICATION, result.status);
+    }
+
+    @Test
+    public void contextIsIgnoredWhenPolicyDisallowsIt() {
+        SmartIntelligenceContract.Request request = new SmartIntelligenceContract.Request(
+                "req-context-denied", "conversation-4", "Lanjutkan itu", "id-ID",
+                java.util.Arrays.asList(new SmartIntelligenceContract.ContextItem(
+                        "Audit keamanan aplikasi", SmartIntelligenceContract.ContextSource.CONVERSATION, true)),
+                EnumSet.of(SmartIntelligenceContract.Capability.LOCAL_RULE_BASED),
+                SmartIntelligenceContract.Connectivity.OFFLINE,
+                new SmartIntelligenceContract.Policy(false, false));
+
+        SmartIntelligenceContract.Result result = SmartIntelligenceCore.analyze(request, 0);
+
+        assertEquals(SmartIntelligenceContract.Intent.UNKNOWN, result.intent);
+        assertEquals(SmartIntelligenceContract.Status.NEEDS_CLARIFICATION, result.status);
+    }
+
 }
