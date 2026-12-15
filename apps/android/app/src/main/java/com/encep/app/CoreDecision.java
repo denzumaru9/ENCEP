@@ -16,7 +16,7 @@ public final class CoreDecision {
         public final String locale;
 
         public Input(String normalizedText, String locale) {
-            this.input = new Input(normalizedText, null);
+            this.normalizedText = normalizedText;
             this.locale = locale;
         }
     }
@@ -48,7 +48,7 @@ public final class CoreDecision {
             String clarificationQuestion, List<String> suggestedSpecialists,
             List<String> explanation, List<String> limitations) {
         this.version = 1;
-        this.normalizedText = normalizedText;
+        this.input = new Input(normalizedText, null);
         this.intent = intent;
         this.domains = Collections.unmodifiableList(new ArrayList<>(domains));
         this.confidence = confidence;
