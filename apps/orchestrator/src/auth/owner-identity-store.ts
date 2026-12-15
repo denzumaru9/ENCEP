@@ -218,6 +218,16 @@ export class OwnerIdentityStore {
     return result.count === 1;
   }
 
+  /** Mark the current unrevoked owner session as recently re-authenticated. */
+  async markSessionStepUp(token: string, now = new Date()): Promise<boolean> {
+    if (!token) return false;
+    const result = await this.prisma.ownerSession.updateMany({
+      where: { tokenHash: sha256(token), revokedAt: null, expiresAt: { gt: now } },
+      data: { stepUpAt: now, lastSeenAt: now },
+    });
+    return result.count === 1;
+  }
+
   async createChallenge(input: {
     ownerIdentityId?: string;
     challenge: string;
