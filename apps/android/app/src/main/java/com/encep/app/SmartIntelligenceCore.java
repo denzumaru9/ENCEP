@@ -44,6 +44,9 @@ public final class SmartIntelligenceCore {
         String prompt = explicitPlan
                 ? analysisText.substring(analysisText.indexOf(':') + 1).trim() : analysisText;
         List<SmartIntelligenceContract.Intent> matchedIntents = findMatchingIntents(prompt);
+        if (matchedIntents.isEmpty() && explicitPlan) {
+            matchedIntents.add(SmartIntelligenceContract.Intent.PLANNING);
+        }
         List<String> evidence = collectEvidence(prompt,
                 matchedIntents.size() == 1 ? matchedIntents.get(0)
                         : SmartIntelligenceContract.Intent.UNKNOWN);
@@ -268,10 +271,9 @@ public final class SmartIntelligenceCore {
             return MOCK_ENGINE.simulate(prompt);
         }
 
-        if (lower.startsWith("rencanakan:") || lower.startsWith("buat rencana:")) {
-            String prompt = message.substring(message.indexOf(':') + 1).trim();
-            if (prompt.isEmpty()) return "Tulis tujuan setelah 'rencanakan:'.";
-            return buildAnalysis(prompt, true, taskCount);
+        if ((lower.startsWith("rencanakan:") || lower.startsWith("buat rencana:"))
+                && message.substring(message.indexOf(':') + 1).trim().isEmpty()) {
+            return "Tulis tujuan setelah 'rencanakan:'.";
         }
 
         String basic = LocalConversationEngine.respondBasic(message, taskCount);
