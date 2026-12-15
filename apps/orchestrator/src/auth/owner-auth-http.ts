@@ -70,7 +70,7 @@ function cookies(header: string | undefined): Map<string, string> {
 
 function setCookie(res: ServerResponse, name: string, value: string, options: { httpOnly?: boolean; maxAge?: number } = {}) {
   const existing = res.getHeader('Set-Cookie');
-  const cookie = `${name}=${encodeURIComponent(value)}; Path=/; Secure; SameSite=None${options.httpOnly ? '; HttpOnly' : ''}${options.maxAge === undefined ? '' : `; Max-Age=${options.maxAge}`}`;
+  const cookie = `${name}=${encodeURIComponent(value)}; Path=/; Secure; SameSite=Lax${options.httpOnly ? '; HttpOnly' : ''}${options.maxAge === undefined ? '' : `; Max-Age=${options.maxAge}`}`;
   const next = existing ? (Array.isArray(existing) ? [...existing, cookie] : [String(existing), cookie]) : [cookie];
   res.setHeader('Set-Cookie', next);
 }
@@ -104,7 +104,10 @@ function getClientDataChallenge(clientDataJSON: string): string {
 }
 
 function validOrigin(req: IncomingMessage, config: AuthConfig): boolean {
-  return req.headers.origin === config.origin;
+  const requestOrigin = req.headers.origin;
+  if (requestOrigin) return requestOrigin === config.origin;
+  // Same-origin GET fetches may omit Origin; Fetch Metadata provides a safe fallback.
+  return req.headers['sec-fetch-site'] === 'same-origin';
 }
 
 function redirect(res: ServerResponse, target: string) {
