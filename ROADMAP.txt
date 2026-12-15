@@ -129,7 +129,7 @@ Status: AKTIF — implementasi Smart Intelligence Core v2 sedang berjalan.
 Pemilik proyek menyetujui pada 2026-12-15 scope Android-first, deterministic,
 offline-first, kontrak keputusan terstruktur versi 1, adapter semantik
 Orchestrator, dan 13 acceptance criteria yang dicatat pada
- docs/phase2/SMART_INTELLIGENCE_CORE_V2_ACCEPTANCE.md.
+docs/phase2/SMART_INTELLIGENCE_CORE_V2_ACCEPTANCE.md.
 Implementasi dilakukan pada branch terisolasi dan belum dianggap tervalidasi
 atau diterima sampai build/test/CI pada exact SHA dan review bukti selesai.
 Jangan menyatakan Fase 2 selesai hanya berdasarkan komponen yang tersedia
