@@ -143,11 +143,13 @@ describe('owner authentication HTTP boundary', () => {
         },
       });
       expect(response.status).toBe(200);
-      expect(challenges).toEqual([{
+      expect(challenges).toHaveLength(1);
+      expect(challenges[0]).toMatchObject({
         ownerIdentityId: 'owner-1',
         challenge: 'step-up-challenge-value-123456',
         purpose: 'step_up',
-      }]);
+      });
+      expect(challenges[0].expiresAt.getTime() - challenges[0].now.getTime()).toBe(5 * 60 * 1000);
       expect(response.headers.get('cache-control')).toBe('no-store');
     });
   });
