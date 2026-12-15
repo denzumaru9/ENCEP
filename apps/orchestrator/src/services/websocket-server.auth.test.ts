@@ -4,7 +4,7 @@ import { authenticateSocketCredentials, isTrustedOwnerSocketOrigin } from './web
 describe('WebSocket owner-session authentication', () => {
   const ownerStore = {
     resolveSession: async (token: string) => token === 'valid-owner-session'
-      ? { ownerIdentityId: 'owner-1', providerUserId: '12345', providerLogin: 'owner' }
+      ? { sessionId: 'session-1', ownerIdentityId: 'owner-1', providerUserId: '12345', providerLogin: 'owner' }
       : null,
   };
 
