@@ -38,17 +38,49 @@ public final class SmartIntelligenceCore {
         }
 
         String message = request.text.trim();
-        String lower = message.toLowerCase(Locale.ROOT);
+        String analysisText = resolveContextText(request, message);
+        String lower = analysisText.toLowerCase(Locale.ROOT);
         boolean explicitPlan = lower.startsWith("rencanakan:") || lower.startsWith("buat rencana:");
         String prompt = explicitPlan
-                ? message.substring(message.indexOf(':') + 1).trim() : message;
-        SmartIntelligenceContract.Intent intent = classifyIntent(message);
-        List<String> evidence = collectEvidence(prompt, intent);
-        // Multiple matched keywords are not independent proof of correctness.
-        // Keep keyword-only classification conservative until calibration data exists.
+                ? analysisText.substring(analysisText.indexOf(':') + 1).trim() : analysisText;
+        List<SmartIntelligenceContract.Intent> matchedIntents = findMatchingIntents(prompt);
+        List<String> evidence = collectEvidence(prompt,
+                matchedIntents.size() == 1 ? matchedIntents.get(0)
+                        : SmartIntelligenceContract.Intent.UNKNOWN);
+        if (!analysisText.equals(message)) {
+            evidence.add("context:trusted_conversation");
+        }
         SmartIntelligenceContract.Confidence confidence = evidence.isEmpty()
                 ? SmartIntelligenceContract.Confidence.LOW
                 : SmartIntelligenceContract.Confidence.MEDIUM;
+
+        if (matchedIntents.size() > 1) {
+            String choices = joinIntentNames(matchedIntents);
+            return result(request.requestId, SmartIntelligenceContract.Intent.UNKNOWN,
+                    confidence, evidence, "Area mana yang ingin diprioritaskan: " + choices + "?",
+                    SmartIntelligenceContract.Route.UNSUPPORTED,
+                    "The request contains multiple supported domains without an explicit priority.",
+                    "Saya menangkap beberapa area sekaligus (" + choices
+                            + "). Mana yang ingin dikerjakan lebih dahulu?",
+                    SmartIntelligenceContract.CapabilityLabel.FALLBACK,
+                    Arrays.asList("Klarifikasi diperlukan sebelum memilih satu jalur lokal."),
+                    SmartIntelligenceContract.Status.NEEDS_CLARIFICATION,
+                    Collections.<String>emptyList());
+        }
+
+        SmartIntelligenceContract.Intent intent = matchedIntents.isEmpty()
+                ? SmartIntelligenceContract.Intent.UNKNOWN : matchedIntents.get(0);
+        if (intent == SmartIntelligenceContract.Intent.UNKNOWN && isUnderspecified(message)) {
+            return result(request.requestId, intent, confidence, evidence,
+                    "Bisa jelaskan tujuan, objek, atau hasil yang diharapkan?",
+                    SmartIntelligenceContract.Route.UNSUPPORTED,
+                    "The request is too underspecified for a reliable local classification.",
+                    "Bisa jelaskan sedikit lebih spesifik apa yang ingin dilakukan dan pada bagian apa?",
+                    SmartIntelligenceContract.CapabilityLabel.FALLBACK,
+                    Arrays.asList("ENCEP tidak menebak domain dari instruksi yang terlalu umum."),
+                    SmartIntelligenceContract.Status.NEEDS_CLARIFICATION,
+                    Collections.<String>emptyList());
+        }
 
         boolean localAvailable = request.capabilities.contains(
                 SmartIntelligenceContract.Capability.LOCAL_RULE_BASED);
@@ -115,30 +147,68 @@ public final class SmartIntelligenceCore {
                 capabilityLabel, limitations, specialists, status);
     }
 
-    private static SmartIntelligenceContract.Intent classifyIntent(String text) {
+    private static List<SmartIntelligenceContract.Intent> findMatchingIntents(String text) {
         String lower = text.toLowerCase(Locale.ROOT);
+        List<SmartIntelligenceContract.Intent> matches = new ArrayList<>();
         if (containsAny(lower, "keamanan", "security", "vulnerability", "kerentanan", "owasp")) {
-            return SmartIntelligenceContract.Intent.SECURITY;
+            matches.add(SmartIntelligenceContract.Intent.SECURITY);
         }
         if (containsAny(lower, "performa", "performance", "lambat", "beban", "load")) {
-            return SmartIntelligenceContract.Intent.PERFORMANCE;
+            matches.add(SmartIntelligenceContract.Intent.PERFORMANCE);
         }
         if (containsAny(lower, "database", "basis data", "sql", "postgres", "query")) {
-            return SmartIntelligenceContract.Intent.DATABASE;
+            matches.add(SmartIntelligenceContract.Intent.DATABASE);
         }
         if (containsAny(lower, "android", "mobile", "aplikasi hp", "apk")) {
-            return SmartIntelligenceContract.Intent.ANDROID;
+            matches.add(SmartIntelligenceContract.Intent.ANDROID);
         }
         if (containsAny(lower, "ui", "ux", "tampilan", "antarmuka", "desain")) {
-            return SmartIntelligenceContract.Intent.UI_UX;
+            matches.add(SmartIntelligenceContract.Intent.UI_UX);
         }
         if (containsAny(lower, "test", "testing", "pengujian", "bug", "error")) {
-            return SmartIntelligenceContract.Intent.TESTING_DEBUGGING;
+            matches.add(SmartIntelligenceContract.Intent.TESTING_DEBUGGING);
         }
-        if (lower.startsWith("rencanakan:") || lower.startsWith("buat rencana:")) {
-            return SmartIntelligenceContract.Intent.PLANNING;
+        if (matches.isEmpty()
+                && (lower.startsWith("rencanakan:") || lower.startsWith("buat rencana:"))) {
+            matches.add(SmartIntelligenceContract.Intent.PLANNING);
         }
-        return SmartIntelligenceContract.Intent.UNKNOWN;
+        return matches;
+    }
+
+    private static String resolveContextText(SmartIntelligenceContract.Request request, String message) {
+        if (!request.policy.allowContext || !isContextualFollowUp(message)) return message;
+        StringBuilder context = new StringBuilder();
+        int remaining = 1000;
+        for (SmartIntelligenceContract.ContextItem item : request.context) {
+            if (item == null || !item.trusted || item.content.trim().isEmpty()) continue;
+            if (item.source != SmartIntelligenceContract.ContextSource.USER
+                    && item.source != SmartIntelligenceContract.ContextSource.CONVERSATION) continue;
+            if (context.length() > 0) context.append(' ');
+            String value = item.content.trim();
+            if (value.length() > remaining) value = value.substring(0, remaining);
+            context.append(value);
+            remaining -= value.length();
+            if (remaining <= 0) break;
+        }
+        return context.length() == 0 ? message : context.toString() + " " + message;
+    }
+
+    private static boolean isContextualFollowUp(String message) {
+        String lower = message.toLowerCase(Locale.ROOT);
+        return containsAny(lower, "itu", "tersebut", "lanjutkan", "lanjut", "yang tadi",
+                "hal tadi", "masalah tadi", "perbaiki itu", "jelaskan lagi");
+    }
+
+    private static boolean isUnderspecified(String message) {
+        String lower = message.toLowerCase(Locale.ROOT).trim();
+        return containsAny(lower, "tolong", "bantu", "bantu saya", "perbaiki", "cek",
+                "lanjutkan", "buatkan", "kerjakan") && lower.split("\\s+").length <= 4;
+    }
+
+    private static String joinIntentNames(List<SmartIntelligenceContract.Intent> intents) {
+        List<String> names = new ArrayList<>();
+        for (SmartIntelligenceContract.Intent intent : intents) names.add(intent.name());
+        return join(names);
     }
 
     private static List<String> collectEvidence(
@@ -211,7 +281,7 @@ public final class SmartIntelligenceCore {
     }
 
     private static boolean hasRecognizedDomain(String text) {
-        return classifyIntent(text) != SmartIntelligenceContract.Intent.UNKNOWN;
+        return !findMatchingIntents(text).isEmpty();
     }
 
     static String buildAnalysis(String prompt, boolean explicitPlan, int taskCount) {
