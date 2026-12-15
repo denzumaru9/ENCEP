@@ -51,7 +51,7 @@ These are existing foundations; they must be extended or integrated rather than 
 - Added conservative local/cloud-candidate/unsupported routing based on declared capabilities, connectivity, and policy. Cloud-candidate remains metadata only; no provider is invoked.
 - Kept explicit limitations and empty specialist recommendations so analysis cannot be mistaken for agent/tool execution.
 - Wired the analysis result into the orchestrator WebSocket chat boundary as a private `chat:intelligence` event to the requesting socket; the existing adapter/session execution path remains unchanged.
-- Added Vitest coverage for general greetings, empty/unknown input, multi-domain ambiguity, trusted-context policy, cloud-candidate metadata, and unsupported capability.
+- Added Vitest coverage for general greetings, empty/unknown input, multi-domain ambiguity, short replies, contextual follow-ups, likely-random input, trusted-context policy, cloud-candidate metadata, and unsupported capability (8 test cases).
 
 ## Next in-scope work
 
