@@ -12,11 +12,10 @@ describe('OwnerLifecycleAuthorizer', () => {
       ownerIdentity, ownerSession,
     } as never, () => now);
     const context = { workItemId: 'work-1', revision: 4, commitSha: 'a'.repeat(40) };
-    const context = { workItemId: 'work-1', revision: 4, commitSha: 'a'.repeat(40) };
 
     await expect(authorizer.isProjectOwner({
       actorId: 'owner-1', actorKind: 'project_owner', sessionId: 'session-1',
-    })).resolves.toBe(true);
+    }, context)).resolves.toBe(true);
     expect(ownerSession.findFirst).toHaveBeenCalledWith({
       where: {
         id: 'session-1',
@@ -39,17 +38,18 @@ describe('OwnerLifecycleAuthorizer', () => {
     const authorizer = new OwnerLifecycleAuthorizer({
       ownerIdentity, ownerSession,
     } as never, () => now);
+    const context = { workItemId: 'work-1', revision: 4, commitSha: 'a'.repeat(40) };
 
     await expect(authorizer.isProjectOwner({
       actorId: 'owner-1', actorKind: 'project_owner',
-    })).resolves.toBe(false);
+    }, context)).resolves.toBe(false);
     await expect(authorizer.isProjectOwner({
       actorId: 'owner-1', actorKind: 'project_owner', sessionId: 'stale-session',
-    })).resolves.toBe(false);
+    }, context)).resolves.toBe(false);
     ownerIdentity.findFirst.mockResolvedValueOnce(null);
     await expect(authorizer.isProjectOwner({
       actorId: 'owner-1', actorKind: 'project_owner', sessionId: 'session-1',
-    })).resolves.toBe(false);
+    }, context)).resolves.toBe(false);
     expect(ownerSession.findFirst).toHaveBeenCalledTimes(1);
   });
 
@@ -59,9 +59,10 @@ describe('OwnerLifecycleAuthorizer', () => {
     const authorizer = new OwnerLifecycleAuthorizer({
       ownerIdentity, ownerSession,
     } as never, () => now);
+    const context = { workItemId: 'work-1', revision: 4, commitSha: 'a'.repeat(40) };
     await expect(authorizer.isProjectOwner({
       actorId: 'contributor-1', actorKind: 'contributor', sessionId: 'session-1',
-    })).resolves.toBe(false);
+    }, context)).resolves.toBe(false);
     expect(ownerIdentity.findFirst).not.toHaveBeenCalled();
     expect(ownerSession.findFirst).not.toHaveBeenCalled();
   });
