@@ -253,21 +253,6 @@ public final class SmartIntelligenceCore {
         return false;
     }
 
-    private static String getTrustedConversationText(
-            List<SmartIntelligenceContract.ContextItem> context) {
-        StringBuilder combined = new StringBuilder();
-        if (context == null) return "";
-        for (SmartIntelligenceContract.ContextItem item : context) {
-            if (item == null || !item.trusted || item.content == null
-                    || item.content.trim().isEmpty()
-                    || (item.source != SmartIntelligenceContract.ContextSource.USER
-                    && item.source != SmartIntelligenceContract.ContextSource.CONVERSATION)) continue;
-            if (combined.length() > 0) combined.append(' ');
-            combined.append(item.content.trim());
-        }
-        return combined.toString();
-    }
-
     private static String getLatestTrustedAssistantMessage(
             List<SmartIntelligenceContract.ContextItem> context) {
         String latest = "";
