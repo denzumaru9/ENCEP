@@ -85,6 +85,15 @@ export class OwnerIdentityStore {
     return this.prisma.ownerIdentity.findUnique({ where: { singletonKey: 'primary' } });
   }
 
+  /** One-time adoption of pre-auth workspace sessions by the sole configured primary owner. */
+  async claimUnownedWorkspaceSessions(ownerIdentityId: string): Promise<number> {
+    const result = await this.prisma.session.updateMany({
+      where: { ownerIdentityId: null },
+      data: { ownerIdentityId },
+    });
+    return result.count;
+  }
+
   async recordAuthAudit(input: {
     ownerIdentityId?: string;
     providerUserId?: string;
