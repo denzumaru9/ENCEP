@@ -8,9 +8,11 @@ datasource db {
 }
 
 model Session {
-  id          String        @id @default(cuid())
-  projectName String
-  sessionId   String        @unique
+  id              String         @id @default(cuid())
+  projectName     String
+  sessionId       String         @unique
+  ownerIdentityId String?
+  ownerIdentity   OwnerIdentity? @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   teamName    String?
   status      SessionStatus @default(ACTIVE)
   createdAt   DateTime      @default(now())
@@ -333,6 +335,7 @@ model OwnerIdentity {
   updatedAt      DateTime            @updatedAt
   passkeys       OwnerPasskey[]
   sessions       OwnerSession[]
+  workspaceSessions Session[]
   challenges     OwnerAuthChallenge[]
   auditRecords   OwnerAuthAudit[]
 }
