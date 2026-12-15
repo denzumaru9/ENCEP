@@ -276,8 +276,10 @@ public final class SmartIntelligenceCore {
             return "Tulis tujuan setelah 'rencanakan:'.";
         }
 
+        boolean explicitPlan = lower.startsWith("rencanakan:") || lower.startsWith("buat rencana:");
         String basic = LocalConversationEngine.respondBasic(message, taskCount);
-        if (!basic.startsWith("Saya menerima pesanmu, tetapi kemampuan memahami bahasa saya masih terbatas.")) {
+        if (!explicitPlan
+                && !basic.startsWith("Saya menerima pesanmu, tetapi kemampuan memahami bahasa saya masih terbatas.")) {
             return basic;
         }
         // Keep the existing text UI compatible while making the structured
@@ -288,7 +290,7 @@ public final class SmartIntelligenceCore {
                 SmartIntelligenceContract.Connectivity.UNKNOWN,
                 SmartIntelligenceContract.Policy.localOnly());
         String contextualText = resolveContextText(request, message);
-        if (!hasRecognizedDomain(contextualText.toLowerCase(Locale.ROOT))
+        if (!explicitPlan && !hasRecognizedDomain(contextualText.toLowerCase(Locale.ROOT))
                 && !isUnderspecified(message)) return basic;
         SmartIntelligenceContract.Result result = analyze(request, taskCount);
         return result.response;
