@@ -168,24 +168,89 @@ export function analyzeSmartIntelligenceRequest(
   ];
 
   const normalized = request.text.trim().toLocaleLowerCase('id-ID');
-  const shortReply = /^(ya|iya|oke|ok|baik|bisa|tidak|nggak|enggak|lanjut|setuju)[.! ]*$/i.test(normalized);
-  const contextWindow = request.policy.allowContext
-    ? request.context
-        .filter((item) => item.trusted && item.source === 'conversation' && item.content.trim())
-        .slice(-6)
+  const shortReply = /^(ya|iya|tidak|nggak|enggak|oke|ok|baik|bisa|boleh|siap|setuju|belum|mau|tidak bisa)[.!?, ]*$/i.test(normalized);
+  const trustedContext = request.policy.allowContext
+    ? request.context.filter((item) =>
+        item.trusted &&
+        (item.source === 'conversation' || item.source === 'user') &&
+        item.content.trim(),
+      )
     : [];
-  let remainingContextCharacters = 2000;
-  const eligibleContext = contextWindow.map((item) => {
-    const content = item.content.trim().slice(0, remainingContextCharacters);
-    remainingContextCharacters -= content.length;
-    return content;
-  }).filter(Boolean);
-  const previousUserMessage = [...eligibleContext]
-    .reverse()
-    .find((item) => /^(pengguna|user)\s*:/i.test(item));
-  const analysisText = shortReply && previousUserMessage
-    ? `${previousUserMessage} ${request.text}`
-    : request.text;
+  const hasTrustedContext = trustedContext.length > 0;
+
+  if (shortReply) {
+    const clarification = hasTrustedContext
+      ? undefined
+      : 'Apa yang sedang kamu setujui atau maksud dengan jawaban ini?';
+    return Object.freeze({
+      requestId: request.requestId,
+      intent: 'unknown',
+      confidence: 'medium',
+      evidence: Object.freeze([
+        'input:valid_short_reply',
+        hasTrustedContext ? 'context:available' : 'context:absent',
+      ]),
+      ...(clarification ? { clarification } : {}),
+      route: 'unsupported',
+      routeReason: 'A short conversational reply is valid but does not identify a standalone task.',
+      response: hasTrustedContext
+        ? 'Baik, saya menangkap jawaban "' + request.text.trim() + '" dalam konteks percakapan sebelumnya. Silakan lanjutkan atau jelaskan langkah yang kamu maksud.'
+        : 'Saya mengenali "' + request.text.trim() + '" sebagai jawaban singkat yang valid. Apa yang kamu maksud atau ingin saya lakukan?',
+      capabilityLabel: 'fallback',
+      limitations: Object.freeze(['Jawaban singkat dipertahankan sebagai input valid; konteks digunakan bila tersedia.']),
+      specialistRecommendations: Object.freeze([]),
+      status: 'needs_clarification',
+    });
+  }
+
+  const randomText = /^\p{L}+$/u.test(normalized) &&
+    !/^(hmm+|hm+|huh+|sst+|psst+|wkwk+|hehe+|haha+)$/.test(normalized) &&
+    (() => {
+      let vowels = 0;
+      let currentConsonants = 0;
+      let longestConsonants = 0;
+      for (const character of normalized) {
+        if ('aiueo'.includes(character)) {
+          vowels += 1;
+          currentConsonants = 0;
+        } else {
+          currentConsonants += 1;
+          longestConsonants = Math.max(longestConsonants, currentConsonants);
+        }
+      }
+      const vowelRatio = vowels / normalized.length;
+      return (vowels === 0 && normalized.length >= 4) ||
+        longestConsonants >= 5 ||
+        (normalized.length >= 6 && vowelRatio < 0.22);
+    })();
+
+  if (randomText) {
+    return Object.freeze({
+      requestId: request.requestId,
+      intent: 'unknown',
+      confidence: 'low',
+      evidence: Object.freeze(['input:likely_random_text']),
+      route: 'unsupported',
+      routeReason: 'The input does not contain enough linguistic evidence for a reliable interpretation.',
+      response: 'Maaf, pesan itu belum dapat saya pahami. Coba tulis ulang dengan kata atau kalimat yang lebih jelas.',
+      capabilityLabel: 'fallback',
+      limitations: Object.freeze(['Deteksi memakai pola bahasa sederhana, bukan batas jumlah karakter.']),
+      specialistRecommendations: Object.freeze([]),
+      status: 'unsupported',
+    });
+  }
+
+  const contextualFollowUp = /(\bitu\b|\btersebut\b|lanjutkan|\blanjut\b|yang tadi|hal tadi|masalah tadi|perbaiki itu|jelaskan lagi)/i.test(normalized);
+  let analysisText = request.text;
+  if (contextualFollowUp && hasTrustedContext) {
+    let remaining = 1000;
+    const contextText = trustedContext.map((item) => {
+      const value = item.content.trim().slice(0, remaining);
+      remaining -= value.length;
+      return value;
+    }).filter(Boolean).join(' ');
+    if (contextText) analysisText = contextText + ' ' + request.text;
+  }
 
   const classified = classifySmartIntelligenceIntent(analysisText);
   const clarification = classified.clarification;
@@ -211,6 +276,28 @@ export function analyzeSmartIntelligenceRequest(
     route = 'unsupported';
     routeReason = 'Tidak ada kapabilitas lokal yang dinyatakan tersedia; cloud tidak diizinkan atau belum dapat digunakan.';
     capabilityLabel = 'fallback';
+  }
+
+  if (!clarification && classified.intent === 'unknown' &&
+      /\b(tolong|bantu|perbaiki|cek|lanjutkan|buatkan|kerjakan)\b/i.test(normalized) &&
+      normalized.split(/\s+/).length <= 4) {
+    return Object.freeze({
+      requestId: request.requestId,
+      intent: 'unknown',
+      confidence: 'low',
+      evidence: Object.freeze([
+      ...classified.evidence,
+      ...(analysisText !== request.text ? ['context:trusted_conversation'] : []),
+    ]),
+      clarification: 'Bisa jelaskan tujuan, objek, atau hasil yang diharapkan?',
+      route: 'unsupported',
+      routeReason: 'The request is too underspecified for a reliable local classification.',
+      response: 'Bisa jelaskan sedikit lebih spesifik apa yang ingin dilakukan dan pada bagian apa?',
+      capabilityLabel: 'fallback',
+      limitations: Object.freeze(['ENCEP tidak menebak domain dari instruksi yang terlalu umum.']),
+      specialistRecommendations: Object.freeze([]),
+      status: 'needs_clarification',
+    });
   }
 
   const status: SmartIntelligenceStatus = clarification
