@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
 
 export interface OwnerBootstrapInput {
@@ -83,6 +83,51 @@ export class OwnerIdentityStore {
 
   async getOwner() {
     return this.prisma.ownerIdentity.findUnique({ where: { singletonKey: 'primary' } });
+  }
+
+  async getPasskeys(ownerIdentityId: string) {
+    return this.prisma.ownerPasskey.findMany({ where: { ownerIdentityId }, orderBy: { createdAt: 'asc' } });
+  }
+
+  async getPasskeyByCredentialId(credentialId: string) {
+    return this.prisma.ownerPasskey.findUnique({ where: { credentialId } });
+  }
+
+  async savePasskey(input: {
+    ownerIdentityId: string;
+    credentialId: string;
+    publicKey: Uint8Array;
+    signCount: number;
+    transports: string[];
+    deviceType: string;
+    backedUp: boolean;
+    now: Date;
+  }): Promise<void> {
+    await this.prisma.ownerPasskey.create({ data: {
+      ownerIdentityId: input.ownerIdentityId,
+      credentialId: input.credentialId,
+      publicKey: Buffer.from(input.publicKey),
+      signCount: BigInt(input.signCount),
+      transports: input.transports,
+      deviceType: input.deviceType,
+      backedUp: input.backedUp,
+      createdAt: input.now,
+    } });
+  }
+
+  async updatePasskeyCounter(credentialId: string, signCount: number, now = new Date()): Promise<void> {
+    await this.prisma.ownerPasskey.update({ where: { credentialId }, data: {
+      signCount: BigInt(signCount), lastUsedAt: now,
+    } });
+  }
+
+  async verifyCsrfToken(sessionToken: string, csrfToken: string, now = new Date()): Promise<boolean> {
+    if (!sessionToken || !csrfToken) return false;
+    const session = await this.prisma.ownerSession.findUnique({ where: { tokenHash: sha256(sessionToken) } });
+    if (!session || session.revokedAt || session.expiresAt.getTime() <= now.getTime()) return false;
+    const expected = Buffer.from(session.csrfTokenHash, 'hex');
+    const supplied = Buffer.from(sha256(csrfToken), 'hex');
+    return expected.length === supplied.length && timingSafeEqual(expected, supplied);
   }
 
   async createSession(input: OwnerSessionInput): Promise<void> {
