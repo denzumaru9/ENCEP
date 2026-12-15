@@ -12,7 +12,7 @@ Scope: Android application UI. This specification is the stable reference for fu
 
 ## Main screen
 - Minimalist black background with ENCEP neon-green accent and restrained muted-green metadata.
-- Header: compact sidebar button on the left, supplied ENCEP logo, and a new-conversation icon button on the right.
+- Header: compact sidebar button on the left, supplied ENCEP logo, and a circular outlined pencil icon button on the right for starting a new conversation.
 - The new-conversation action starts a fresh conversation while preserving stored conversation history.
 - Keep the sidebar button visually small and secondary.
 - Do not show the word "COMMUNICATION" or equivalent section heading.
