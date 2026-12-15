@@ -561,15 +561,15 @@ public class MainActivity extends Activity {
             content.setGravity(assistant ? Gravity.START : Gravity.END);
 
             TextView role = text(assistant ? "ENCEP" : "KAMU", 10,
-                    assistant ? 0xFF39FF88 : 0xFF91A69A, true);
+                    assistant ? 0xFF2F8056 : 0xFF91A69A, true);
+            role.setGravity(assistant ? Gravity.START : Gravity.END);
             content.addView(role);
 
             TextView body = text(message.content, 15, 0xFFEAF2EE, false);
             body.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
             body.setGravity(assistant ? Gravity.START : Gravity.END);
             body.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.90f));
-            LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
-                    assistant ? -1 : -2, -2);
+            LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(-2, -2);
             bodyParams.topMargin = dp(8);
             content.addView(body, bodyParams);
 
@@ -603,8 +603,9 @@ public class MainActivity extends Activity {
             metaParams.topMargin = dp(5);
             content.addView(meta, metaParams);
 
-            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(
-                    assistant ? -1 : -2, -2);
+            // Give each message the full row so the role label, text and
+            // metadata can align consistently to the correct screen edge.
+            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(-1, -2);
             contentParams.leftMargin = assistant ? 0 : dp(24);
             contentParams.rightMargin = assistant ? 0 : 0;
             row.addView(content, contentParams);
