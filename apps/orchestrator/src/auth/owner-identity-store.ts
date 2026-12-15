@@ -17,6 +17,7 @@ export interface OwnerSessionInput {
 }
 
 export interface OwnerSessionPrincipal {
+  sessionId: string;
   ownerIdentityId: string;
   providerUserId: string;
   providerLogin: string;
@@ -203,6 +204,7 @@ export class OwnerIdentityStore {
       session.ownerIdentity.status !== 'active') return null;
     await this.prisma.ownerSession.update({ where: { id: session.id }, data: { lastSeenAt: now } });
     return {
+      sessionId: session.id,
       ownerIdentityId: session.ownerIdentity.id,
       providerUserId: session.ownerIdentity.providerUserId,
       providerLogin: session.ownerIdentity.providerLogin,
