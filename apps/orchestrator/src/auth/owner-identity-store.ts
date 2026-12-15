@@ -94,6 +94,26 @@ export class OwnerIdentityStore {
     return result.count;
   }
 
+  /** Adopt legacy creator resources for the sole configured primary owner after verified sign-in. */
+  async claimUnownedCreatorResources(ownerIdentityId: string): Promise<{
+    projects: number;
+    tasks: number;
+    conversations: number;
+  }> {
+    return this.prisma.$transaction(async (tx) => {
+      const [projects, tasks, conversations] = await Promise.all([
+        tx.project.updateMany({ where: { ownerIdentityId: null }, data: { ownerIdentityId } }),
+        tx.task.updateMany({ where: { ownerIdentityId: null }, data: { ownerIdentityId } }),
+        tx.conversation.updateMany({ where: { ownerIdentityId: null }, data: { ownerIdentityId } }),
+      ]);
+      return {
+        projects: projects.count,
+        tasks: tasks.count,
+        conversations: conversations.count,
+      };
+    });
+  }
+
   async recordAuthAudit(input: {
     ownerIdentityId?: string;
     providerUserId?: string;
