@@ -29,6 +29,24 @@ describe('SessionGateway Creator ownership', () => {
     await h.gateway.stopSession('owner-a', 'session-1');
   });
 
+  it('stamps adapter events with the authenticated Creator owner before publishing', async () => {
+    const h = createHarness('owner-a');
+    await h.gateway.createSession('owner-a', 'Project', 'Hello');
+    const onEvent = h.adapter.createSession.mock.calls[0]?.[2] as (event: {
+      id: string; agentId: string; runId: string; seq: number; stream: 'assistant'; timestamp: number;
+      data: { text: string };
+    }) => Promise<void>;
+    await onEvent({
+      id: 'event-1', agentId: 'agent-1', runId: 'run-1', seq: 1,
+      stream: 'assistant', timestamp: 1, data: { text: 'private output' },
+    });
+    expect(h.eventBus.publish).toHaveBeenCalledWith(expect.objectContaining({
+      id: 'event-1',
+      ownerIdentityId: 'owner-a',
+    }));
+    await h.gateway.stopSession('owner-a', 'session-1');
+  });
+
   it('rejects sending messages to another Creator\'s session before invoking the adapter', async () => {
     const h = createHarness('owner-a');
     await expect(h.gateway.sendMessage('owner-b', 'session-1', 'Hello')).rejects.toThrow(
