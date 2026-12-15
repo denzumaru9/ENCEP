@@ -195,4 +195,44 @@ public class SmartIntelligenceCoreStructuredTest {
         assertTrue(response.contains("susun jadwal belajar"));
     }
 
+    @Test
+    public void likelyRandomConsonantInputGetsSpecificFallback() {
+        SmartIntelligenceContract.Result result = SmartIntelligenceCore.analyze(
+                SmartIntelligenceContract.Request.local("req-random", "bdjsjdn"), 0);
+
+        assertEquals(SmartIntelligenceContract.Intent.UNKNOWN, result.intent);
+        assertEquals(SmartIntelligenceContract.Status.UNSUPPORTED, result.status);
+        assertTrue(result.evidence.contains("input:likely_random_text"));
+        assertTrue(result.response.contains("tulis ulang"));
+    }
+
+    @Test
+    public void shortValidRepliesAreNotRejectedAsRandomText() {
+        for (String reply : new String[]{"ya", "bisa", "tidak", "oke"}) {
+            String response = SmartIntelligenceCore.respond(reply, 0);
+            assertTrue("Expected valid short reply: " + reply,
+                    response.contains("jawaban singkat yang valid"));
+        }
+    }
+
+    @Test
+    public void shortReplyCanUseTrustedPreviousConversationContext() {
+        java.util.List<SmartIntelligenceContract.ContextItem> context =
+                java.util.Arrays.asList(new SmartIntelligenceContract.ContextItem(
+                        "Apakah kamu ingin saya memperkenalkan diri?",
+                        SmartIntelligenceContract.ContextSource.CONVERSATION, true));
+
+        String response = SmartIntelligenceCore.respond("bisa", 0, context);
+
+        assertTrue(response.contains("konteks percakapan sebelumnya"));
+    }
+
+    @Test
+    public void selfIntroductionRequestIsRecognizedByBasicConversationAdapter() {
+        String response = SmartIntelligenceCore.respond("bisakah kamu memperkenalkan diri", 0);
+
+        assertTrue(response.contains("Saya ENCEP"));
+        assertTrue(response.contains("belum memakai model AI generatif"));
+    }
+
 }
