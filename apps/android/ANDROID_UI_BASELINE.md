@@ -4,9 +4,11 @@ Status: OWNER-APPROVED VISUAL BASELINE
 Scope: Android application UI. This specification is the stable reference for future UI work.
 
 ## Brand assets
-- Use the owner-supplied ENCEP logo stored at `apps/android/app/src/main/assets/encep_logo.webp` for the in-app header.
-- Keep the existing Android launcher icon resource and manifest reference unchanged. The supplied logo is an in-app brand asset; it must not silently replace or mutate the existing launcher icon.
-- Do not redraw, recolor, or substitute the supplied logo without explicit owner approval.
+- Use only the exact original ENCEP logo image uploaded by the project owner as the source for the in-app header logo. Do not use search results, generated images, redraws, reconstructions, or substitute assets.
+- The original image may be optimized for file size, dimensions, resolution, or file format only when its visual design remains identical.
+- Never change the original logo's colors, shapes, proportions, composition, or lettering.
+- Keep the existing Android launcher icon resource and manifest reference unchanged. The in-app/header logo and launcher icon are separate assets; permission to update one does not authorize changing the other.
+- If the original uploaded image is unavailable or its identity cannot be verified, stop and ask the owner to upload it again. Never guess or create a replacement.
 
 ## Main screen
 - Minimalist black background with ENCEP neon-green accent and restrained muted-green metadata.
