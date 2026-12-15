@@ -14,6 +14,19 @@ function ownerRoom(ownerIdentityId: string): string {
   return `owner:${ownerIdentityId}`;
 }
 
+export async function loadOwnerAgentStatusSnapshot(
+  db: Pick<PrismaClient, 'agent'> | null,
+  ownerSessions: ReadonlyArray<{ sessionId: string }>,
+): Promise<Array<{ configId: string; status: string }>> {
+  if (!db) return [];
+  const sessionIds = ownerSessions.map((session) => session.sessionId);
+  if (!sessionIds.length) return [];
+  return db.agent.findMany({
+    where: { sessionId: { in: sessionIds } },
+    select: { configId: true, status: true },
+  });
+}
+
 export function filterAgentEventsForOwner(events: AgentEvent[], ownerIdentityId: string): AgentEvent[] {
   if (!ownerIdentityId) return [];
   return events.filter((event) => event.ownerIdentityId === ownerIdentityId);
@@ -152,13 +165,7 @@ export class WebSocketServer {
       // attached to sessions owned by the authenticated Creator.
       if (this.db) {
         try {
-          const sessionIds = ownerSessions.map((session) => session.sessionId);
-          const agents = sessionIds.length
-            ? await this.db.agent.findMany({
-                where: { sessionId: { in: sessionIds } },
-                select: { configId: true, status: true },
-              })
-            : [];
+          const agents = await loadOwnerAgentStatusSnapshot(this.db, ownerSessions);
           socket.emit('agent:status-snapshot', agents);
         } catch {
           // Best effort
