@@ -84,7 +84,7 @@ jobs:
           test -s "$APK"
           BADGING="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")"
           echo "$BADGING" | grep -F "package: name='com.encep.app'"
-          echo "$BADGING" | grep -F "versionCode='7'"
+          echo "$BADGING" | grep -F "versionCode='9'"
           echo "$BADGING" | grep -F "versionName='Beta 0.0.0.1'"
           SIGNATURE="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK")"
           echo "$SIGNATURE"

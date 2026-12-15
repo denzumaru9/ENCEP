@@ -7,3 +7,30 @@ ATURAN KERJA ENCEP
 4. Jalankan satu rangkaian build dan pengujian yang relevan, bukan audit berulang.
 5. Jika ada kegagalan, perbaiki penyebabnya langsung. Jangan kembali mengulang seluruh pemeriksaan.
 6. Setelah target tercapai, nyatakan selesai dan lanjut ke tahap berikutnya.
+
+KETETAPAN LOGO DAN IKON APLIKASI ANDROID
+---------------------------------------
+1. Gunakan gambar logo ENCEP asli yang diunggah oleh pemilik proyek sebagai sumber logo aplikasi. Jangan menggantinya dengan hasil pencarian, gambar generatif, rekonstruksi, atau aset pengganti lainnya.
+2. Logo boleh dioptimalkan ukuran, resolusi, atau format filenya hanya jika desain visual aslinya tetap identik.
+3. Dilarang mengganti warna, bentuk, proporsi, susunan, maupun tulisan pada logo asli.
+4. Jangan mengubah launcher icon Android yang sudah ada. Logo header/in-app dan launcher icon adalah aset berbeda; perubahan pada logo header tidak memberi izin untuk mengganti launcher icon.
+5. Jika file gambar asli tidak tersedia atau keasliannya tidak dapat dipastikan, hentikan penggantian aset dan minta pemilik proyek mengunggah ulang. Jangan menebak atau membuat logo pengganti.
+
+PENGUNCIAN DESAIN UI ANDROID
+----------------------------
+1. Desain layar percakapan Android ENCEP yang telah disetujui pemilik proyek
+   dan didokumentasikan pada apps/android/ANDROID_UI_BASELINE.md adalah
+   baseline visual permanen.
+2. Jangan mengubah, mendesain ulang, menata ulang, mengganti tipografi,
+   mengubah ukuran untuk alasan estetika, menambah/menghapus elemen, atau
+   mengubah warna dan kontrol visual tanpa instruksi eksplisit pemilik proyek.
+3. Pertahankan tampilan hitam minimalis, logo ENCEP asli, menu kiri, tombol
+   pensil melingkar kanan, percakapan teks tanpa bubble, monospace, ENCEP
+   rata kiri dengan label hijau gelap, KAMU rata kanan, area percakapan tengah
+   yang dapat digulir sendiri, header dan composer bawah tetap, serta composer
+   kapsul dengan ikon plus/kirim sederhana tanpa kotak.
+4. Perbaikan bug dan kompatibilitas hanya boleh dilakukan jika tidak mengubah
+   tampilan yang disetujui. Jika perbaikan perlu mengubah tampilan, hentikan
+   dan minta persetujuan pemilik proyek terlebih dahulu.
+5. Permintaan umum untuk build, test, pemeliharaan, atau perbaikan bug bukan
+   izin untuk mengubah desain visual.

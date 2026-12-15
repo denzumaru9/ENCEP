@@ -4,6 +4,10 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.graphics.Typeface;
+import android.graphics.BitmapFactory;
+import android.graphics.Bitmap;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -65,33 +69,47 @@ public class MainActivity extends Activity {
         screen.setPadding(dp(16), dp(12), dp(16), dp(8));
         screen.setBackgroundColor(0xFF000000);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
+        // The middle viewport is the only scrollable screen region.
+        // Header stays above it; attachment preview and composer stay below it.
+        ScrollView conversationScroll = new ScrollView(this);
+        conversationScroll.setFillViewport(true);
+        conversationScroll.setClipToPadding(false);
+        conversationScroll.setVerticalScrollBarEnabled(false);
+        conversationScroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(0, dp(10), 0, dp(12));
         body.setBackgroundColor(0xFF000000);
-        scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
+        conversationScroll.addView(body, new ScrollView.LayoutParams(-1, -2));
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         Button menu = button("☰");
-        menu.setTextSize(19);
-        menu.setMinWidth(dp(46));
-        menu.setPadding(dp(8), 0, dp(8), 0);
-        header.addView(menu, new LinearLayout.LayoutParams(dp(48), dp(42)));
-        TextView mark = text("⬡", 25, 0xFF39FF88, true);
-        LinearLayout.LayoutParams markP = new LinearLayout.LayoutParams(-2, -2);
-        markP.leftMargin = dp(10);
-        header.addView(mark, markP);
-        TextView brand = text("ENCEP", 20, 0xFF39FF88, true);
-        LinearLayout.LayoutParams brandP = new LinearLayout.LayoutParams(-2, -2);
-        brandP.leftMargin = dp(7);
-        header.addView(brand, brandP);
-        TextView mode = text("OFFLINE NODE", 9, 0xFF7D9286, false);
-        mode.setPadding(dp(9), 0, 0, 0);
-        header.addView(mode);
+        menu.setTextSize(16);
+        menu.setMinWidth(dp(0));
+        menu.setPadding(0, 0, 0, 0);
+        menu.setBackground(roundBg(0xFF39FF88, 0xFF39FF88));
+        menu.setContentDescription("Buka menu");
+        header.addView(menu, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
+        ImageView logo = new ImageView(this);
+        logo.setImageBitmap(loadEncepLogo());
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setContentDescription("Logo ENCEP");
+        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(104), dp(64));
+        logoParams.leftMargin = dp(9);
+        header.addView(logo, logoParams);
+
+        View headerSpacer = new View(this);
+        header.addView(headerSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        Button newChatButton = button("✎");
+        newChatButton.setTextSize(22);
+        newChatButton.setTextColor(0xFF39FF88);
+        newChatButton.setPadding(0, 0, 0, 0);
+        newChatButton.setBackground(circleOutlineBg(0xFF39FF88));
+        newChatButton.setContentDescription("Percakapan baru");
+        header.addView(newChatButton, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        newChatButton.setOnClickListener(v -> startNewConversation());
         screen.addView(header);
 
         sidebar = new LinearLayout(this);
@@ -107,15 +125,9 @@ public class MainActivity extends Activity {
             menu.setContentDescription(open ? "Tutup menu" : "Buka menu");
         });
 
-        Button newChat = button("＋  Percakapan Baru");
-        sidebar.addView(newChat, buttonParams());
-        newChat.setOnClickListener(v -> {
-            currentConversationId = UUID.randomUUID().toString();
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(ACTIVE_CONVERSATION, currentConversationId).apply();
-            sidebar.setVisibility(View.GONE);
-            menu.setText("☰");
-            refreshContent();
-        });
+        Button sidebarNewChat = button("＋  Percakapan Baru");
+        sidebar.addView(sidebarNewChat, buttonParams());
+        sidebarNewChat.setOnClickListener(v -> startNewConversation());
 
         sidebar.addView(sectionTitle("MENU UTAMA", ""));
         sidebar.addView(sidebarItem("▣  Percakapan", () -> {
@@ -125,12 +137,12 @@ public class MainActivity extends Activity {
         sidebar.addView(sidebarItem("▤  Workspace", () -> {
             sidebar.setVisibility(View.GONE);
             menu.setText("☰");
-            scroll.post(() -> scroll.smoothScrollTo(0, taskInput.getTop() + sidebar.getTop()));
+            conversationScroll.post(() -> conversationScroll.smoothScrollTo(0, taskInput.getTop() + sidebar.getTop()));
         }));
         sidebar.addView(sidebarItem("✓  Tugas", () -> {
             sidebar.setVisibility(View.GONE);
             menu.setText("☰");
-            scroll.post(() -> scroll.smoothScrollTo(0, taskInput.getTop()));
+            conversationScroll.post(() -> conversationScroll.smoothScrollTo(0, taskInput.getTop()));
         }));
         sidebar.addView(sidebarItem("▧  Memori Lokal", () ->
                 android.widget.Toast.makeText(this, "Data lokal tersimpan di perangkat. Pengelola memori belum tersedia.", android.widget.Toast.LENGTH_SHORT).show()));
@@ -160,12 +172,12 @@ public class MainActivity extends Activity {
         sidebar.addView(taskList);
 
         LinearLayout.LayoutParams bodyScrollParams = new LinearLayout.LayoutParams(-1, 0, 1f);
-        screen.addView(scroll, bodyScrollParams);
+        screen.addView(conversationScroll, bodyScrollParams);
 
-        body.addView(sectionTitle("COMMUNICATION", ""));
-        body.addView(text("Percakapan langsung dengan ENCEP · lokal/offline.", 11, 0xFF91A69A, false));
         messageList = new LinearLayout(this);
         messageList.setOrientation(LinearLayout.VERTICAL);
+        messageList.setBackgroundColor(0x00000000);
+        messageList.setClipToPadding(false);
         LinearLayout.LayoutParams listP = new LinearLayout.LayoutParams(-1, -2);
         listP.topMargin = dp(12);
         body.addView(messageList, listP);
@@ -182,29 +194,73 @@ public class MainActivity extends Activity {
         LinearLayout composer = new LinearLayout(this);
         composer.setOrientation(LinearLayout.HORIZONTAL);
         composer.setGravity(Gravity.CENTER_VERTICAL);
+        composer.setPadding(dp(5), dp(4), dp(5), dp(4));
+        GradientDrawable composerBg = new GradientDrawable();
+        composerBg.setColor(0xFF050B08);
+        composerBg.setCornerRadius(dp(26));
+        composerBg.setStroke(dp(1), 0xFF294334);
+        composer.setBackground(composerBg);
         Button attachImage = button("＋");
+        attachImage.setTextColor(0xFF39FF88);
+        attachImage.setTextSize(23);
+        attachImage.setMinWidth(0);
+        attachImage.setMinHeight(0);
+        attachImage.setPadding(0, 0, 0, 0);
+        attachImage.setBackgroundColor(0x00000000);
+        attachImage.setElevation(0);
+        attachImage.setStateListAnimator(null);
         attachImage.setContentDescription("Lampirkan gambar");
-        composer.addView(attachImage, new LinearLayout.LayoutParams(dp(48), dp(50)));
+        composer.addView(attachImage, new LinearLayout.LayoutParams(dp(38), dp(42)));
         attachImage.setOnClickListener(v -> chooseImage());
         messageInput = input("Ketik pesan untuk ENCEP...");
         messageInput.setMinLines(1);
         messageInput.setMaxLines(5);
+        messageInput.setBackgroundColor(0x00000000);
+        messageInput.setPadding(dp(10), dp(8), dp(10), dp(8));
         LinearLayout.LayoutParams inputP = new LinearLayout.LayoutParams(0, -2, 1);
         inputP.leftMargin = dp(7);
         composer.addView(messageInput, inputP);
         Button sendMessageButton = button("➤");
+        sendMessageButton.setTextColor(0xFF39FF88);
+        sendMessageButton.setTextSize(21);
+        sendMessageButton.setMinWidth(0);
+        sendMessageButton.setMinHeight(0);
+        sendMessageButton.setPadding(0, 0, 0, 0);
+        sendMessageButton.setBackgroundColor(0x00000000);
+        sendMessageButton.setElevation(0);
+        sendMessageButton.setStateListAnimator(null);
         sendMessageButton.setContentDescription("Kirim pesan");
-        LinearLayout.LayoutParams sendP = new LinearLayout.LayoutParams(dp(56), dp(50));
+        LinearLayout.LayoutParams sendP = new LinearLayout.LayoutParams(dp(40), dp(42));
         sendP.leftMargin = dp(7);
         composer.addView(sendMessageButton, sendP);
         sendMessageButton.setOnClickListener(v -> sendMessage());
         screen.addView(composer);
 
-        TextView footer = text("ENCEP  /  OFFLINE-FIRST NODE", 9, 0xFF718477, true);
-        footer.setGravity(Gravity.CENTER);
-        footer.setPadding(0, dp(20), 0, 0);
-        body.addView(footer);
         return screen;
+    }
+
+    private void startNewConversation() {
+        currentConversationId = UUID.randomUUID().toString();
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(ACTIVE_CONVERSATION, currentConversationId).apply();
+        if (sidebar != null) sidebar.setVisibility(View.GONE);
+        if (messageInput != null) messageInput.setText("");
+        refreshContent();
+    }
+
+    private Bitmap loadEncepLogo() {
+        try (InputStream input = getAssets().open("encep_logo.webp");
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            byte[] webp = output.toByteArray();
+            Bitmap bitmap = BitmapFactory.decodeByteArray(webp, 0, webp.length);
+            if (bitmap != null) return bitmap;
+        } catch (Exception ignored) {
+            // Keep the header usable if the optional in-app logo asset is unavailable.
+        }
+        return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
     }
 
     private View sidebarItem(String label, Runnable action) {
@@ -298,6 +354,14 @@ public class MainActivity extends Activity {
         return b;
     }
 
+    private GradientDrawable circleOutlineBg(int stroke) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(0xFF000000);
+        d.setStroke(dp(1), stroke);
+        return d;
+    }
+
     private GradientDrawable roundBg(int fill, int stroke) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(fill);
@@ -323,7 +387,7 @@ public class MainActivity extends Activity {
         t.setText(value);
         t.setTextSize(size);
         t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        t.setTypeface(Typeface.SERIF, bold ? Typeface.BOLD : Typeface.NORMAL);
         return t;
     }
 
@@ -493,23 +557,31 @@ public class MainActivity extends Activity {
         if (messages.isEmpty()) messageList.addView(emptyCard("Belum ada percakapan."));
         for (LocalMessage message : messages) {
             boolean assistant = "ASSISTANT".equals(message.role);
+            // Messages are plain text rows, never chat bubbles or cards.
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setBackgroundColor(0x00000000);
             row.setGravity(assistant ? Gravity.START : Gravity.END);
 
             LinearLayout content = new LinearLayout(this);
             content.setOrientation(LinearLayout.VERTICAL);
-            content.setPadding(assistant ? 0 : dp(12), dp(8), assistant ? 0 : dp(12), dp(7));
-            if (!assistant) content.setBackground(roundBg(0xFF075E46, 0xFF075E46));
+            content.setBackgroundColor(0x00000000);
+            content.setPadding(0, dp(10), 0, dp(12));
+            content.setGravity(assistant ? Gravity.START : Gravity.END);
 
-            TextView body = text(message.content, 14, 0xFFEAF2EE, false);
-            body.setGravity(Gravity.START);
-            if (assistant) {
-                body.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
-            } else {
-                body.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.78f));
-            }
-            content.addView(body);
+            TextView role = text(assistant ? "ENCEP" : "KAMU", 10,
+                    assistant ? 0xFF2F8056 : 0xFF91A69A, true);
+            role.setGravity(assistant ? Gravity.START : Gravity.END);
+            content.addView(role);
+
+            TextView body = text(message.content, 15, 0xFFEAF2EE, false);
+            body.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
+            body.setGravity(assistant ? Gravity.START : Gravity.END);
+            body.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.90f));
+            LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(-2, -2);
+            bodyParams.topMargin = dp(8);
+            content.addView(body, bodyParams);
+
             if (message.attachmentUri != null && !message.attachmentUri.isEmpty()) {
                 try {
                     ImageView image = new ImageView(this);
@@ -531,31 +603,26 @@ public class MainActivity extends Activity {
             TextView time = text(
                     new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
                             .format(new java.util.Date(message.createdAt)),
-                    10,
-                    assistant ? 0xFF718477 : 0xFFB6D6CA,
-                    false
-            );
+                    10, 0xFF718477, false);
             meta.addView(time);
-            if (!assistant) meta.addView(text("  ✓✓", 10, 0xFF53BDEB, true));
+            if (!assistant) {
+                meta.addView(text("   ·   TERKIRIM", 9, 0xFF718477, false));
+            }
             LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(-2, -2);
-            metaParams.topMargin = dp(2);
+            metaParams.topMargin = dp(5);
             content.addView(meta, metaParams);
 
-            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(assistant ? -1 : -2, -2);
-            contentParams.leftMargin = assistant ? 0 : dp(42);
+            // Give each message the full row so the role label, text and
+            // metadata can align consistently to the correct screen edge.
+            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(-1, -2);
+            contentParams.leftMargin = assistant ? 0 : dp(24);
             contentParams.rightMargin = assistant ? 0 : 0;
             row.addView(content, contentParams);
 
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
-            rowParams.bottomMargin = dp(7);
+            rowParams.bottomMargin = dp(12);
             messageList.addView(row, rowParams);
         }
-    }
-
-    private android.graphics.drawable.Drawable bubbleBg(int color, boolean incoming) {
-        // True WhatsApp-style corner tail: incoming on the upper-left,
-        // outgoing on the upper-right. Colors and message alignment stay distinct.
-        return new ChatBubbleDrawable(color, incoming, dp(11), dp(18));
     }
 
     private View emptyCard(String message) {
