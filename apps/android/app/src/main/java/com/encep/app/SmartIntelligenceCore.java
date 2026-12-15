@@ -43,9 +43,10 @@ public final class SmartIntelligenceCore {
                 ? message.substring(message.indexOf(':') + 1).trim() : message;
         SmartIntelligenceContract.Intent intent = classifyIntent(message);
         List<String> evidence = collectEvidence(prompt, intent);
-        SmartIntelligenceContract.Confidence confidence = evidence.size() > 1
-                ? SmartIntelligenceContract.Confidence.HIGH
-                : evidence.isEmpty() ? SmartIntelligenceContract.Confidence.LOW
+        // Multiple matched keywords are not independent proof of correctness.
+        // Keep keyword-only classification conservative until calibration data exists.
+        SmartIntelligenceContract.Confidence confidence = evidence.isEmpty()
+                ? SmartIntelligenceContract.Confidence.LOW
                 : SmartIntelligenceContract.Confidence.MEDIUM;
 
         boolean localAvailable = request.capabilities.contains(
