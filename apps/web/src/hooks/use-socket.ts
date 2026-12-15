@@ -230,6 +230,7 @@ const sendMessage = (content: string, targetAgent?: string) => {
 
   /** Switch the active session through the Orchestrator. */
   const switchSession = (sessionId: string) => {
+    setLastIntelligence(null);
     if (socketRef.current?.connected) {
       socketRef.current.emit('session:switch', { sessionId });
     } else {
@@ -238,6 +239,7 @@ const sendMessage = (content: string, targetAgent?: string) => {
   };
 
   const createSession = (projectName: string) => {
+    setLastIntelligence(null);
     if (socketRef.current?.connected) {
       socketRef.current.emit('session:create', { projectName, message: '' });
     } else {
