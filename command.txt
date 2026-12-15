@@ -10,6 +10,7 @@ S / s    Menampilkan status terkini ENCEP, terutama status CI saat ini.
 P / p    Melanjutkan pekerjaan ENCEP secara otonom dan berkelanjutan dengan fokus sesuai roadmap agar cepat selesai.
 F / f    Menampilkan Grafik roadmap resmi 31 fase (Fase 0–30) beserta status dengan legenda.
 G / g    Menampilkan laporan progres terperinci fase aktif menggunakan grafik bar dan warna sesuai legenda.
+U / u    Mengunduh APK ENCEP terbaru yang berhasil dibangun dan menyediakan tautan unduh di percakapan ini.
 
 KETENTUAN UMUM
 --------------
@@ -57,6 +58,7 @@ ATURAN WAJIB — ROADMAP ADALAH SUMBER ARAH UTAMA
   yang dapat menggeser arah proyek.
 
 - Semua command menerima huruf besar maupun kecil.
+- U/u hanya mengambil artefak APK yang sudah tersedia dari workflow Android GitHub Actions yang berhasil; perintah ini tidak membangun, mengubah, merge, atau deploy aplikasi.
 - S bersifat read-only: hanya memeriksa dan melaporkan, tidak mengubah proyek.
 - P melanjutkan pekerjaan aman tanpa jeda atau perintah P berulang.
 - F menggunakan nama dan urutan Grafik roadmap resmi di bawah; jangan
@@ -82,6 +84,32 @@ Sertakan setidaknya:
 Jangan memakai hasil CI dari SHA lama sebagai bukti untuk head terbaru.
 Jika status belum dapat diverifikasi atau belum ada check, nyatakan dengan
 jelas; jangan menebak dan jangan menyebut CI sukses tanpa bukti.
+
+PERINTAH U / u — UNDUH APLIKASI ENCEP
+-------------------------------------
+Saat pengguna menjalankan U/u:
+1. Periksa branch, PR, dan commit/head terbaru yang relevan. Untuk PR aktif,
+   gunakan head SHA PR tersebut; jangan mengambil APK dari SHA lama jika head
+   sudah berubah.
+2. Temukan workflow Android pada exact head tersebut dan pastikan workflow
+   selesai dengan conclusion SUCCESS. Jika masih berjalan, gagal, atau tidak
+   ada workflow yang cocok, jangan menyebut APK terbaru tersedia; laporkan
+   status sebenarnya.
+3. Ambil daftar artifact dari workflow run yang berhasil. Pilih artifact
+   APK release bertanda tangan jika tersedia dan tidak kedaluwarsa. Jika tidak
+   tersedia, gunakan APK debug yang tersedia dan jelaskan jenisnya.
+4. Unduh artifact, ekstrak APK bila artifact berupa ZIP, verifikasi file
+   benar-benar ada dan nama/path-nya, lalu berikan tautan unduh yang dapat
+   dibuka pengguna di percakapan ini.
+5. Sertakan branch, commit SHA, workflow run, jenis APK, serta catatan
+   instalasi/kompatibilitas yang memang diketahui. Jangan mengklaim APK telah
+   diinstal atau diuji pada perangkat fisik tanpa bukti.
+6. Jika artifact kedaluwarsa/tidak tersedia atau proses unduh/ekstraksi gagal,
+   jelaskan kendalanya dan jangan membuat tautan atau path unduhan palsu.
+7. U/u bersifat read-only terhadap repository dan pipeline: tidak memicu build
+   baru, tidak mengubah kode, tidak mengubah signing/secret, tidak merge,
+   release, atau deploy. Tindakan tersebut tetap tunduk pada command P/p dan
+   batas persetujuan eksplisit yang berlaku.
 
 PERINTAH P / p — KERJA OTOMATIS BERFOKUS JALUR KRITIS
 ----------------------------------------------------
@@ -257,13 +285,13 @@ BATASAN KEAMANAN DAN OTORISASI
 
 PEMISAHAN COMMAND CHATGPT DAN OTORISASI ENCEP
 ---------------------------------------------
-1. Command S/s, P/p, F/f, dan G/g dalam dokumen ini adalah instruksi
+1. Command S/s, P/p, F/f, G/g, dan U/u dalam dokumen ini adalah instruksi
    operasional untuk ChatGPT yang membantu pengguna mengelola dan
    mengembangkan repository ENCEP melalui percakapan.
 2. Command-command tersebut bukan command internal Encep, bukan protokol
    runtime Encep, dan tidak boleh otomatis ditafsirkan sebagai instruksi
    atau pemberian kewenangan kepada Encep.
-3. Definisi, ruang lingkup, dan pelaksanaan S/s, P/p, F/f, serta G/g
+3. Definisi, ruang lingkup, dan pelaksanaan S/s, P/p, F/f, G/g, serta U/u
    berlaku untuk ChatGPT sebagai operator pembantu dalam percakapan ini.
    Definisi command tersebut tidak mengubah identitas, kebijakan, maupun
    batas otorisasi internal Encep.
