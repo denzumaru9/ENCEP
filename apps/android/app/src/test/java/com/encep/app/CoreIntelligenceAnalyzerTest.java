@@ -21,6 +21,14 @@ public class CoreIntelligenceAnalyzerTest {
                 CoreIntelligenceAnalyzer.analyze("tolong simulasi audit keamanan").nextAction);
     }
 
+    @Test public void emptyExplicitCommandsRequestClarification() {
+        for (String input : new String[]{"rencanakan:", "buat rencana:   ", "mock:", "simulasikan:"}) {
+            CoreDecision decision = CoreIntelligenceAnalyzer.analyze(input);
+            assertEquals(CoreDecision.Intent.CLARIFICATION, decision.intent);
+            assertEquals(CoreDecision.NextAction.ASK_CLARIFICATION, decision.nextAction);
+        }
+    }
+
     @Test public void singleDomainIncludesEvidenceAndSpecialistSuggestions() {
         CoreDecision decision = CoreIntelligenceAnalyzer.analyze("Audit keamanan aplikasi");
         assertEquals(CoreDecision.Intent.PLAN, decision.intent);
