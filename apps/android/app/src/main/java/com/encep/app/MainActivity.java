@@ -392,7 +392,7 @@ public class MainActivity extends Activity {
     private List<SmartIntelligenceContract.ContextItem> buildConversationContext(
             String conversationId, String currentMessageId) {
         List<SmartIntelligenceContract.ContextItem> context = new java.util.ArrayList<>();
-        // A short follow-up refers to the immediately preceding user message.
+        // A short reply may answer the immediately preceding assistant turn.
         // Fetch only that bounded item instead of loading the entire conversation.
         LocalMessage previous = database.localMessageDao()
                 .getLatestPreviousMessage(conversationId, currentMessageId);
@@ -536,7 +536,6 @@ public class MainActivity extends Activity {
                 // WRAP_CONTENT keeps short messages compact; TextView wraps longer
                 // messages inside the available width without truncating content.
                 int maxBubbleWidth = (int) (getResources().getDisplayMetrics().widthPixels * 0.85f);
-                content.setMaxWidth(maxBubbleWidth);
                 body.setMaxWidth(Math.max(dp(80), maxBubbleWidth - dp(24)));
                 body.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
             }
