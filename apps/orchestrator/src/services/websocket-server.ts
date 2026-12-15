@@ -70,7 +70,7 @@ export class WebSocketServer {
   ) {
     this.io = new SocketServer(httpServer, {
       cors: {
-        origin: ['http://localhost:3000', 'http://localhost:3001', /^https:\/\/.*\.app\.github\.dev$/],
+        origin: [process.env.ENCEP_AUTH_ORIGIN ?? '', 'http://localhost:3000', 'http://localhost:3001', /^https:\/\/.*\.app\.github\.dev$/],
         methods: ['GET', 'POST'],
         credentials: true,
       },
@@ -81,6 +81,14 @@ export class WebSocketServer {
     this.io.use(async (socket, next) => {
       try {
         const ownerToken = readCookie(socket.request.headers.cookie, OWNER_SESSION_COOKIE);
+        const requestOrigin = socket.handshake.headers.origin;
+        const isTrustedOwnerOrigin = requestOrigin === process.env.ENCEP_AUTH_ORIGIN ||
+          requestOrigin === 'http://localhost:3000' || requestOrigin === 'http://localhost:3001' ||
+          (typeof requestOrigin === 'string' && /^https:\/\/.*\.app\.github\.dev$/.test(requestOrigin));
+        if (ownerToken && !isTrustedOwnerOrigin) {
+          next(new Error('Owner session origin rejected'));
+          return;
+        }
         // A present but invalid owner cookie must not fall back to a legacy credential.
         socket.data.ownerPrincipal = await authenticateSocketCredentials({
           ownerToken,
