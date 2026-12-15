@@ -262,7 +262,7 @@ public final class SmartIntelligenceCore {
         if (message == null) return false;
         String normalized = message.trim().toLowerCase(Locale.ROOT);
         if (normalized.isEmpty() || isShortValidReply(normalized)) return false;
-        if (!normalized.matches("[\\\\p{L}]+")) return false;
+        if (!normalized.matches("[\\p{L}]+")) return false;
         if (normalized.matches("(hmm+|hm+|huh+|sst+|psst+|wkwk+|hehe+|haha+)")) return false;
         int vowels = 0;
         int longestConsonantRun = 0;
