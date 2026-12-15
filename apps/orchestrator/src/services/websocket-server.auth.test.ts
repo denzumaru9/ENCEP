@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authenticateSocketCredentials } from './websocket-server.js';
+import { authenticateSocketCredentials, isTrustedOwnerSocketOrigin } from './websocket-server.js';
 
 describe('WebSocket owner-session authentication', () => {
   const ownerStore = {
@@ -38,5 +38,25 @@ describe('WebSocket owner-session authentication', () => {
       ownerToken: 'invalid-owner-session',
       ownerIdentityStore: ownerStore as never,
     })).rejects.toThrow('Owner session is invalid or expired');
+  });
+});
+
+
+describe('WebSocket owner-origin policy', () => {
+  it('accepts only the configured origin in production', () => {
+    expect(isTrustedOwnerSocketOrigin('https://encep.example.test', 'https://encep.example.test', 'production')).toBe(true);
+    expect(isTrustedOwnerSocketOrigin('http://localhost:3000', 'https://encep.example.test', 'production')).toBe(false);
+    expect(isTrustedOwnerSocketOrigin('https://workspace.app.github.dev', 'https://encep.example.test', 'production')).toBe(false);
+  });
+
+  it('fails closed when the trusted origin or runtime mode is not configured', () => {
+    expect(isTrustedOwnerSocketOrigin(undefined, undefined, undefined)).toBe(false);
+    expect(isTrustedOwnerSocketOrigin('http://localhost:3000', undefined, undefined)).toBe(false);
+  });
+
+  it('allows local development origins only in explicit development or test modes', () => {
+    expect(isTrustedOwnerSocketOrigin('http://localhost:3000', undefined, 'development')).toBe(true);
+    expect(isTrustedOwnerSocketOrigin('https://workspace.app.github.dev', undefined, 'test')).toBe(true);
+    expect(isTrustedOwnerSocketOrigin('http://localhost:3000', undefined, 'production')).toBe(false);
   });
 });
