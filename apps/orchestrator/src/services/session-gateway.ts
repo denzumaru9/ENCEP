@@ -118,7 +118,7 @@ export class SessionGateway {
         throw new Error('Session is not owned by the authenticated Creator');
       }
     }
-    const onEvent = async (event: AgentEvent) => this.eventBus.publish(event);
+    const onEvent = async (event: AgentEvent) => this.eventBus.publish({ ...event, ownerIdentityId });
     const routedPrompt = targetAgent && targetAgent !== 'cea'
       ? `[Owner selected specialist: ${targetAgent}. Focus this request on that specialist's responsibilities.]\n\n${initialPrompt}`
       : initialPrompt;
