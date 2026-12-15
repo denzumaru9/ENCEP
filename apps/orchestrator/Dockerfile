@@ -3,18 +3,28 @@
 FROM node:22-bookworm-slim AS build
 WORKDIR /workspace
 
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
 RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 
 COPY . .
 RUN pnpm install --frozen-lockfile
-RUN pnpm --filter '@encep/orchestrator...' build
+# Generate Prisma Client before TypeScript compilation so generated model and enum
+# types are available to the Orchestrator compiler.
 RUN pnpm --filter @encep/orchestrator db:generate -- --schema=prisma/schema.prisma
+RUN pnpm --filter '@encep/orchestrator...' build
 
 FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production
 ENV ENCEP_ADAPTER=mock
 ENV ENCEP_ORCHESTRATOR_PORT=4000
 WORKDIR /workspace
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build --chown=node:node /workspace /workspace
 
