@@ -167,14 +167,19 @@ export function analyzeSmartIntelligenceRequest(
     'Tidak ada permintaan yang dikirim ke layanan cloud dari fungsi ini.',
   ];
 
-  const normalized = request.text.trim().toLocaleLowerCase(request.locale || 'id-ID');
+  const normalized = request.text.trim().toLocaleLowerCase('id-ID');
   const shortReply = /^(ya|iya|oke|ok|baik|bisa|tidak|nggak|enggak|lanjut|setuju)[.! ]*$/i.test(normalized);
-  const eligibleContext = request.policy.allowContext
+  const contextWindow = request.policy.allowContext
     ? request.context
         .filter((item) => item.trusted && item.source === 'conversation' && item.content.trim())
         .slice(-6)
-        .map((item) => item.content.trim())
     : [];
+  let remainingContextCharacters = 2000;
+  const eligibleContext = contextWindow.map((item) => {
+    const content = item.content.trim().slice(0, remainingContextCharacters);
+    remainingContextCharacters -= content.length;
+    return content;
+  }).filter(Boolean);
   const previousUserMessage = [...eligibleContext]
     .reverse()
     .find((item) => /^(pengguna|user)\s*:/i.test(item));
@@ -217,9 +222,11 @@ export function analyzeSmartIntelligenceRequest(
   const response = clarification
     ?? (route === 'unsupported'
       ? 'Kapabilitas yang diperlukan belum tersedia pada mode ini. Permintaan tidak dijalankan.'
-      : classified.intent === 'general'
-        ? 'Saya memahami pesanmu sebagai percakapan umum. Jelaskan hasil yang ingin dicapai agar saya bisa membantu lebih tepat.'
-        : `Permintaan terdeteksi pada area ${classified.intent}. Analisis lokal selesai; belum ada agen atau tool yang dijalankan.`);
+      : route === 'cloud_candidate'
+        ? `Permintaan terdeteksi pada area ${classified.intent}. Jalur cloud hanya ditandai sebagai kandidat dan tidak dipanggil pada Fase 2.`
+        : classified.intent === 'general'
+          ? 'Saya memahami pesanmu sebagai percakapan umum. Jelaskan hasil yang ingin dicapai agar saya bisa membantu lebih tepat.'
+          : `Permintaan terdeteksi pada area ${classified.intent}. Analisis lokal selesai; belum ada agen atau tool yang dijalankan.`);
 
   return Object.freeze({
     requestId: request.requestId,
