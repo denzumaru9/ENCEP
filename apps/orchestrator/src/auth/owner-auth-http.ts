@@ -369,7 +369,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
             transports: item.transports as AuthenticatorTransport[] })),
         });
         await store.createChallenge({ ownerIdentityId: principal.ownerIdentityId,
-          challenge: options.challenge, purpose: 'step_up', contextHash,
+          challenge: options.challenge, purpose: 'step_up', contextHash, sessionId: principal.sessionId,
           expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS), now: new Date() });
         json(res, 200, options); return true;
       }
@@ -405,7 +405,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
             counter: Number(passkey.signCount), transports: passkey.transports as AuthenticatorTransport[] },
         });
         if (!verification.verified) { json(res, 401, { verified: false }); return true; }
-        if (!(await store.consumeChallenge(challenge, 'step_up', new Date(), principal.ownerIdentityId, contextHash))) {
+        if (!(await store.consumeChallenge(challenge, 'step_up', new Date(), principal.ownerIdentityId, contextHash, principal.sessionId))) {
           json(res, 400, { error: 'Challenge expired or already used' }); return true;
         }
         await store.updatePasskeyCounter(passkey.credentialId, verification.authenticationInfo.newCounter);
