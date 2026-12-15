@@ -97,4 +97,23 @@ describe('owner authentication HTTP boundary', () => {
       expect(await response.json()).toMatchObject({ error: 'Origin rejected' });
     });
   });
+  it('allows same-origin GET fetches without Origin when Fetch Metadata confirms same-origin', async () => {
+    const handler = createOwnerAuthHandler({ resolveSession: async () => null } as never);
+    await withServer(handler, async (baseUrl) => {
+      const response = await fetch(baseUrl + '/auth/me', {
+        headers: { 'Sec-Fetch-Site': 'same-origin' },
+      });
+      expect(response.status).toBe(401);
+      expect(await response.json()).toMatchObject({ authenticated: false });
+    });
+  });
+
+  it('rejects originless auth reads without same-origin Fetch Metadata', async () => {
+    const handler = createOwnerAuthHandler({} as never);
+    await withServer(handler, async (baseUrl) => {
+      const response = await fetch(baseUrl + '/auth/me');
+      expect(response.status).toBe(403);
+    });
+  });
+
 });
