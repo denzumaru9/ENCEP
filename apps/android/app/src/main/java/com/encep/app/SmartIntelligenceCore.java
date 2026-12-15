@@ -55,6 +55,9 @@ public final class SmartIntelligenceCore {
                 : SmartIntelligenceContract.Confidence.MEDIUM;
 
         if (matchedIntents.size() > 1) {
+            for (SmartIntelligenceContract.Intent candidate : matchedIntents) {
+                evidence.add("intent_candidate:" + candidate.name().toLowerCase(Locale.ROOT));
+            }
             String choices = joinIntentNames(matchedIntents);
             return result(request.requestId, SmartIntelligenceContract.Intent.UNKNOWN,
                     confidence, evidence, "Area mana yang ingin diprioritaskan: " + choices + "?",
