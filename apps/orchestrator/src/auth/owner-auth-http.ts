@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   generateAuthenticationOptions,
@@ -7,6 +7,7 @@ import {
   verifyRegistrationResponse,
   type AuthenticationResponseJSON,
   type RegistrationResponseJSON,
+  type AuthenticatorTransportFuture,
 } from '@simplewebauthn/server';
 import type { OwnerIdentityStore } from './owner-identity-store.js';
 
@@ -215,7 +216,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
       }
 
       if (req.method === 'POST' && url.pathname === '/auth/logout') {
-        if (!sessionToken || !csrfCookie || !safeEqual(csrfCookie, req.headers['x-encep-csrf'] as string ?? '') ||
+        if (!sessionToken || !csrfCookie || !safeEqual(csrfCookie, typeof req.headers['x-encep-csrf'] === 'string' ? req.headers['x-encep-csrf'] : '') ||
             !(await store.verifyCsrfToken(sessionToken, csrfCookie))) {
           json(res, 403, { error: 'CSRF validation failed' }); return true;
         }
@@ -247,7 +248,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
       }
 
       if (req.method === 'POST' && url.pathname === '/auth/passkey/register/verify') {
-        if (!sessionToken || !csrfCookie || !safeEqual(csrfCookie, req.headers['x-encep-csrf'] as string ?? '') ||
+        if (!sessionToken || !csrfCookie || !safeEqual(csrfCookie, typeof req.headers['x-encep-csrf'] === 'string' ? req.headers['x-encep-csrf'] : '') ||
             !(await store.verifyCsrfToken(sessionToken, csrfCookie))) {
           json(res, 403, { error: 'CSRF validation failed' }); return true;
         }
@@ -323,12 +324,9 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
 }
 
 function createHashValue(value: string): string {
-  return Buffer.from(requireSha256(value)).toString('base64url');
+  return createHash('sha256').update(value).digest('base64url');
 }
 
-function requireSha256(value: string): Uint8Array {
-  return new Uint8Array(require('node:crypto').createHash('sha256').update(value).digest());
-}
 
 function safeEqual(a: string, b: string): boolean {
   const left = Buffer.from(a);
