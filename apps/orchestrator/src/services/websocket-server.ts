@@ -104,6 +104,7 @@ export class WebSocketServer {
 
   private setupHandlers(): void {
     this.io.on('connection', async (socket) => {
+      const ownerPrincipal = socket.data.ownerPrincipal as OwnerSocketPrincipal;
       console.log(`[WS] Client connected: ${socket.id}`);
 
       // Send recent event history on connect
@@ -129,7 +130,7 @@ export class WebSocketServer {
       // Send active session list on connect
       if (this.sessionGateway) {
         try {
-          const sessions = await this.sessionGateway.listSessions();
+          const sessions = await this.sessionGateway.listSessions(ownerPrincipal.actorId);
           socket.emit('session:list', sessions);
         } catch {
           // Best effort
@@ -172,11 +173,11 @@ export class WebSocketServer {
         try {
           if (data.sessionId) {
             // Send to existing session
-            await this.sessionGateway.sendMessage(data.sessionId, data.content, data.targetAgent);
+            await this.sessionGateway.sendMessage(ownerPrincipal.actorId, data.sessionId, data.content, data.targetAgent);
           } else {
   // Create a new session
   const projectName = data.projectName ?? 'default';
-  const sessionId = await this.sessionGateway.createSession(projectName, data.content, data.targetAgent);
+  const sessionId = await this.sessionGateway.createSession(ownerPrincipal.actorId, projectName, data.content, data.targetAgent);
   socket.emit('session:created', { sessionId, projectName });
 }
         } catch (err) {
@@ -196,7 +197,7 @@ export class WebSocketServer {
           return;
         }
         try {
-          const sessionId = await this.sessionGateway.createSession(data.projectName, data.message ?? 'Hello');
+          const sessionId = await this.sessionGateway.createSession(ownerPrincipal.actorId, data.projectName, data.message ?? 'Hello');
           socket.emit('session:created', { sessionId, projectName: data.projectName });
         } catch (err) {
           console.error('[WS] Error creating session:', err);
@@ -214,7 +215,7 @@ export class WebSocketServer {
           return;
         }
         try {
-          if (await this.sessionGateway.hasStoredSession(data.sessionId)) {
+          if (await this.sessionGateway.hasStoredSession(ownerPrincipal.actorId, data.sessionId)) {
             socket.emit('session:switched', { sessionId: data.sessionId });
           } else {
             socket.emit('chat:error', { message: `Session ${data.sessionId} not found` });
@@ -235,7 +236,7 @@ export class WebSocketServer {
           return;
         }
         try {
-          await this.sessionGateway.stopSession(data.sessionId);
+          await this.sessionGateway.stopSession(ownerPrincipal.actorId, data.sessionId);
           socket.emit('session:stopped', { sessionId: data.sessionId });
         } catch (err) {
           console.error('[WS] Error stopping session:', err);
@@ -248,7 +249,7 @@ export class WebSocketServer {
           socket.emit('session:list', []);
           return;
         }
-        const sessions = await this.sessionGateway.listSessions();
+        const sessions = await this.sessionGateway.listSessions(ownerPrincipal.actorId);
         socket.emit('session:list', sessions);
       });
 
