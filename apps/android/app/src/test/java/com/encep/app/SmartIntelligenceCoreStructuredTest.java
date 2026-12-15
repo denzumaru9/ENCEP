@@ -167,4 +167,24 @@ public class SmartIntelligenceCoreStructuredTest {
         assertTrue(response.contains("Bisa jelaskan sedikit lebih spesifik"));
     }
 
+    @Test
+    public void explicitPlanningCommandUsesStructuredPlanningIntent() {
+        SmartIntelligenceContract.Result result = SmartIntelligenceCore.analyze(
+                SmartIntelligenceContract.Request.local("req-plan", "rencanakan: audit keamanan aplikasi"), 0);
+
+        assertEquals(SmartIntelligenceContract.Intent.SECURITY, result.intent);
+        assertEquals(SmartIntelligenceContract.Route.LOCAL, result.route);
+        assertEquals(SmartIntelligenceContract.Status.COMPLETED, result.status);
+    }
+
+    @Test
+    public void planningCommandWithoutDomainUsesPlanningIntent() {
+        SmartIntelligenceContract.Result result = SmartIntelligenceCore.analyze(
+                SmartIntelligenceContract.Request.local("req-plan-general", "rencanakan: susun jadwal belajar"), 0);
+
+        assertEquals(SmartIntelligenceContract.Intent.PLANNING, result.intent);
+        assertEquals(SmartIntelligenceContract.Route.LOCAL, result.route);
+        assertEquals(SmartIntelligenceContract.Status.COMPLETED, result.status);
+    }
+
 }
