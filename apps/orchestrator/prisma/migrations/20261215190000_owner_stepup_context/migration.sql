@@ -2,7 +2,8 @@ ALTER TABLE "OwnerSession"
   ADD COLUMN "stepUpContextHash" TEXT;
 
 ALTER TABLE "OwnerAuthChallenge"
-  ADD COLUMN "contextHash" TEXT;
+  ADD COLUMN "contextHash" TEXT,
+  ADD COLUMN "sessionId" TEXT;
 
 ALTER TABLE "OwnerAuthAudit"
   ADD COLUMN "scope" TEXT,
