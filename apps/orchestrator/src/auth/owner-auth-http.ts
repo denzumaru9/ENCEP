@@ -313,12 +313,6 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
 
       if (req.method === 'POST' && url.pathname === '/auth/passkey/auth/verify') {
         const body = await readJson(req);
-        const revisionValue = body.revision;
-        const contextHash = ownerStepUpContextHash({
-          workItemId: typeof body.workItemId === 'string' ? body.workItemId : '',
-          revision: typeof revisionValue === 'number' ? revisionValue : -1,
-          commitSha: typeof body.commitSha === 'string' ? body.commitSha : '',
-        });
         const response = body as unknown as AuthenticationResponseJSON;
         const passkey = await store.getPasskeyByCredentialId(response.id);
         if (!passkey) { json(res, 401, { error: 'Passkey is not registered' }); return true; }
@@ -389,6 +383,12 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
         const principal = await store.resolveSession(sessionToken);
         if (!principal) { json(res, 401, { error: 'Owner session required' }); return true; }
         const body = await readJson(req);
+        const revisionValue = body.revision;
+        const contextHash = ownerStepUpContextHash({
+          workItemId: typeof body.workItemId === 'string' ? body.workItemId : '',
+          revision: typeof revisionValue === 'number' ? revisionValue : -1,
+          commitSha: typeof body.commitSha === 'string' ? body.commitSha : '',
+        });
         const response = body as unknown as AuthenticationResponseJSON;
         const passkey = await store.getPasskeyByCredentialId(response.id);
         if (!passkey || passkey.ownerIdentityId !== principal.ownerIdentityId) {
