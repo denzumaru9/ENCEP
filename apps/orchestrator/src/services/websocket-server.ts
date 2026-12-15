@@ -10,6 +10,17 @@ import type { OwnerIdentityStore } from '../auth/owner-identity-store.js';
 
 const OWNER_SESSION_COOKIE = 'encep_owner_session';
 
+export function isTrustedOwnerSocketOrigin(
+  requestOrigin: string | undefined,
+  configuredOrigin: string | undefined,
+  nodeEnv: string | undefined,
+): boolean {
+  if (configuredOrigin && requestOrigin === configuredOrigin) return true;
+  if (nodeEnv !== 'development' && nodeEnv !== 'test') return false;
+  return requestOrigin === 'http://localhost:3000' || requestOrigin === 'http://localhost:3001' ||
+    (typeof requestOrigin === 'string' && /^https:\/\/.*\.app\.github\.dev$/.test(requestOrigin));
+}
+
 export interface OwnerSocketPrincipal {
   actorId: string;
   actorKind: 'project_owner';
@@ -53,7 +64,7 @@ export class WebSocketServer {
   ) {
     this.io = new SocketServer(httpServer, {
       cors: {
-        origin: [process.env.ENCEP_AUTH_ORIGIN ?? '', ...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:3000', 'http://localhost:3001', /^https:\/\/.*\.app\.github\.dev$/])],
+        origin: [process.env.ENCEP_AUTH_ORIGIN ?? '', ...(['development', 'test'].includes(process.env.NODE_ENV ?? '') ? ['http://localhost:3000', 'http://localhost:3001', /^https:\/\/.*\.app\.github\.dev$/] : [])],
         methods: ['GET', 'POST'],
         credentials: true,
       },
@@ -64,11 +75,7 @@ export class WebSocketServer {
       try {
         const ownerToken = readCookie(socket.request.headers.cookie, OWNER_SESSION_COOKIE);
         const requestOrigin = socket.handshake.headers.origin;
-        const isTrustedOwnerOrigin = (typeof process.env.ENCEP_AUTH_ORIGIN === 'string' &&
-          process.env.ENCEP_AUTH_ORIGIN.length > 0 && requestOrigin === process.env.ENCEP_AUTH_ORIGIN) ||
-          (process.env.NODE_ENV !== 'production' &&
-            (requestOrigin === 'http://localhost:3000' || requestOrigin === 'http://localhost:3001' ||
-              (typeof requestOrigin === 'string' && /^https:\/\/.*\.app\.github\.dev$/.test(requestOrigin))));
+        const isTrustedOwnerOrigin = isTrustedOwnerSocketOrigin(requestOrigin, process.env.ENCEP_AUTH_ORIGIN, process.env.NODE_ENV);
         if (ownerToken && !isTrustedOwnerOrigin) {
           next(new Error('Owner session origin rejected'));
           return;
