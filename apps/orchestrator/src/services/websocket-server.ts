@@ -5,7 +5,6 @@ import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 import type { EventBus } from './event-bus.js';
 import type { SessionGateway } from './session-gateway.js';
 import type { PrismaClient } from '@prisma/client';
-import { timingSafeEqual } from 'node:crypto';
 import { AGENT_ROLE_MAP } from '@encep/shared';
 import type { OwnerIdentityStore } from '../auth/owner-identity-store.js';
 
@@ -54,7 +53,7 @@ export class WebSocketServer {
   ) {
     this.io = new SocketServer(httpServer, {
       cors: {
-        origin: [process.env.ENCEP_AUTH_ORIGIN ?? '', 'http://localhost:3000', 'http://localhost:3001', /^https:\/\/.*\.app\.github\.dev$/],
+        origin: [process.env.ENCEP_AUTH_ORIGIN ?? '', ...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:3000', 'http://localhost:3001', /^https:\/\/.*\.app\.github\.dev$/])],
         methods: ['GET', 'POST'],
         credentials: true,
       },
@@ -66,8 +65,9 @@ export class WebSocketServer {
         const ownerToken = readCookie(socket.request.headers.cookie, OWNER_SESSION_COOKIE);
         const requestOrigin = socket.handshake.headers.origin;
         const isTrustedOwnerOrigin = requestOrigin === process.env.ENCEP_AUTH_ORIGIN ||
-          requestOrigin === 'http://localhost:3000' || requestOrigin === 'http://localhost:3001' ||
-          (typeof requestOrigin === 'string' && /^https:\/\/.*\.app\.github\.dev$/.test(requestOrigin));
+          (process.env.NODE_ENV !== 'production' &&
+            (requestOrigin === 'http://localhost:3000' || requestOrigin === 'http://localhost:3001' ||
+              (typeof requestOrigin === 'string' && /^https:\/\/.*\.app\.github\.dev$/.test(requestOrigin))));
         if (ownerToken && !isTrustedOwnerOrigin) {
           next(new Error('Owner session origin rejected'));
           return;
