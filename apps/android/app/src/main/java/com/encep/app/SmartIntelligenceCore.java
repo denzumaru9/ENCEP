@@ -275,8 +275,6 @@ public final class SmartIntelligenceCore {
         if (!basic.startsWith("Saya menerima pesanmu, tetapi kemampuan memahami bahasa saya masih terbatas.")) {
             return basic;
         }
-        if (!hasRecognizedDomain(lower)) return basic;
-
         // Keep the existing text UI compatible while making the structured
         // contract the authoritative decision path for recognized requests.
         SmartIntelligenceContract.Request request = new SmartIntelligenceContract.Request(
@@ -284,6 +282,9 @@ public final class SmartIntelligenceCore {
                 java.util.EnumSet.of(SmartIntelligenceContract.Capability.LOCAL_RULE_BASED),
                 SmartIntelligenceContract.Connectivity.UNKNOWN,
                 SmartIntelligenceContract.Policy.localOnly());
+        String contextualText = resolveContextText(request, message);
+        if (!hasRecognizedDomain(contextualText.toLowerCase(Locale.ROOT))
+                && !isUnderspecified(message)) return basic;
         SmartIntelligenceContract.Result result = analyze(request, taskCount);
         return result.response;
     }
