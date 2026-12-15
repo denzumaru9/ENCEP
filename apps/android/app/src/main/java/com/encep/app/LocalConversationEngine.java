@@ -28,6 +28,9 @@ public final class LocalConversationEngine {
         if (containsAny(message, "halo", "hai", "hello", "selamat pagi", "selamat siang", "selamat sore", "selamat malam")) {
             return "Halo! Saya ENCEP. Saya siap membantu lewat fitur lokal yang tersedia di perangkat ini. Ada yang ingin kamu lakukan?";
         }
+        if (containsAny(message, "perkenalkan diri", "memperkenalkan diri", "kenalkan dirimu", "ceritakan tentang dirimu")) {
+            return "Saya ENCEP, asisten lokal offline-first. Saya dapat membantu percakapan dasar, memahami beberapa jenis instruksi, menyusun rencana rule-based, merekomendasikan spesialis, menjalankan simulasi SmartMock, dan menyimpan tugas secara lokal. Saya belum memakai model AI generatif atau menjalankan tugas agen nyata.";
+        }
         if (containsAny(message, "siapa kamu", "namamu", "nama kamu", "apa itu encep")) {
             return "Saya ENCEP, asisten lokal di perangkatmu. Saat ini saya memakai Smart Intelligence Core berbasis aturan dan belum menggunakan model AI generatif.";
         }
