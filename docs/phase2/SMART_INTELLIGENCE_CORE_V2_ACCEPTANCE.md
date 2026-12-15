@@ -24,7 +24,7 @@ Dokumen ini menetapkan kriteria kerja Fase 2 yang disetujui; penerimaan fase tet
 | SIC2-01 | Input null, kosong, dan whitespace tidak menyebabkan crash dan ditangani konsisten. | Unit tests Android dan TypeScript. |
 | SIC2-02 | Intent utama dibedakan sesuai fixture yang disepakati. | Fixture dan tes positif/negatif pada kedua target. |
 | SIC2-03 | Domain dideteksi dengan evidence yang bersumber dari token input; multi-domain tidak dipaksa diam-diam ke satu domain. | Tes domain tunggal, campuran, batas token, dan evidence. |
-| SIC2-04 | Input yang memerlukan konteks tambahan menghasilkan satu pertanyaan klarifikasi. | Tes input kosong dan multi-domain. |
+| SIC2-04 | Input yang memerlukan konteks tambahan menghasilkan satu pertanyaan klarifikasi, termasuk perintah plan/simulasi eksplisit tanpa payload. | Tes input kosong, multi-domain, dan prefix perintah tanpa isi. |
 | SIC2-05 | Kontrak CoreDecision berversi dan field/enumnya bertipe serta tervalidasi oleh compiler. | Typecheck/build TypeScript dan compile/test Android. |
 | SIC2-06 | Confidence adalah kategori LOW/MEDIUM/HIGH, bukan angka probabilitas atau izin tindakan. | Kontrak, output, dan tes. |
 | SIC2-07 | Rekomendasi spesialis bersifat informatif dan tidak membuat task atau memicu eksekusi. | Tes adapter dan batasan output. |
@@ -34,6 +34,12 @@ Dokumen ini menetapkan kriteria kerja Fase 2 yang disetujui; penerimaan fase tet
 | SIC2-11 | Android dan Orchestrator menghasilkan keputusan semantik yang konsisten untuk kasus representatif yang sama. | Tes kontrak di kedua target pada exact SHA. |
 | SIC2-12 | Tes regresi SmartMock yang telah diterima tetap lulus. | Workflow SmartMock dan regression suite pada exact SHA. |
 | SIC2-13 | Build, typecheck, lint, dan test yang relevan lulus pada exact commit. | GitHub Actions checks pada exact SHA. |
+
+## Catatan perilaku command
+
+- Prefix `rencanakan:` atau `buat rencana:` tanpa isi harus meminta klarifikasi, bukan menghasilkan rencana kosong.
+- Prefix `mock:` atau `simulasikan:` tanpa isi harus meminta input; simulasi tidak boleh dimulai.
+- Perintah simulasi dengan payload hanya mengarah ke SmartMock dan tetap berlabel simulasi.
 
 ## Batas yang tidak termasuk
 
