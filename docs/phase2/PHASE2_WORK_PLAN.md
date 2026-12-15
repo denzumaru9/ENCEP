@@ -18,16 +18,16 @@ Rundown ini menerjemahkan arah kerja yang dibahas menjadi urutan pelaksanaan. Ka
 
 | No. | Pekerjaan | Hasil kerja yang dituju | Status |
 |---:|---|---|---|
-| 1 | Tetapkan ruang lingkup dan kontrak Core | Batas tanggung jawab, request/result contract, serta hubungan Core dengan SmartMock terdokumentasi dan ditinjau | Direncanakan |
-| 2 | Susun struktur input dan output | Model terstruktur untuk request, intent, context, status, capability label, route, dan response | Direncanakan |
-| 3 | Tingkatkan pemahaman intent | Klasifikasi lokal deterministik dengan kategori dan evidence yang dapat diuji | Direncanakan |
-| 4 | Tambahkan pemahaman konteks | Pemanfaatan konteks percakapan yang relevan, terbatas, dan memiliki provenance | Direncanakan |
-| 5 | Tambahkan confidence dan evidence | Tingkat keyakinan yang tidak memberi presisi palsu serta sinyal pendukung keputusan | Direncanakan |
-| 6 | Tangani ambiguitas | Status/pertanyaan klarifikasi saat informasi tidak cukup, alih-alih menebak | Direncanakan |
-| 7 | Perjelas mekanisme routing | Keputusan local, cloud-candidate, atau unsupported beserta alasan; rekomendasi spesialis tetap bukan handoff | Direncanakan |
-| 8 | Pisahkan Core dan SmartMock | Batas analisis, rekomendasi, simulasi, dan eksekusi nyata tetap tegas | Direncanakan |
-| 9 | Perluas pengujian | Regression tests untuk intent, prompt ambigu/campuran, konteks, input boundary, offline/fallback, dan determinisme | Direncanakan |
-| 10 | Validasi integrasi Android | Alur aplikasi memakai kontrak Core secara konsisten dan tetap berfungsi pada kondisi lokal/offline | Direncanakan |
+| 1 | Tetapkan ruang lingkup dan kontrak Core | Batas tanggung jawab, request/result contract, serta hubungan Core dengan SmartMock terdokumentasi dan ditinjau | Terdokumentasi; disetujui sebagai basis implementasi, bukan acceptance gate resmi |
+| 2 | Susun struktur input dan output | Model terstruktur untuk request, intent, context, status, capability label, route, dan response | Diimplementasikan; unit tests lulus |
+| 3 | Tingkatkan pemahaman intent | Klasifikasi lokal deterministik dengan kategori dan evidence yang dapat diuji | Diimplementasikan; regression tests lulus |
+| 4 | Tambahkan pemahaman konteks | Pemanfaatan konteks percakapan yang relevan, terbatas, dan memiliki provenance | Diimplementasikan; konteks dibatasi ke pesan pengguna sebelumnya dan diuji |
+| 5 | Tambahkan confidence dan evidence | Tingkat keyakinan yang tidak memberi presisi palsu serta sinyal pendukung keputusan | Diimplementasikan; confidence konservatif dan evidence diuji |
+| 6 | Tangani ambiguitas | Status/pertanyaan klarifikasi saat informasi tidak cukup, alih-alih menebak | Diimplementasikan; prompt ambigu dan multi-domain diuji |
+| 7 | Perjelas mekanisme routing | Keputusan local, cloud-candidate, atau unsupported beserta alasan; rekomendasi spesialis tetap bukan handoff | Diimplementasikan; cloud-candidate hanya metadata, tanpa provider invocation |
+| 8 | Pisahkan Core dan SmartMock | Batas analisis, rekomendasi, simulasi, dan eksekusi nyata tetap tegas | Diimplementasikan; SmartMock tetap simulasi dan rekomendasi bukan eksekusi |
+| 9 | Perluas pengujian | Regression tests untuk intent, prompt ambigu/campuran, konteks, input boundary, offline/fallback, dan determinisme | Diimplementasikan; rangkaian CI exact-head lulus |
+| 10 | Validasi integrasi Android | Alur aplikasi memakai kontrak Core secara konsisten dan tetap berfungsi pada kondisi lokal/offline | Integrasi diuji melalui Android unit tests dan APK build; uji perangkat nyata masih diperlukan |
 
 ## 3. Batas fase dan dependency
 
@@ -96,3 +96,21 @@ Bukti tersebut membantu review. Bukti CI saja tidak berarti Fase 2 diterima; pen
 - docs/architecture/HYBRID_AI_RUNTIME_DECISION.md — keputusan arah arsitektur hybrid.
 
 **Ringkasan:** Fase 2 dikerjakan dengan membangun fondasi kecerdasan lokal yang terstruktur, dapat diuji, dan jujur terhadap kapabilitasnya; cloud tetap opsional dan integrasi provider ditangani pada fase yang sesuai.
+
+
+## 7. Snapshot validasi implementasi (2026-12-15)
+
+Exact PR head yang divalidasi: `45b10a1f6a8a8cefe7dffa51d3497f3f3fb2969f`.
+
+Workflow GitHub Actions pada exact head tersebut:
+- Android Offline Core, run `49493140019`: SUCCESS (unit tests, debug APK, release APK dan signing verification).
+- ENCEP Workspace Validation, run `49493140131`: SUCCESS (TypeScript, backend tests, workspace build, dependency checks).
+- Phase 1 SmartMock shared fixtures, run `49493140224`: SUCCESS.
+- ECEP-S5 Quality and Security Gate, run `49493140105`: SUCCESS (isolated container boundary, dependency audit, full-history secret scan, dan verifikasi branch).
+
+Batas bukti:
+- Validasi ini membuktikan hasil CI pada exact head tersebut, bukan acceptance Fase 2.
+- Uji interaksi pada perangkat Android fisik belum dibuktikan oleh CI.
+- Belum ada provider AI/cloud invocation; cloud route tetap metadata.
+- Belum ada persistent memory, real specialist handoff, atau eksekusi tool/file nyata.
+- PR tetap Draft/open dan belum di-merge. Penerimaan fase tetap keputusan eksplisit pemilik proyek.
