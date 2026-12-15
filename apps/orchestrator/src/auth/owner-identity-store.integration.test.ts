@@ -106,6 +106,11 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
     const stored = await writer.ownerSession.findFirst({ where: { ownerIdentityId: ownerId } });
     expect(stored?.tokenHash).not.toBe(token);
     expect(await first.verifyCsrfToken(token, csrfToken, new Date(now.getTime() + 2_500))).toBe(true);
+    expect(await first.markSessionStepUp(token, new Date(now.getTime() + 2_750))).toBe(true);
+    expect(await writer.ownerSession.findUnique({ where: { tokenHash: stored!.tokenHash } })).toMatchObject({
+      stepUpAt: new Date(now.getTime() + 2_750),
+    });
+    expect(await first.markSessionStepUp('unknown-session-token', new Date(now.getTime() + 2_800))).toBe(false);
     expect(await first.verifyCsrfToken(token, 'wrong-csrf-token', new Date(now.getTime() + 2_500))).toBe(false);
     expect(await first.revokeSession(token, new Date(now.getTime() + 3_000))).toBe(true);
     expect(await first.verifyCsrfToken(token, csrfToken, new Date(now.getTime() + 4_000))).toBe(false);
