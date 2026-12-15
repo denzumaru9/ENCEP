@@ -14,6 +14,11 @@ public final class LocalConversationEngine {
         return SmartIntelligenceCore.respond(input, taskCount);
     }
 
+    public static String respond(String input, int taskCount,
+                                 java.util.List<SmartIntelligenceContract.ContextItem> context) {
+        return SmartIntelligenceCore.respond(input, taskCount, context);
+    }
+
     static String respondBasic(String input, int taskCount) {
         String message = input == null ? "" : input.trim().toLowerCase(Locale.ROOT);
         if (message.isEmpty()) {
