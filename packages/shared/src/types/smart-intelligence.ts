@@ -110,6 +110,10 @@ export function classifySmartIntelligenceIntent(text: string): {
     return { intent: 'unknown', evidence: [], clarification: 'Pesan masih kosong. Tulis instruksi atau pertanyaan.' };
   }
 
+  if (/^(halo|hai|hello|hi|selamat pagi|selamat siang|selamat sore|selamat malam)([!. ,]|$)/i.test(normalized)) {
+    return { intent: 'general', evidence: ['pattern:greeting'] };
+  }
+
   const groups: ReadonlyArray<{
     intent: SmartIntelligenceIntent;
     terms: ReadonlyArray<string>;
@@ -171,7 +175,6 @@ export function analyzeSmartIntelligenceRequest(
         .slice(-6)
         .map((item) => item.content.trim())
     : [];
-  const contextText = eligibleContext.join(' ').slice(-2000);
   const previousUserMessage = [...eligibleContext]
     .reverse()
     .find((item) => /^(pengguna|user)\s*:/i.test(item));
