@@ -6,7 +6,7 @@ import {
 
 function request(
   text: string,
-  overrides: Parameters<typeof createSmartIntelligenceRequest>[0] = {},
+  overrides: Partial<SmartIntelligenceRequest> = {},
 ) {
   return createSmartIntelligenceRequest({
     requestId: 'phase2-test',
