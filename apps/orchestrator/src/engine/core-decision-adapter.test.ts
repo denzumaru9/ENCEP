@@ -51,4 +51,12 @@ describe('core decision adapter', () => {
     expect(analyzeCoreRequest('UI dashboard').domains).toEqual([{ id: 'ui-ux', evidence: ['ui'] }]);
   });
 
+  it('asks for clarification when an explicit plan or simulation has no payload', () => {
+    for (const input of ['rencanakan:', 'buat rencana:   ', 'mock:', 'simulasikan:']) {
+      const result = analyzeCoreRequest(input);
+      expect(result.intent).toBe('clarification');
+      expect(result.nextAction).toBe('ask_clarification');
+    }
+  });
+
 });
