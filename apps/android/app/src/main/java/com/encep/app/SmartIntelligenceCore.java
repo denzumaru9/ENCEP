@@ -253,6 +253,27 @@ public final class SmartIntelligenceCore {
         return false;
     }
 
+    private static String getTrustedConversationText(
+            List<SmartIntelligenceContract.ContextItem> context) {
+        StringBuilder combined = new StringBuilder();
+        if (context == null) return "";
+        for (SmartIntelligenceContract.ContextItem item : context) {
+            if (item == null || !item.trusted || item.content == null
+                    || item.content.trim().isEmpty()
+                    || (item.source != SmartIntelligenceContract.ContextSource.USER
+                    && item.source != SmartIntelligenceContract.ContextSource.CONVERSATION)) continue;
+            if (combined.length() > 0) combined.append(' ');
+            combined.append(item.content.trim());
+        }
+        return combined.toString();
+    }
+
+    private static boolean isAffirmativeReply(String message) {
+        String normalized = message == null ? "" : message.trim().toLowerCase(Locale.ROOT)
+                .replaceAll("[.!?,]+$", "");
+        return normalized.matches("(ya|iya|oke|ok|baik|bisa|boleh|siap|setuju|mau)");
+    }
+
     private static boolean isShortValidReply(String message) {
         String normalized = message == null ? "" : message.trim().toLowerCase(Locale.ROOT)
                 .replaceAll("[.!?,]+$", "");
@@ -351,8 +372,14 @@ public final class SmartIntelligenceCore {
         }
         if (isShortValidReply(message)) {
             boolean hasContext = hasTrustedConversationContext(context);
+            if (hasContext && isAffirmativeReply(message)) {
+                String priorContext = getTrustedConversationText(context).toLowerCase(Locale.ROOT);
+                if (containsAny(priorContext, "memperkenalkan diri", "perkenalkan diri", "kenalkan dirimu")) {
+                    return LocalConversationEngine.respondBasic("perkenalkan diri", taskCount);
+                }
+            }
             return hasContext
-                    ? "Baik, saya menangkap jawaban \"" + message + "\" dalam konteks percakapan sebelumnya. Silakan lanjutkan atau jelaskan langkah yang kamu maksud."
+                    ? "Baik, saya menangkap jawaban \"" + message + "\" dalam konteks percakapan sebelumnya. Silakan jelaskan langkah yang kamu maksud jika belum jelas."
                     : "Saya mengenali \"" + message + "\" sebagai jawaban singkat yang valid. Apa yang sedang kamu setujui atau maksud dengan jawaban ini?";
         }
 
