@@ -143,8 +143,9 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
     const cookie = cookies(req.headers.cookie);
     const sessionToken = cookie.get(SESSION_COOKIE) ?? '';
     const csrfCookie = cookie.get(CSRF_COOKIE) ?? '';
-    const requireOrigin = ['POST'].includes(req.method ?? '');
-    if (requireOrigin && !validOrigin(req, config)) {
+    const originRequired = req.method === 'POST' || url.pathname === '/auth/me' ||
+      url.pathname.startsWith('/auth/passkey/');
+    if (originRequired && !validOrigin(req, config)) {
       json(res, 403, { error: 'Origin rejected' }); return true;
     }
 
