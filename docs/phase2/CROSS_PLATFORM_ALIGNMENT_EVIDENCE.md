@@ -49,11 +49,13 @@ These are existing foundations; they must be extended or integrated rather than 
 - Applied context policy, trusted conversation provenance, a six-item window, and a 2,000-character bound; short replies may use the latest trusted user-context item.
 - Added conservative local/cloud-candidate/unsupported routing based on declared capabilities, connectivity, and policy. Cloud-candidate remains metadata only; no provider is invoked.
 - Kept explicit limitations and empty specialist recommendations so analysis cannot be mistaken for agent/tool execution.
+- Wired the analysis result into the orchestrator WebSocket chat boundary as a private `chat:intelligence` event to the requesting socket; the existing adapter/session execution path remains unchanged.
+- Added Vitest coverage for general greetings, empty/unknown input, multi-domain ambiguity, trusted-context policy, cloud-candidate metadata, and unsupported capability.
 
 ## Next in-scope work
 
-- Add shared parity fixtures against the Android v2 behavior before broader integration.
-- Integrate the shared entry point at the existing web/orchestrator boundary only after inspecting actual call paths and ownership boundaries.
+- Add shared parity fixtures against the Android v2 behavior; current tests cover the shared contract but do not yet prove Android/TypeScript parity.
+- Decide whether the web client should consume `chat:intelligence` for a user-facing capability/clarification indicator, without duplicating or overriding the existing adapter response.
 - Keep physical Android multi-turn/UI verification outstanding until it can be performed on a device.
 
 ## Verification boundary
