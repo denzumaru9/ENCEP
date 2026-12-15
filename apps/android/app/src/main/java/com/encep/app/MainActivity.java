@@ -393,7 +393,9 @@ public class MainActivity extends Activity {
             String conversationId, String currentMessageId) {
         List<LocalMessage> messages = database.localMessageDao().getForConversation(conversationId);
         List<SmartIntelligenceContract.ContextItem> context = new java.util.ArrayList<>();
-        for (int i = messages.size() - 1; i >= 0 && context.size() < 4; i--) {
+        // A short follow-up refers to the immediately preceding user message.
+        // Using older messages can mix unrelated topics and create false ambiguity.
+        for (int i = messages.size() - 1; i >= 0 && context.isEmpty(); i--) {
             LocalMessage item = messages.get(i);
             if (item == null || item.id.equals(currentMessageId)
                     || !"USER".equals(item.role) || item.content == null
@@ -403,7 +405,6 @@ public class MainActivity extends Activity {
             context.add(new SmartIntelligenceContract.ContextItem(content,
                     SmartIntelligenceContract.ContextSource.CONVERSATION, true));
         }
-        java.util.Collections.reverse(context);
         return context;
     }
 
