@@ -222,13 +222,13 @@ public class MainActivity extends Activity {
     }
 
     private Bitmap loadEncepLogo() {
-        try (InputStream input = getAssets().open("encep_logo.png.base64");
+        try (InputStream input = getAssets().open("encep_logo.webp");
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[4096];
             int count;
             while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-            byte[] png = Base64.decode(output.toByteArray(), Base64.DEFAULT);
-            Bitmap bitmap = BitmapFactory.decodeByteArray(png, 0, png.length);
+            byte[] webp = output.toByteArray();
+            Bitmap bitmap = BitmapFactory.decodeByteArray(webp, 0, webp.length);
             if (bitmap != null) return bitmap;
         } catch (Exception ignored) {
             // Keep the header usable if the optional in-app logo asset is unavailable.
