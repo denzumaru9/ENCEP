@@ -261,6 +261,7 @@ export class OwnerIdentityStore {
     challenge: string;
     purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up';
     contextHash?: string;
+    sessionId?: string;
     expiresAt: Date;
     now: Date;
   }): Promise<void> {
@@ -270,6 +271,7 @@ export class OwnerIdentityStore {
       ownerIdentityId: input.ownerIdentityId,
       challengeHash: sha256(input.challenge),
       contextHash: input.contextHash,
+      sessionId: input.sessionId,
       purpose: input.purpose,
       expiresAt: input.expiresAt,
       createdAt: input.now,
@@ -277,10 +279,10 @@ export class OwnerIdentityStore {
   }
 
   /** Atomic one-time consume prevents challenge replay across concurrent requests. */
-  async consumeChallenge(challenge: string, purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up', now = new Date(), ownerIdentityId?: string, contextHash?: string): Promise<boolean> {
+  async consumeChallenge(challenge: string, purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up', now = new Date(), ownerIdentityId?: string, contextHash?: string, sessionId?: string): Promise<boolean> {
     if (!challenge) return false;
     const result = await this.prisma.ownerAuthChallenge.updateMany({
-      where: { challengeHash: sha256(challenge), purpose, contextHash: contextHash ?? null, consumedAt: null, expiresAt: { gt: now }, ...(ownerIdentityId ? { ownerIdentityId } : {}) },
+      where: { challengeHash: sha256(challenge), purpose, contextHash: contextHash ?? null, sessionId: sessionId ?? null, consumedAt: null, expiresAt: { gt: now }, ...(ownerIdentityId ? { ownerIdentityId } : {}) },
       data: { consumedAt: now },
     });
     return result.count === 1;
