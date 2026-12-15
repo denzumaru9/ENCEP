@@ -35,23 +35,29 @@ These are existing foundations; they must be extended or integrated rather than 
 
 ## Static alignment findings
 
-1. The shared contract is currently a library surface. The reviewed PR #57 diff adds the shared types and exports, but does not yet wire a request/result flow into the web client or orchestrator runtime.
+1. The shared contract now includes a provider-neutral `analyzeSmartIntelligenceRequest(...)` entry point in addition to types and exports. It remains a library surface and is not yet wired into the web client or orchestrator runtime.
 2. The shared classifier currently covers security, performance, database, Android, UI/UX, testing/debugging, and explicit planning prefixes. It does not yet classify a positive `general` intent; unmatched inputs return `unknown` with clarification.
 3. The Android core has richer handling around short conversational replies, trusted short-term context, likely-random input, and introduction requests. Those behaviors are not represented by the current shared classifier.
 4. Android and TypeScript currently have separate classifier implementations. There is no reviewed shared fixture set proving parity for Phase 2 v2; Phase 1 SmartMock fixtures cover specialist routing, not this new contract's full behavior.
 5. The request contract includes context provenance and policy fields, but the shared classifier accepts only text. No TypeScript context-selection or policy-aware routing service is present in the reviewed PR #57 patch.
 6. The shared contract intentionally does not call a provider or execute specialists/tools. Provider gateway work remains assigned to Phase 24, and low-cost runtime evaluation remains assigned to Phase 25.
 
+## Work completed on PR #57 after the initial static review
+
+- Added `analyzeSmartIntelligenceRequest(...)` as the shared provider-neutral analysis entry point.
+- Added greeting classification for the `general` intent while retaining clarification for unknown or multi-domain input.
+- Applied context policy, trusted conversation provenance, a six-item window, and a 2,000-character bound; short replies may use the latest trusted user-context item.
+- Added conservative local/cloud-candidate/unsupported routing based on declared capabilities, connectivity, and policy. Cloud-candidate remains metadata only; no provider is invoked.
+- Kept explicit limitations and empty specialist recommendations so analysis cannot be mistaken for agent/tool execution.
+
 ## Next in-scope work
 
-- Reuse the Android behavior already present; do not recreate Android modules.
-- Define parity fixtures for the shared request/result contract and Android's existing behavior before attempting broader integration.
-- Add the smallest provider-neutral shared analysis entry point that consumes the existing request contract and returns a structured result, with policy/connectivity checks and no network side effects.
-- Integrate that shared entry point at the existing web/orchestrator boundary only after inspecting the actual call paths and ownership boundaries.
+- Add shared parity fixtures against the Android v2 behavior before broader integration.
+- Integrate the shared entry point at the existing web/orchestrator boundary only after inspecting actual call paths and ownership boundaries.
 - Keep physical Android multi-turn/UI verification outstanding until it can be performed on a device.
 
 ## Verification boundary
 
-No build, typecheck, unit test, Android build, E2E test, merge, release, or production deployment was run as part of this static review. The previously recorded CI results apply only to their exact historical commit SHAs and are not transferred to PR #57.
+The initial static review did not run a build or test. The new shared entry point has been committed to PR #57; its validation status must be read from GitHub Actions on the resulting exact head SHA, not inferred from earlier runs. No merge, release, or production deployment was performed.
 
 No phase acceptance is claimed. Phase 2 remains active and its formal acceptance remains with the project owner.
