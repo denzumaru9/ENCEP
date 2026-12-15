@@ -75,7 +75,8 @@ Run only against a designated test/staging environment first. Record timestamp, 
 
 ## 5. Current repository evidence and limitations
 
-- Exact PR head `9355e741d9a8de89775a59448f1734e83c3bd490`: Workspace Validation, ECEP-S5 Quality and Security Gate, and Phase 1 SmartMock shared fixtures workflows completed successfully.
+- Historical code head `9355e741d9a8de89775a59448f1734e83c3bd490` passed its Workspace Validation, ECEP-S5 Quality and Security Gate, and Phase 1 SmartMock shared fixtures workflows; these results apply only to that SHA.
+- Latest verified PR head `b39c280bc33410baa15df16a9754e1b63884b1a1` (2026-12-16): Orchestrator Container Build run `49643954028`, ENCEP Workspace Validation run `49643953985`, ECEP-S5 Quality and Security Gate run `49643954053`, and Phase 1 SmartMock shared fixtures run `49643954039` all completed successfully. The container workflow built without pushing, migrated ephemeral CI PostgreSQL, connected to ephemeral Redis/PostgreSQL, and passed `/health`; Workspace Validation also built the OpenNext Worker bundle and Android debug APK. ECEP-S5 passed dependency audit, full-history secret scan, isolated container checks, and exact-branch lockfile re-verification. These results do not prove live HTTPS OAuth/WebAuthn, deployed WebSocket forwarding, production database connectivity, or physical-device testing.
 - CI includes code-level tests and an OpenNext Cloudflare Worker bundle build; this does not prove live OAuth, passkey, HTTPS, WebSocket upgrade, production database, or physical-device behavior.
 - The current owner bootstrap is configured for one primary GitHub owner identity. Do not describe this implementation as a general multi-account Creator tenancy system.
 - Phase 3 remains active until the live gates above are evidenced and the owner accepts the phase.
