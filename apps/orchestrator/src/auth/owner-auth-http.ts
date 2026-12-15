@@ -194,6 +194,8 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
         if (!userResponse.ok) throw new Error('GitHub identity lookup failed');
         const githubUser = await userResponse.json() as { id?: number; login?: string };
         if (!githubUser.id || !githubUser.login || String(githubUser.id) !== config.githubOwnerId) {
+          await store.recordAuthAudit({ providerUserId: githubUser.id ? String(githubUser.id) : undefined,
+            action: 'github_oauth_login', outcome: 'rejected', reason: 'GitHub account is not the configured owner' });
           json(res, 403, { error: 'This GitHub account is not the configured ENCEP owner' }); return true;
         }
         let owner = await store.getOwner();
@@ -208,6 +210,8 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
         const now = new Date();
         await store.createSession({ ownerIdentityId: owner.id, token: session, csrfToken: csrf,
           expiresAt: new Date(now.getTime() + SESSION_TTL_MS), now });
+        await store.recordAuthAudit({ ownerIdentityId: owner.id, providerUserId: owner.providerUserId,
+          action: 'github_oauth_login', outcome: 'success', reason: 'Verified owner OAuth session issued', now });
         issueSession(res, session, csrf);
         redirect(res, config.origin); return true;
       }
@@ -225,6 +229,10 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
           json(res, 403, { error: 'CSRF validation failed' }); return true;
         }
         await store.revokeSession(sessionToken);
+        const principal = await store.resolveSession(sessionToken);
+        if (principal) await store.recordAuthAudit({ ownerIdentityId: principal.ownerIdentityId,
+          providerUserId: principal.providerUserId, action: 'session_logout', outcome: 'success',
+          reason: 'Owner session revoked' });
         clearCookie(res, SESSION_COOKIE, true); clearCookie(res, CSRF_COOKIE);
         json(res, 200, { authenticated: false }); return true;
       }
@@ -274,6 +282,9 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
           credentialId: info.credential.id, publicKey: info.credential.publicKey,
           signCount: info.credential.counter, transports: response.response.transports ?? [],
           deviceType: info.credentialDeviceType, backedUp: info.credentialBackedUp, now: new Date() });
+        await store.recordAuthAudit({ ownerIdentityId: principal.ownerIdentityId,
+          action: 'passkey_registration', outcome: 'success', reason: 'Passkey credential registered',
+          credentialId: info.credential.id });
         json(res, 200, { verified: true }); return true;
       }
 
@@ -309,6 +320,9 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
           json(res, 400, { error: 'Challenge expired or already used' }); return true;
         }
         await store.updatePasskeyCounter(passkey.credentialId, verification.authenticationInfo.newCounter);
+        await store.recordAuthAudit({ ownerIdentityId: passkey.ownerIdentityId,
+          action: 'passkey_authentication', outcome: 'success', reason: 'Passkey assertion verified',
+          credentialId: passkey.credentialId });
         const session = randomBytes(32).toString('base64url');
         const csrf = randomBytes(32).toString('base64url');
         const now = new Date();
