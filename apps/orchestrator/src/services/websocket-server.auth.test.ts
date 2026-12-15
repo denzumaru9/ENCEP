@@ -3,6 +3,7 @@ import {
   authenticateSocketCredentials,
   filterAgentEventsForOwner,
   isTrustedOwnerSocketOrigin,
+  loadOwnerAgentStatusSnapshot,
 } from './websocket-server.js';
 import type { AgentEvent } from '@encep/shared';
 
@@ -86,5 +87,33 @@ describe('WebSocket event ownership isolation', () => {
   it('fails closed for missing owner context', () => {
     expect(filterAgentEventsForOwner([event('owner-a')], '')).toEqual([]);
     expect(filterAgentEventsForOwner([event()], 'owner-a')).toEqual([]);
+  });
+});
+
+
+describe('WebSocket owner-scoped agent status snapshot', () => {
+  it('queries only agents attached to the authenticated Creator session IDs', async () => {
+    const findMany = vi.fn().mockResolvedValue([
+      { configId: 'agent-a', status: 'ACTIVE' },
+    ]);
+    const db = { agent: { findMany } };
+    const sessions = [{ sessionId: 'session-a' }, { sessionId: 'session-b' }];
+
+    await expect(loadOwnerAgentStatusSnapshot(db as never, sessions)).resolves.toEqual([
+      { configId: 'agent-a', status: 'ACTIVE' },
+    ]);
+    expect(findMany).toHaveBeenCalledWith({
+      where: { sessionId: { in: ['session-a', 'session-b'] } },
+      select: { configId: true, status: true },
+    });
+  });
+
+  it('returns an empty snapshot and skips the global agent query when no owned sessions exist', async () => {
+    const findMany = vi.fn();
+    const db = { agent: { findMany } };
+
+    await expect(loadOwnerAgentStatusSnapshot(db as never, [])).resolves.toEqual([]);
+    await expect(loadOwnerAgentStatusSnapshot(null, [{ sessionId: 'session-a' }])).resolves.toEqual([]);
+    expect(findMany).not.toHaveBeenCalled();
   });
 });
