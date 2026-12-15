@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import type { LifecycleAuthorizer, LifecyclePrincipal } from '../ecep/engineering-lifecycle.js';
+import { ownerStepUpContextHash } from './owner-identity-store.js';
 
 const STEP_UP_FRESHNESS_MS = 5 * 60 * 1000;
 
@@ -12,9 +13,10 @@ export class OwnerLifecycleAuthorizer implements LifecycleAuthorizer {
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
-  async isProjectOwner(principal: LifecyclePrincipal): Promise<boolean> {
+  async isProjectOwner(principal: LifecyclePrincipal, context: { workItemId: string; revision: number; commitSha: string }): Promise<boolean> {
     if (!principal.actorId || principal.actorKind !== 'project_owner' || !principal.sessionId) return false;
     const now = this.clock();
+    const contextHash = ownerStepUpContextHash(context);
     const identity = await this.prisma.ownerIdentity.findFirst({
       where: { id: principal.actorId, singletonKey: 'primary', status: 'active' },
       select: { id: true },
@@ -27,6 +29,7 @@ export class OwnerLifecycleAuthorizer implements LifecycleAuthorizer {
         revokedAt: null,
         expiresAt: { gt: now },
         stepUpAt: { gte: new Date(now.getTime() - STEP_UP_FRESHNESS_MS), lte: now },
+        stepUpContextHash: contextHash,
       },
       select: { id: true },
     });
