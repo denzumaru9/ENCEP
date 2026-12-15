@@ -7,3 +7,11 @@ ATURAN KERJA ENCEP
 4. Jalankan satu rangkaian build dan pengujian yang relevan, bukan audit berulang.
 5. Jika ada kegagalan, perbaiki penyebabnya langsung. Jangan kembali mengulang seluruh pemeriksaan.
 6. Setelah target tercapai, nyatakan selesai dan lanjut ke tahap berikutnya.
+
+KETETAPAN LOGO DAN IKON APLIKASI ANDROID
+---------------------------------------
+1. Gunakan gambar logo ENCEP asli yang diunggah oleh pemilik proyek sebagai sumber logo aplikasi. Jangan menggantinya dengan hasil pencarian, gambar generatif, rekonstruksi, atau aset pengganti lainnya.
+2. Logo boleh dioptimalkan ukuran, resolusi, atau format filenya hanya jika desain visual aslinya tetap identik.
+3. Dilarang mengganti warna, bentuk, proporsi, susunan, maupun tulisan pada logo asli.
+4. Jangan mengubah launcher icon Android yang sudah ada. Logo header/in-app dan launcher icon adalah aset berbeda; perubahan pada logo header tidak memberi izin untuk mengganti launcher icon.
+5. Jika file gambar asli tidak tersedia atau keasliannya tidak dapat dipastikan, hentikan penggantian aset dan minta pemilik proyek mengunggah ulang. Jangan menebak atau membuat logo pengganti.
