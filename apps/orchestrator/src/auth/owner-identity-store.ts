@@ -85,6 +85,26 @@ export class OwnerIdentityStore {
     return this.prisma.ownerIdentity.findUnique({ where: { singletonKey: 'primary' } });
   }
 
+  async recordAuthAudit(input: {
+    ownerIdentityId?: string;
+    providerUserId?: string;
+    credentialId?: string;
+    action: string;
+    outcome: 'success' | 'rejected';
+    reason: string;
+    now?: Date;
+  }): Promise<void> {
+    await this.prisma.ownerAuthAudit.create({ data: {
+      ownerIdentityId: input.ownerIdentityId,
+      providerUserId: input.providerUserId,
+      credentialId: input.credentialId,
+      action: input.action,
+      outcome: input.outcome,
+      reason: input.reason.slice(0, 240),
+      createdAt: input.now ?? new Date(),
+    } });
+  }
+
   async getPasskeys(ownerIdentityId: string) {
     return this.prisma.ownerPasskey.findMany({ where: { ownerIdentityId }, orderBy: { createdAt: 'asc' } });
   }
