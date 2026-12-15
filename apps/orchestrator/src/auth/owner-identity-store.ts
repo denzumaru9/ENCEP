@@ -208,10 +208,10 @@ export class OwnerIdentityStore {
   }
 
   /** Atomic one-time consume prevents challenge replay across concurrent requests. */
-  async consumeChallenge(challenge: string, purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up', now = new Date()): Promise<boolean> {
+  async consumeChallenge(challenge: string, purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up', now = new Date(), ownerIdentityId?: string): Promise<boolean> {
     if (!challenge) return false;
     const result = await this.prisma.ownerAuthChallenge.updateMany({
-      where: { challengeHash: sha256(challenge), purpose, consumedAt: null, expiresAt: { gt: now } },
+      where: { challengeHash: sha256(challenge), purpose, consumedAt: null, expiresAt: { gt: now }, ...(ownerIdentityId ? { ownerIdentityId } : {}) },
       data: { consumedAt: now },
     });
     return result.count === 1;
