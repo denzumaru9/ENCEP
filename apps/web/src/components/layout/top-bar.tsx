@@ -4,9 +4,10 @@ import { useAgentStore } from '@/store/agent-store';
 
 interface TopBarProps {
   onCreateConversation: () => void;
+  onToggleNavigation: () => void;
 }
 
-export function TopBar({ onCreateConversation }: TopBarProps) {
+export function TopBar({ onCreateConversation, onToggleNavigation }: TopBarProps) {
   const connected = useAgentStore((s) => s.connected);
 
   return (
@@ -17,7 +18,7 @@ export function TopBar({ onCreateConversation }: TopBarProps) {
           aria-label="Buka navigasi"
           title="Navigasi"
           className="rounded-full p-2 text-encep-muted transition-colors hover:text-encep-green focus-visible:outline focus-visible:outline-1 focus-visible:outline-encep-green"
-          onClick={() => window.dispatchEvent(new CustomEvent('encep:toggle-navigation'))}
+          onClick={onToggleNavigation}
         >
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
