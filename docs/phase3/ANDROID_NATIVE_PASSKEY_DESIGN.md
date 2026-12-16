@@ -17,7 +17,9 @@ Use the official AndroidX Credential Manager API and public-key credential reque
 - Authentication: fetch server-generated request options, call Credential Manager get, serialize the returned assertion JSON, POST to the native authentication verification endpoint.
 - The Android app must not implement cryptographic verification or generate WebAuthn challenges.
 
-Credential Manager sets the calling Android app origin automatically. Do not set a custom origin in the client request. The relying-party domain must publish a Digital Asset Links association for the exact application ID and signing-certificate SHA-256 fingerprints. Debug and release fingerprints must be treated separately.
+Credential Manager sets the calling Android app origin automatically. Do not set a custom origin in the client request. The server must validate the exact origin string `android:apk-key-hash:<base64url-no-padding(SHA-256(signing certificate))>` against a server-side allowlist; do not derive trust from request headers or client-supplied values. Debug and release signing certificates produce different origins and must be configured explicitly. Android passkeys require API level 28 or higher, so retain minSdk 23 for the rest of the app but gate the Passkey UI and Credential Manager calls to API 28+.
+
+The relying-party domain must publish `/.well-known/assetlinks.json` associating `com.encep.app` with the exact signing-certificate SHA-256 fingerprints and the `delegate_permission/common.get_login_creds` relation. The Android platform/credential provider uses this association to authorize the RP ID; the server must still independently check the Android origin allowlist. Never treat Digital Asset Links as a replacement for server-side origin verification.
 
 ## Server flow
 
@@ -41,8 +43,9 @@ All failure paths must avoid issuing a session. Reject expired/replayed challeng
 
 ## Rollout prerequisites
 
-- Confirm the final release signing certificate SHA-256 fingerprint from the actual signed APK.
-- Publish and verify `/.well-known/assetlinks.json` for `com.encep.app`.
+- Confirm the final release signing certificate SHA-256 fingerprint from the actual signed APK; compute the Android origin as `android:apk-key-hash:` plus the unpadded Base64URL SHA-256 certificate hash.
+- Configure explicit staging allowlist entries for the actual debug and release signing certificates; do not use placeholder fingerprints.
+- Publish and verify `/.well-known/assetlinks.json` for `com.encep.app` with `delegate_permission/common.get_login_creds`.
 - Confirm the RP ID and HTTPS host used by the deployed environment.
 - Keep staging-only until the exact APK passes physical-device registration, sign-in, restart, and logout/revocation tests.
 - No production deployment or database migration is authorized by this task.
