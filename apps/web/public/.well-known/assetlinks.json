@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.encep.app",
+      "sha256_cert_fingerprints": [
+        "60:7A:74:3E:20:C5:27:A0:9F:99:75:00:67:81:6B:A4:40:B8:CA:F6:94:A1:3A:F0:73:54:78:C7:E5:E5:5A:A8"
+      ]
+    }
+  }
+]

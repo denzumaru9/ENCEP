@@ -31,6 +31,17 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import org.json.JSONObject;
 import android.util.Base64;
+import android.os.Build;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CreatePublicKeyCredentialRequest;
+import androidx.credentials.CreatePublicKeyCredentialResponse;
+import androidx.credentials.exceptions.CreateCredentialException;
+import androidx.credentials.CreateCredentialResponse;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.GetPublicKeyCredentialOption;
+import androidx.credentials.PublicKeyCredential;
+import androidx.credentials.exceptions.GetCredentialException;
 
 public class MainActivity extends Activity {
     private static final String PREFS = "encep_chat";
@@ -49,6 +60,7 @@ public class MainActivity extends Activity {
     private OwnerAuthSessionStore ownerAuthSessionStore;
     private TextView ownerStatus;
     private Button ownerAuthButton;
+    private Button passkeyButton;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -129,6 +141,26 @@ public class MainActivity extends Activity {
         newChatButton.setOnClickListener(v -> startNewConversation());
         screen.addView(header);
 
+        // Keep owner authentication controls visible on the main screen.
+        LinearLayout authPanel = new LinearLayout(this);
+        authPanel.setOrientation(LinearLayout.VERTICAL);
+        authPanel.setPadding(dp(12), dp(10), dp(12), dp(10));
+        authPanel.setBackground(roundBg(0xFF111713, 0xFF294434));
+        LinearLayout.LayoutParams authPanelP = new LinearLayout.LayoutParams(-1, -2);
+        authPanelP.topMargin = dp(8);
+        authPanelP.bottomMargin = dp(10);
+        body.addView(authPanel, authPanelP);
+
+        ownerStatus = text("BELUM LOGIN", 10, 0xFF91A69A, true);
+        ownerStatus.setPadding(dp(2), dp(2), dp(2), dp(8));
+        authPanel.addView(ownerStatus);
+        ownerAuthButton = button("Masuk dengan GitHub");
+        authPanel.addView(ownerAuthButton, buttonParams());
+        ownerAuthButton.setOnClickListener(v -> handleOwnerAuthAction());
+        passkeyButton = button("Masuk dengan Passkey");
+        authPanel.addView(passkeyButton, buttonParams());
+        passkeyButton.setOnClickListener(v -> handleNativePasskeyAction());
+
         sidebar = new LinearLayout(this);
         sidebar.setOrientation(LinearLayout.VERTICAL);
         sidebar.setVisibility(View.GONE);
@@ -145,13 +177,6 @@ public class MainActivity extends Activity {
         Button sidebarNewChat = button("＋  Percakapan Baru");
         sidebar.addView(sidebarNewChat, buttonParams());
         sidebarNewChat.setOnClickListener(v -> startNewConversation());
-
-        ownerStatus = text("BELUM LOGIN", 10, 0xFF91A69A, true);
-        ownerStatus.setPadding(dp(12), dp(12), dp(12), dp(3));
-        sidebar.addView(ownerStatus);
-        ownerAuthButton = button("Masuk dengan GitHub");
-        sidebar.addView(ownerAuthButton, buttonParams());
-        ownerAuthButton.setOnClickListener(v -> handleOwnerAuthAction());
 
         sidebar.addView(sectionTitle("MENU UTAMA", ""));
         sidebar.addView(sidebarItem("▣  Percakapan", () -> {
@@ -670,6 +695,120 @@ public class MainActivity extends Activity {
         boolean authenticated = session != null;
         ownerStatus.setText(authenticated ? "OWNER: " + session.ownerLogin : "BELUM LOGIN");
         ownerAuthButton.setText(authenticated ? "Keluar dari ENCEP" : "Masuk dengan GitHub");
+        if (passkeyButton != null) passkeyButton.setText(authenticated ? "Daftarkan Passkey" : "Masuk dengan Passkey");
+    }
+
+
+    private void handleNativePasskeyAction() {
+        if (Build.VERSION.SDK_INT < 28) {
+            android.widget.Toast.makeText(this, "Passkey memerlukan Android 9 atau lebih baru.", android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        OwnerAuthSessionStore.Session session = ownerAuthSessionStore.readSession();
+        if (session == null) startNativePasskeyAuthentication(); else startNativePasskeyRegistration(session);
+    }
+
+    private void startNativePasskeyRegistration(OwnerAuthSessionStore.Session session) {
+        authExecutor.execute(() -> {
+            try {
+                JSONObject options = getAuthJson("/auth/native/passkey/register/options", session.accessToken, session.csrfToken);
+                runOnUiThread(() -> {
+                    try {
+                        CredentialManager manager = CredentialManager.create(this);
+                        CreatePublicKeyCredentialRequest request = new CreatePublicKeyCredentialRequest(options.toString());
+                        manager.createCredentialAsync(this, request, null, getMainExecutor(),
+                                new androidx.credentials.CredentialManagerCallback<CreateCredentialResponse, androidx.credentials.exceptions.CreateCredentialException>() {
+                            @Override public void onResult(CreateCredentialResponse result) {
+                                if (!(result instanceof CreatePublicKeyCredentialResponse)) {
+                                    showPasskeyError("Respons pendaftaran Passkey tidak dikenali.");
+                                    return;
+                                }
+                                String responseJson = ((CreatePublicKeyCredentialResponse) result).getRegistrationResponseJson();
+                                authExecutor.execute(() -> {
+                                    try {
+                                        JSONObject payload = new JSONObject(responseJson);
+                                        JSONObject verified = postAuthJson("/auth/native/passkey/register/verify", payload,
+                                                session.accessToken, session.csrfToken);
+                                        runOnUiThread(() -> android.widget.Toast.makeText(MainActivity.this,
+                                                verified.optBoolean("verified") ? "Passkey berhasil didaftarkan." : "Pendaftaran Passkey belum terverifikasi.",
+                                                android.widget.Toast.LENGTH_LONG).show());
+                                    } catch (Exception error) {
+                                        runOnUiThread(() -> showPasskeyError("Verifikasi pendaftaran Passkey gagal."));
+                                    }
+                                });
+                            }
+                            @Override public void onError(androidx.credentials.exceptions.CreateCredentialException error) {
+                                showPasskeyError("Pendaftaran Passkey dibatalkan atau tidak tersedia.");
+                            }
+                        });
+                    } catch (Exception error) {
+                        showPasskeyError("Passkey tidak dapat dimulai pada perangkat ini.");
+                    }
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> showPasskeyError("Tidak dapat mengambil opsi pendaftaran Passkey."));
+            }
+        });
+    }
+
+    private void startNativePasskeyAuthentication() {
+        authExecutor.execute(() -> {
+            try {
+                JSONObject options = getAuthJson("/auth/native/passkey/auth/options", null, null);
+                runOnUiThread(() -> {
+                    try {
+                        CredentialManager manager = CredentialManager.create(this);
+                        GetPublicKeyCredentialOption option = new GetPublicKeyCredentialOption(options.toString(), null, java.util.Collections.emptySet());
+                        GetCredentialRequest request = new GetCredentialRequest.Builder()
+                                .addCredentialOption(option).build();
+                        manager.getCredentialAsync(this, request, null, getMainExecutor(),
+                                new androidx.credentials.CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                            @Override public void onResult(GetCredentialResponse result) {
+                                if (!(result.getCredential() instanceof PublicKeyCredential)) {
+                                    showPasskeyError("Kredensial Passkey tidak dikenali.");
+                                    return;
+                                }
+                                String responseJson = ((PublicKeyCredential) result.getCredential()).getAuthenticationResponseJson();
+                                authExecutor.execute(() -> {
+                                    try {
+                                        JSONObject payload = new JSONObject(responseJson);
+                                        JSONObject verified = postAuthJson("/auth/native/passkey/auth/verify", payload, null, null);
+                                        if (!verified.optBoolean("verified")) throw new java.io.IOException("Passkey verification failed");
+                                        JSONObject owner = verified.getJSONObject("owner");
+                                        ownerAuthSessionStore.saveSession(verified.getString("accessToken"),
+                                                verified.getString("csrfToken"), owner.getString("providerLogin"));
+                                        runOnUiThread(() -> {
+                                            updateOwnerAuthUi();
+                                            refreshContent();
+                                            android.widget.Toast.makeText(MainActivity.this, "Login Passkey berhasil.", android.widget.Toast.LENGTH_SHORT).show();
+                                        });
+                                    } catch (Exception error) {
+                                        runOnUiThread(() -> showPasskeyError("Verifikasi login Passkey gagal."));
+                                    }
+                                });
+                            }
+                            @Override public void onError(GetCredentialException error) {
+                                showPasskeyError("Login Passkey dibatalkan atau tidak tersedia.");
+                            }
+                        });
+                    } catch (Exception error) {
+                        showPasskeyError("Passkey tidak dapat dimulai pada perangkat ini.");
+                    }
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> showPasskeyError("Tidak dapat mengambil opsi login Passkey."));
+            }
+        });
+    }
+
+    private JSONObject getAuthJson(String path, String token, String csrf) throws Exception {
+        HttpURLConnection connection = openAuthConnection(path, "GET", token, csrf);
+        try { return readAuthResponse(connection); }
+        finally { connection.disconnect(); }
+    }
+
+    private void showPasskeyError(String message) {
+        android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show();
     }
 
     private void handleOwnerAuthAction() {
