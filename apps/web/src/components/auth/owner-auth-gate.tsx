@@ -120,7 +120,7 @@ export function OwnerAuthGate({ children }: { children: React.ReactNode }) {
   if (status?.authenticated) {
     return (
       <>
-        <div className="fixed right-3 top-16 z-50 flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-end gap-x-3 gap-y-1 border border-encep-border bg-encep-bg/95 px-3 py-2 font-mono text-[10px] backdrop-blur">
+        <div className="relative z-10 flex w-full flex-wrap items-center justify-end gap-x-3 gap-y-1 border-b border-encep-border bg-encep-bg px-3 py-2 font-mono text-[10px] backdrop-blur sm:px-5">
           <span className="text-encep-muted">Owner: {status.owner?.providerLogin ?? 'Creator'}</span>
           <button type="button" onClick={() => void registerPasskey()} disabled={busy}
             className="text-encep-green hover:underline disabled:opacity-50">
