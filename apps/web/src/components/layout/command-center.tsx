@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useSocket } from '@/hooks/use-socket';
+import { useAgentStore } from '@/store/agent-store';
 import { OwnerAuthGate } from '../auth/owner-auth-gate';
 import { ChatBar } from '../chat/chat-bar';
 import { SessionSwitcher } from '../chat/session-switcher';
