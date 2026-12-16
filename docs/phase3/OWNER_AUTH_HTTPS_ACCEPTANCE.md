@@ -155,3 +155,18 @@ Official references:
 - Aiven Free tier overview: https://aiven.io/free-tier
 - Aiven Valkey Free: https://aiven.io/free-valkey-database
 - Cloudflare WebSockets: https://developers.cloudflare.com/network/websockets/
+
+
+
+## Live same-origin WebSocket staging evidence — 2026-12-16
+
+Read-only verification against the active staging deployments:
+- Web service deployment `adad4df7-3749-445b-9974-f0b7d79846d9` on Railway and Orchestrator deployment `d39a12c0-65cc-4748-8318-7fe02a1d5899` were both live with one running replica at inspection time.
+- Railway web runtime logs show `[ENCEP Web] Ready ... same-origin Socket.IO proxy enabled`.
+- Railway HTTP request records for `GET /socket.io/` on the active web deployment include `connection upgraded to WebSocket` (status code 0 is Railway's representation for an upgraded connection, not an HTTP 200 response).
+- At matching timestamps, the active Orchestrator deployment logged `[WS] Client connected` and later `[WS] Client disconnected`. The WebSocket server emits the connected event only after its authentication middleware resolves a valid owner session, so these records demonstrate successful same-origin proxying and authenticated WebSocket session establishment.
+- The web service's runtime configuration lists both `ENCEP_AUTH_ORIGIN` and `ENCEP_ORCHESTRATOR_URL`; the Orchestrator lists its expected auth origin and WebAuthn/OAuth configuration names. Secret values were not read or recorded.
+- Earlier 404 observations came from ordinary HTTP polling requests, whereas this Socket.IO client is configured for WebSocket transport only. Those 404s are not evidence of a failed WebSocket upgrade.
+- A separate read-only browser automation attempt could not execute JavaScript/WebSocket APIs; no credentials were entered and no login action was performed.
+- This evidence proves a live authenticated WebSocket connection for the observed staging session. It does not yet prove anonymous/expired-session rejection, cookie revocation closing an already-established socket, cross-owner data isolation under two independently authenticated owners, or complete negative HTTPS acceptance.
+- No source code, runtime variables, secrets, database, or deployment were changed during this verification. PR #65 remains draft and unmerged.
