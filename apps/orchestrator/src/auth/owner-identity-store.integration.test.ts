@@ -96,6 +96,24 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
     ]);
     expect(consumed.filter(Boolean)).toHaveLength(1);
 
+    const nativeCode = randomUUID().replace(/-/g, '').padEnd(43, 'n').slice(0, 43);
+    const nativePkceChallenge = randomUUID().replace(/-/g, '').padEnd(43, 'p').slice(0, 43);
+    await first.createChallenge({
+      ownerIdentityId: ownerId,
+      challenge: nativeCode,
+      purpose: 'oauth',
+      contextHash: nativePkceChallenge,
+      expiresAt: new Date(now.getTime() + 60_000),
+      now,
+    });
+    expect(await first.consumeNativeHandoff(nativeCode, 'wrong-pkce-challenge', new Date(now.getTime() + 500))).toBeNull();
+    const nativeConsumes = await Promise.all([
+      first.consumeNativeHandoff(nativeCode, nativePkceChallenge, new Date(now.getTime() + 1_000)),
+      competing.consumeNativeHandoff(nativeCode, nativePkceChallenge, new Date(now.getTime() + 1_000)),
+    ]);
+    expect(nativeConsumes.filter(Boolean)).toEqual([ownerId]);
+    expect(await first.consumeNativeHandoff(nativeCode, nativePkceChallenge, new Date(now.getTime() + 2_000))).toBeNull();
+
     const token = 'session-' + randomUUID();
     const csrfToken = 'csrf-' + randomUUID();
     await first.createSession({ ownerIdentityId: ownerId, token, csrfToken,
