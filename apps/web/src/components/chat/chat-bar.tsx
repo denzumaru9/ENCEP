@@ -7,7 +7,6 @@ import { useVoice } from '@/hooks/use-voice';
 import { useTts } from '@/hooks/use-tts';
 import { VoiceBar } from './voice-bar';
 import { MarkdownMessage } from './markdown-message';
-import { SessionSwitcher } from './session-switcher';
 
 function formatTime(timestamp: number): string {
   return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -16,11 +15,9 @@ function formatTime(timestamp: number): string {
 interface ChatBarProps {
   onSend: (message: string, targetAgent?: string) => void;
   onSummarize: (text: string) => Promise<string>;
-  onSwitchSession: (sessionId: string) => void;
-  onCreateSession: (projectName: string) => void;
 }
 
-export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession }: ChatBarProps) {
+export function ChatBar({ onSend, onSummarize }: ChatBarProps) {
   const messages = useAgentStore((s) => s.messages);
   const [value, setValue] = useState('');
   const [panelOpen, setPanelOpen] = useState(false);
@@ -172,17 +169,13 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex-shrink-0">
-        <SessionSwitcher onSwitch={onSwitchSession} onCreate={onCreateSession} />
-      </div>
-
       {/* Messages panel — inline above input, scrolls within its own container */}
       {panelOpen && messages.length > 0 && (
         <div className="flex-1 min-h-0 bg-encep-surface/95 backdrop-blur-sm border-t border-encep-border flex flex-col overflow-hidden">
           {/* Panel header */}
           <div className="flex items-center justify-between px-3 py-1.5 border-b border-encep-border flex-shrink-0">
             <span className="text-[10px] text-encep-muted uppercase tracking-wider font-semibold">
-              Messages ({messages.length})
+              Percakapan ({messages.length})
             </span>
             <button
               onClick={() => setPanelOpen(false)}
@@ -215,7 +208,7 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
       )}
 
       {/* Bottom command bar */}
-      <div className="bg-encep-surface border-t border-encep-border px-4 py-2">
+      <div className="border-t border-encep-border bg-encep-bg px-3 py-3 sm:px-5">
         <form onSubmit={handleSubmit} className="mx-auto flex max-w-5xl items-end gap-2 rounded-full border border-encep-border bg-encep-surface px-3 py-1.5 focus-within:border-encep-green">
           {/* Voice bar OR text input */}
           {isVoiceMode ? (
@@ -265,7 +258,7 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
                   type="button"
                   onClick={() => setPanelOpen((prev) => !prev)}
                   className="text-encep-muted hover:text-encep-text p-2 transition-colors"
-                  title={panelOpen ? 'Hide messages' : 'Show messages'}
+                  title={panelOpen ? 'Sembunyikan pesan' : 'Tampilkan pesan'}
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                     <path d="M2 4h12M2 8h8M2 12h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
