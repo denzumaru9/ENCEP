@@ -40,6 +40,9 @@ importers:
       socket.io:
         specifier: ^4.8.4
         version: 4.8.4
+      socket.io-client:
+        specifier: ^4.8.4
+        version: 4.8.4
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
