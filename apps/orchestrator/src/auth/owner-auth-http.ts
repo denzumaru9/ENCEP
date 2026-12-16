@@ -120,7 +120,10 @@ function issueSession(res: ServerResponse, token: string, csrf: string) {
   setCookie(res, CSRF_COOKIE, csrf, { maxAge: Math.floor(SESSION_TTL_MS / 1000) });
 }
 
-export function createOwnerAuthHandler(store: OwnerIdentityStore) {
+export function createOwnerAuthHandler(
+  store: OwnerIdentityStore,
+  onSessionRevoked?: (sessionId: string) => void | Promise<void>,
+) {
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (!url.pathname.startsWith('/auth/')) return false;
@@ -238,6 +241,7 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
         }
         const principal = await store.resolveSession(sessionToken);
         await store.revokeSession(sessionToken);
+        if (principal) await onSessionRevoked?.(principal.sessionId);
         if (principal) await store.recordAuthAudit({ ownerIdentityId: principal.ownerIdentityId,
           providerUserId: principal.providerUserId, action: 'session_logout', outcome: 'success',
           reason: 'Owner session revoked' });
