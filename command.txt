@@ -727,3 +727,36 @@ di bagian koreksi operasional terbaru ROADMAP.txt:
 - P/p hanya boleh menyelesaikan pemeliharaan atau blocker yang sudah ada,
   tanpa memulai implementasi Fase 3 sampai pemilik proyek mengaktifkannya.
 - Status ECEP-S5/S6 harus dilaporkan terpisah dari fase produk.
+
+
+ATURAN WAJIB — PEMERIKSAAN PLUGIN DAN INTEGRASI YANG TERSEDIA
+--------------------------------------------------------------
+- Sebelum memulai pekerjaan P/p, dan ketika menemui blocker integrasi atau
+  kebutuhan kemampuan eksternal, periksa plugin, connector, skill, dan tool
+  yang benar-benar tersedia/terhubung pada sesi ChatGPT saat itu.
+- Prioritaskan plugin/integrasi yang relevan untuk mempercepat pekerjaan
+  ENCEP, misalnya GitHub untuk repository/CI, Cloudflare untuk Worker dan
+  konfigurasi edge, Railway/Neon/Supabase untuk runtime dan database, serta
+  tool lain yang sesuai dengan kebutuhan konkret.
+- Periksa kemampuan dan batasan tool dari deskripsi/schema atau dokumentasi
+  skill yang tersedia sebelum menggunakannya. Jangan mengasumsikan tool,
+  akses, akun, atau fitur tersedia hanya karena nama layanannya dikenal.
+- Gunakan integrasi yang sudah tersedia terlebih dahulu. Jangan menyarankan
+  pemasangan plugin baru jika integrasi yang ada sudah cukup; pemasangan atau
+  penghubungan baru tetap memerlukan tindakan/persetujuan eksplisit pengguna.
+- Pilih tool berdasarkan hubungan langsung dengan fase aktif, milestone,
+  dependency, acceptance gate, atau blocker jalur kritis pada ROADMAP.txt.
+  Jangan menggunakan plugin sekadar karena tersedia atau memperluas scope.
+- Jika plugin dapat menyelesaikan pekerjaan secara langsung dan aman,
+  gunakan alur/tool resminya serta verifikasi hasilnya. Jika tidak tersedia,
+  tidak terhubung, gagal, atau tidak mendukung tindakan yang dibutuhkan,
+  jelaskan batasannya dan lanjutkan dengan alternatif aman yang relevan.
+- Jangan mengirim, menampilkan, atau mencatat secret, token, password,
+  connection string, private key, maupun data sensitif ke percakapan,
+  log, issue, commit, atau artefak. Gunakan secret manager/variable store
+  resmi dan referensi secret sesuai izin.
+- Penggunaan plugin tidak memperluas otorisasi. Merge, deploy, provisioning,
+  perubahan produksi, eksposur layanan publik, migrasi berisiko, biaya, dan
+  tindakan irreversible tetap tunduk pada persetujuan eksplisit yang berlaku.
+- Catat plugin/integrasi yang digunakan, tujuan penggunaannya, hasil
+  terverifikasi, serta blocker atau keterbatasannya pada laporan P/p.
