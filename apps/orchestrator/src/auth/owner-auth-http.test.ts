@@ -16,6 +16,7 @@ import { ownerStepUpContextHash } from './owner-identity-store.js';
 const ENV_KEYS = [
   'ENCEP_AUTH_ORIGIN', 'ENCEP_WEBAUTHN_RP_ID', 'GITHUB_CLIENT_ID',
   'GITHUB_CLIENT_SECRET', 'GITHUB_OWNER_ID', 'GITHUB_CALLBACK_URL',
+  'ENCEP_ANDROID_PASSKEY_ORIGINS',
 ] as const;
 const previousEnv = new Map<string, string | undefined>();
 
@@ -53,6 +54,38 @@ describe('owner authentication HTTP boundary', () => {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
+  });
+
+  it('fails closed for native Android Passkey when no signing-certificate origin is allowlisted', async () => {
+    const handler = createOwnerAuthHandler({} as never);
+    await withServer(handler, async (baseUrl) => {
+      const response = await fetch(baseUrl + '/auth/native/passkey/auth/options');
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({
+        error: 'Native Android Passkey origins are not configured',
+      });
+    });
+  });
+
+  it('requires a valid native session and CSRF token before issuing registration options', async () => {
+    process.env.ENCEP_ANDROID_PASSKEY_ORIGINS =
+      'android:apk-key-hash:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    const generate = vi.mocked((await import('@simplewebauthn/server')).generateRegistrationOptions);
+    const handler = createOwnerAuthHandler({
+      resolveSession: async () => ({
+        sessionId: 'native-session-1', ownerIdentityId: 'owner-1',
+        providerUserId: '123456', providerLogin: 'owner',
+      }),
+      verifyCsrfToken: async () => false,
+    } as never);
+    await withServer(handler, async (baseUrl) => {
+      const response = await fetch(baseUrl + '/auth/native/passkey/register/options', {
+        headers: { Authorization: 'Bearer ' + 'a'.repeat(43), 'X-ENCEP-CSRF': 'invalid' },
+      });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ error: 'Native session CSRF validation failed' });
+      expect(generate).not.toHaveBeenCalled();
+    });
   });
 
   it('fails closed when trusted HTTPS authentication configuration is incomplete', async () => {
