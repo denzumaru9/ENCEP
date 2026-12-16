@@ -25,6 +25,7 @@ android {
         targetSdk 35
         versionCode 9
         versionName "Beta 0.0.0.1"
+        buildConfigField "String", "ENCEP_AUTH_BASE_URL", "\"https://encep-web-staging-staging.up.railway.app\""
     }
 
     signingConfigs {
@@ -46,6 +47,8 @@ android {
             minifyEnabled false
         }
     }
+
+    buildFeatures { buildConfig true }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
