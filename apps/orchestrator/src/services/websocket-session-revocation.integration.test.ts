@@ -57,7 +57,7 @@ describe('HTTP logout and live WebSocket session revocation', () => {
         transports: ['websocket'],
         reconnection: false,
         timeout: 5000,
-        extraHeaders: { Cookie: `encep_owner_session=${token}`, Origin },
+        extraHeaders: { Cookie: `encep_owner_session=${token}`, Origin: ORIGIN },
       });
       client.once('connect', () => resolve(client));
       client.once('connect_error', reject);
