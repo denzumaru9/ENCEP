@@ -1842,3 +1842,31 @@ Status operasional terbaru:
   tidak boleh dikomit, ditampilkan di browser, atau dibuat-buat.
 - Fase 3 belum dapat dinyatakan selesai sampai seluruh acceptance gate diuji
   pada deployment HTTPS dan diterima berdasarkan bukti.
+
+PENGECUALIAN PEMILIK PROYEK — AUTENTIKASI GITHUB NATIVE ANDROID
+================================================================
+Tanggal: 2026-12-16
+Otorisasi: pemilik proyek menyetujui integrasi login GitHub Android yang
+terhubung dengan autentikasi owner ENCEP di web.
+
+Batas implementasi:
+- Android menggunakan browser sistem untuk GitHub OAuth; tidak memakai
+  embedded WebView untuk memasukkan kredensial.
+- OAuth state sekali pakai, PKCE S256 untuk GitHub dan PKCE binding native
+  handoff, serta kode handoff sekali pakai berumur pendek.
+- Backend membuat sesi owner yang sama pada OwnerIdentity/OwnerSession,
+  dengan expiry dan revocation; access token tidak masuk URL atau log.
+- Token sesi dan verifier sementara disimpan terenkripsi memakai Android
+  Keystore; logout mencabut sesi server.
+- Label pesan pemilik memakai providerLogin dari sesi owner yang telah
+  diverifikasi; fallback tetap KAMU. Label asisten tetap ENCEP.
+- UI Android hanya menambahkan kontrol autentikasi minimum pada sidebar;
+  baseline visual, logo, ikon launcher, warna, tipografi, dan tata letak
+  percakapan tidak diubah.
+- Tidak ada perubahan skema atau migrasi database yang direncanakan; native
+  handoff memakai mekanisme challenge yang sudah tersedia.
+- Tidak ada deployment, perubahan produksi, atau merge yang otomatis
+  diizinkan. Build, test, review, dan penerimaan pemilik tetap diperlukan.
+
+Status: DIOTORISASI; IMPLEMENTASI AWAL BERJALAN, BELUM DIVERIFIKASI CI
+ATAU DIUJI PADA PERANGKAT FISIK.
