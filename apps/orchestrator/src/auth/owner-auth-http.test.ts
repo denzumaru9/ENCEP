@@ -1,4 +1,5 @@
 import { createServer, type Server } from 'node:http';
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@simplewebauthn/server', () => ({
@@ -123,8 +124,7 @@ describe('owner authentication HTTP boundary', () => {
 
   it('exchanges a native PKCE handoff for a revocable owner session', async () => {
     const verifier = 'b'.repeat(43);
-    const expectedChallenge = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))
-      .toString('base64url');
+    const expectedChallenge = createHash('sha256').update(verifier).digest('base64url');
     const createSession = vi.fn();
     const store = {
       consumeNativeHandoff: vi.fn(async (code: string, challenge: string) =>
