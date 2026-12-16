@@ -128,9 +128,7 @@ export function ChatBar({ onSend, onSummarize }: ChatBarProps) {
 
   // Open panel when there are new messages
   useEffect(() => {
-    if (messages.length > 0) {
-      setPanelOpen(true);
-    }
+    setPanelOpen(messages.length > 0);
   }, [messages.length]);
 
   const resetTextareaHeight = useCallback(() => {
@@ -168,7 +166,7 @@ export function ChatBar({ onSend, onSummarize }: ChatBarProps) {
 
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex h-full min-h-0 flex-1 flex-col">
       {/* Messages panel — inline above input, scrolls within its own container */}
       {panelOpen && messages.length > 0 && (
         <div className="flex-1 min-h-0 bg-encep-surface/95 backdrop-blur-sm border-t border-encep-border flex flex-col overflow-hidden">
@@ -207,8 +205,10 @@ export function ChatBar({ onSend, onSummarize }: ChatBarProps) {
         </div>
       )}
 
+      {!panelOpen || messages.length === 0 ? <div className="min-h-0 flex-1" aria-hidden="true" /> : null}
+
       {/* Bottom command bar */}
-      <div className="border-t border-encep-border bg-encep-bg px-3 py-3 sm:px-5">
+      <div className="mt-auto flex-shrink-0 border-t border-encep-border bg-encep-bg px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
         <form onSubmit={handleSubmit} className="mx-auto flex max-w-5xl items-end gap-2 rounded-full border border-encep-border bg-encep-surface px-3 py-1.5 focus-within:border-encep-green">
           {/* Voice bar OR text input */}
           {isVoiceMode ? (
