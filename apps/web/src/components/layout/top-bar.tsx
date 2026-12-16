@@ -24,7 +24,7 @@ export function TopBar({ onCreateConversation, onToggleNavigation }: TopBarProps
             <path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
           </svg>
         </button>
-        <span className="truncate font-mono text-sm font-semibold tracking-[0.22em] text-encep-green">ENCEP</span>
+        <img src="https://raw.githubusercontent.com/denzumaru9/encep/main/apps/android/app/src/main/assets/encep_logo.webp" alt="ENCEP" width="30" height="30" className="h-[30px] w-[30px] object-contain" />
       </div>
 
       <div className="flex flex-shrink-0 items-center gap-3">
