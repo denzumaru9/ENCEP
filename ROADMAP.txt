@@ -1880,3 +1880,30 @@ Batas pengecualian:
   dan fase resminya tiba atau mendapat otorisasi terpisah.
 
 Status: DIOTORISASI; IMPLEMENTASI DAN VALIDASI BELUM DINYATAKAN SELESAI.
+
+
+PENGECUALIAN TAMBAHAN PEMILIK PROYEK — MOBILE WEB DAN IDENTITAS ANDROID
+==========================================================================
+Tanggal: 2026-12-16
+Otorisasi: pemilik proyek secara eksplisit meminta perbaikan responsive web
+mobile, pengelolaan sesi baru/riwayat, indikator koneksi di sidebar, serta
+integrasi login GitHub ENCEP pada APK Android.
+
+Batas tambahan:
+- Web mobile: mencegah elemen autentikasi menimpa composer, menjaga composer
+  tetap di bawah viewport, menampilkan status koneksi yang nyata di sidebar,
+  mengosongkan tampilan pesan saat sesi baru dibuat, dan mempertahankan riwayat
+  sesi lama agar dapat dibuka kembali.
+- Android: mengizinkan integrasi autentikasi GitHub dengan sistem owner-auth
+  ENCEP dan menampilkan nama profil/username yang berasal dari sesi terverifikasi
+  sebagai label pesan pemilik. Fallback sebelum login tetap KAMU.
+- Baseline visual Android tetap terkunci. Tidak ada redesign, perubahan logo,
+  launcher icon, tipografi, layout, atau warna; perubahan Android dibatasi pada
+  perilaku autentikasi dan teks label identitas yang telah diminta.
+- Fase 3 tetap aktif. Tidak ada perubahan production, database migration,
+  deployment, atau merge yang otomatis diizinkan oleh permintaan ini.
+- Semua alur autentikasi native harus menggunakan challenge sekali pakai,
+  PKCE/state yang tervalidasi, sesi berumur terbatas dan dapat dicabut, tanpa
+  menaruh GitHub access token atau session secret di log maupun URL.
+
+Status: DIOTORISASI; IMPLEMENTASI DAN VALIDASI BELUM DINYATAKAN SELESAI.
