@@ -233,6 +233,9 @@ const sendMessage = (content: string, targetAgent?: string) => {
 
   const createSession = (projectName: string) => {
     if (socketRef.current?.connected) {
+      // Keep the previous transcript in its session history and clear the visible
+      // chat immediately while the server creates the next session.
+      useAgentStore.setState({ messages: [] });
       socketRef.current.emit('session:create', { projectName, message: '' });
     } else {
       addMessage({ id: `sys-${Date.now()}`, sender: 'system', content: 'Cannot create a session while disconnected.', timestamp: Date.now() });

@@ -3,16 +3,16 @@
 /* ── Theme variables (light/dark) ──────────────────────────── */
 
 :root {
-  --encep-bg: #f0f2f5;
-  --encep-surface: #ffffff;
-  --encep-border: #d8dce3;
-  --encep-text: #1f2328;
-  --encep-muted: #656d76;
-  --encep-blue: #2563eb;
-  --encep-green: #16a34a;
-  --encep-orange: #c2610c;
-  --encep-purple: #7c3aed;
-  --encep-cyan: #0891b2;
+  --encep-bg: #050706;
+  --encep-surface: #090d0a;
+  --encep-border: #1c2b20;
+  --encep-text: #d4dfd6;
+  --encep-muted: #718477;
+  --encep-blue: #55d477;
+  --encep-green: #55d477;
+  --encep-orange: #8ba994;
+  --encep-purple: #8ba994;
+  --encep-cyan: #78a887;
   --encep-red: #dc2626;
 
   /* Office floor */
@@ -66,16 +66,16 @@
 }
 
 .dark {
-  --encep-bg: #0d1117;
-  --encep-surface: #141920;
-  --encep-border: #252b33;
-  --encep-text: #b8c0cc;
-  --encep-muted: #6e7681;
-  --encep-blue: #4d94db;
-  --encep-green: #37a34a;
-  --encep-orange: #cc7a3a;
-  --encep-purple: #b196d4;
-  --encep-cyan: #4bb8c0;
+  --encep-bg: #050706;
+  --encep-surface: #090d0a;
+  --encep-border: #1c2b20;
+  --encep-text: #d4dfd6;
+  --encep-muted: #718477;
+  --encep-blue: #55d477;
+  --encep-green: #55d477;
+  --encep-orange: #8ba994;
+  --encep-purple: #8ba994;
+  --encep-cyan: #78a887;
   --encep-red: #d4493f;
 
   /* Office floor */

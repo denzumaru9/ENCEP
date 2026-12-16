@@ -1842,3 +1842,68 @@ Status operasional terbaru:
   tidak boleh dikomit, ditampilkan di browser, atau dibuat-buat.
 - Fase 3 belum dapat dinyatakan selesai sampai seluruh acceptance gate diuji
   pada deployment HTTPS dan diterima berdasarkan bukti.
+
+PENGECUALIAN SCOPE PEMILIK PROYEK — PENYELARASAN UI WEB DENGAN APK
+==================================================================
+Tanggal: 2026-12-16
+Otorisasi: pemilik proyek secara eksplisit menyetujui pengecualian scope
+untuk mengerjakan penyelarasan menyeluruh dashboard web dengan baseline UI
+Android yang telah disetujui.
+
+Batas pengecualian:
+- Pekerjaan ini mengimplementasikan bagian antarmuka Fase 29 secara terbatas
+  dan lebih awal, semata-mata untuk menyelaraskan pengalaman web dengan
+  baseline Android yang telah dibekukan.
+- Status Fase 3 — Creator Identity & Critical Security tetap AKTIF dan
+  seluruh acceptance gate Fase 3 tetap berlaku. Pengecualian ini tidak
+  menonaktifkan, mengganti, atau menyatakan Fase 3 diterima.
+- Pengecualian ini tidak mengaktifkan Fase 29 sebagai fase produk aktif,
+  tidak mengubah urutan 31 fase, dan tidak mengubah dependency atau
+  acceptance gate resmi Fase 29.
+- Cakupan UI web: mengganti Office Floor dan sidebar dashboard sebagai
+  tampilan utama dengan satu ruang percakapan minimalis; menyelaraskan
+  header, pesan, composer, dan tampilan akses Creator dengan baseline
+  Android; mempertahankan fitur sesi, pengiriman pesan, voice, status
+  koneksi, serta autentikasi yang sudah ada.
+- Android tidak boleh diubah. Logo asli tidak boleh digambar ulang atau
+  diganti dengan simbol pengganti.
+- Tidak boleh menampilkan kemampuan agent/tool/runtime yang belum nyata.
+  Identitas pesan antarmuka adalah ENCEP; pesan pemilik diberi label KAMU.
+- Tidak ada perubahan API autentikasi, mekanisme cookie/CSRF, otorisasi,
+  database, infrastruktur, produksi, merge, atau deployment yang termasuk
+  dalam pengecualian ini.
+- Perubahan dikerjakan pada branch terpisah dan diverifikasi dengan
+  typecheck, lint bila tersedia, dan build web. Hasil tetap menunggu review
+  serta penerimaan pemilik proyek; CI sukses bukan penerimaan.
+- Setelah pengecualian UI ini selesai, jalur utama kembali mengikuti
+  Fase 3 aktif. Pekerjaan Fase 29 lainnya tetap backlog sampai dependency
+  dan fase resminya tiba atau mendapat otorisasi terpisah.
+
+Status: DIOTORISASI; IMPLEMENTASI DAN VALIDASI BELUM DINYATAKAN SELESAI.
+
+
+PENGECUALIAN TAMBAHAN PEMILIK PROYEK — MOBILE WEB DAN IDENTITAS ANDROID
+==========================================================================
+Tanggal: 2026-12-16
+Otorisasi: pemilik proyek secara eksplisit meminta perbaikan responsive web
+mobile, pengelolaan sesi baru/riwayat, indikator koneksi di sidebar, serta
+integrasi login GitHub ENCEP pada APK Android.
+
+Batas tambahan:
+- Web mobile: mencegah elemen autentikasi menimpa composer, menjaga composer
+  tetap di bawah viewport, menampilkan status koneksi yang nyata di sidebar,
+  mengosongkan tampilan pesan saat sesi baru dibuat, dan mempertahankan riwayat
+  sesi lama agar dapat dibuka kembali.
+- Android: mengizinkan integrasi autentikasi GitHub dengan sistem owner-auth
+  ENCEP dan menampilkan nama profil/username yang berasal dari sesi terverifikasi
+  sebagai label pesan pemilik. Fallback sebelum login tetap KAMU.
+- Baseline visual Android tetap terkunci. Tidak ada redesign, perubahan logo,
+  launcher icon, tipografi, layout, atau warna; perubahan Android dibatasi pada
+  perilaku autentikasi dan teks label identitas yang telah diminta.
+- Fase 3 tetap aktif. Tidak ada perubahan production, database migration,
+  deployment, atau merge yang otomatis diizinkan oleh permintaan ini.
+- Semua alur autentikasi native harus menggunakan challenge sekali pakai,
+  PKCE/state yang tervalidasi, sesi berumur terbatas dan dapat dicabut, tanpa
+  menaruh GitHub access token atau session secret di log maupun URL.
+
+Status: DIOTORISASI; IMPLEMENTASI DAN VALIDASI BELUM DINYATAKAN SELESAI.

@@ -120,10 +120,10 @@ export function OwnerAuthGate({ children }: { children: React.ReactNode }) {
   if (status?.authenticated) {
     return (
       <>
-        <div className="fixed right-4 top-3 z-50 flex items-center gap-3 rounded-lg border border-encep-border bg-encep-panel px-3 py-2 text-xs">
+        <div className="relative z-10 flex w-full flex-wrap items-center justify-end gap-x-3 gap-y-1 border-b border-encep-border bg-encep-bg px-3 py-2 font-mono text-[10px] backdrop-blur sm:px-5">
           <span className="text-encep-muted">Owner: {status.owner?.providerLogin ?? 'Creator'}</span>
           <button type="button" onClick={() => void registerPasskey()} disabled={busy}
-            className="text-encep-blue hover:underline disabled:opacity-50">
+            className="text-encep-green hover:underline disabled:opacity-50">
             Daftarkan passkey
           </button>
           <button type="button" onClick={() => void logout()} disabled={busy}
@@ -131,26 +131,26 @@ export function OwnerAuthGate({ children }: { children: React.ReactNode }) {
             Keluar
           </button>
         </div>
-        {error && <div role="status" className="fixed bottom-3 right-4 z-50 rounded bg-encep-panel px-3 py-2 text-xs text-encep-muted">{error}</div>}
+        {error && <div role="status" className="fixed bottom-3 right-3 z-50 max-w-[calc(100vw-1.5rem)] border border-encep-border bg-encep-bg px-3 py-2 text-xs text-encep-muted">{error}</div>}
         {children}
       </>
     );
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-encep-bg px-6 text-encep-text">
-      <section className="w-full max-w-md rounded-xl border border-encep-border bg-encep-panel p-8">
+    <main className="flex min-h-screen items-center justify-center bg-encep-bg px-6 font-mono text-encep-text">
+      <section className="w-full max-w-md border border-encep-border bg-encep-surface p-6 sm:p-8">
         <p className="mb-2 font-mono text-xs tracking-[0.3em] text-encep-green">ENCEP / CREATOR ACCESS</p>
         <h1 className="mb-3 text-2xl font-semibold">Autentikasi Creator</h1>
         <p className="mb-6 text-sm text-encep-muted">
           Masuk menggunakan akun GitHub pemilik yang telah dikonfigurasi, atau gunakan passkey yang sudah terdaftar.
         </p>
         <a href="/auth/github/start"
-          className="mb-3 flex w-full items-center justify-center rounded-lg bg-encep-blue px-4 py-3 text-sm font-medium text-white hover:opacity-90">
+          className="mb-3 flex w-full items-center justify-center border border-encep-green bg-encep-green/10 px-4 py-3 text-sm font-medium text-encep-green transition-colors hover:bg-encep-green/15">
           Lanjutkan dengan GitHub
         </a>
         <button type="button" onClick={() => void authenticateWithPasskey()} disabled={busy}
-          className="w-full rounded-lg border border-encep-border px-4 py-3 text-sm hover:bg-white/5 disabled:opacity-50">
+          className="w-full border border-encep-border px-4 py-3 text-sm text-encep-text transition-colors hover:border-encep-green disabled:opacity-50">
           {busy ? 'Memproses…' : 'Masuk dengan passkey'}
         </button>
         {error && <p role="alert" className="mt-4 text-sm text-rose-400">{error}</p>}
