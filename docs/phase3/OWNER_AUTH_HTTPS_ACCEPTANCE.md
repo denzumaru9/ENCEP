@@ -121,3 +121,37 @@ The four workflows below were triggered for this exact pull-request head and all
 - Phase 1 SmartMock shared fixtures run `49644923829`: SUCCESS.
 
 These results validate the current PR head at repository/CI level. They do not satisfy live HTTPS OAuth/WebAuthn, deployed same-origin WebSocket forwarding, production database connectivity, independent security review, or owner acceptance. No production resources, secrets, migrations, or deployment were changed by these workflow runs.
+
+
+## 9. No-card staging runtime candidate — 2026-12-16
+
+A fresh review of provider documentation found a feasible no-card **staging** combination. This supersedes the earlier statement that no no-card runtime candidate had been identified, but does not establish production suitability.
+
+### Railway Free — Orchestrator container candidate
+- Official Free plan: $0 subscription, $5 of monthly resource usage, no credit card, one project with up to three services, up to 1 vCPU / 0.5 GB RAM per service, and 0.5 GB volume.
+- Services sleep after 5–10 minutes without outbound traffic and wake on the next request. A service that keeps an outbound WebSocket or database connection active stays awake and consumes the monthly usage allowance. If the $5 allowance is exhausted, services stop until the next cycle or an upgrade.
+- This fits a limited staging trial of the existing Dockerized Node.js Orchestrator, but cannot be represented as free always-on production hosting. The actual memory/CPU/egress profile has not been measured.
+- Railway's current docs say legacy `railway.toml/json` Config-as-Code is deprecated for new services; new IaC uses `.railway/railway.ts`. No Railway configuration or account resource was created.
+
+### Aiven Free — external data services candidate
+- PostgreSQL Free: no payment method, 1 CPU, 1 GB RAM, 1 GB storage, single node, 20 maximum connections, no connection pooling or SLA; services may be powered off after inactivity and are not recommended for high-traffic production.
+- Valkey Free: Redis-protocol-compatible managed service, 1 GB RAM, no payment method; may be powered off after inactivity. ENCEP uses ioredis, so TLS/protocol compatibility and reconnect behavior must be tested before adoption.
+- Both services are intended for learning, prototypes, and small workloads; they are not a high-availability production data tier.
+
+### Proposed validation sequence (not executed)
+1. If the owner chooses this route and explicitly authorizes account/resource creation, create only Railway Free staging Orchestrator and Aiven Free PostgreSQL/Valkey services.
+2. Keep all credentials in the providers' protected variable/secret stores; never commit or paste them into chat.
+3. Use a disposable staging database first. Run Prisma migrations only after explicit approval for that staging database.
+4. Verify container startup, DB/Valkey TLS connectivity, Prisma migration, health endpoint, OAuth/passkey HTTPS flow, and same-origin WebSocket proxy. Measure memory, CPU, egress, and monthly credit burn.
+5. Stop if provider terms, resource limits, or payment prompts differ from the documented no-card Free plans. Do not add a payment method or upgrade.
+
+This combination is a **candidate for low-volume staging only**, not production. No accounts, services, databases, credentials, migrations, Cloudflare bindings, or deployments were created or changed during this research.
+
+Official references:
+- Railway Free plan: https://docs.railway.com/pricing/free-plan
+- Railway Infrastructure as Code: https://docs.railway.com/infrastructure-as-code/reference
+- Railway monorepo deployment: https://docs.railway.com/deployments/monorepo
+- Aiven PostgreSQL Free: https://aiven.io/docs/products/postgresql/concepts/pg-free-tier
+- Aiven Free tier overview: https://aiven.io/free-tier
+- Aiven Valkey Free: https://aiven.io/free-valkey-database
+- Cloudflare WebSockets: https://developers.cloudflare.com/network/websockets/
