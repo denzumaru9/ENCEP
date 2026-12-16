@@ -8,6 +8,16 @@ const ORIGIN = 'https://encep.example.test';
 
 describe('HTTP logout and live WebSocket session revocation', () => {
   it('disconnects only the socket belonging to the logged-out session', async () => {
+    const envKeys = ['ENCEP_AUTH_ORIGIN', 'ENCEP_WEBAUTHN_RP_ID', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITHUB_OWNER_ID', 'GITHUB_CALLBACK_URL', 'NODE_ENV'] as const;
+    const previousEnv = new Map(envKeys.map((key) => [key, process.env[key]]));
+    process.env.ENCEP_AUTH_ORIGIN = ORIGIN;
+    process.env.ENCEP_WEBAUTHN_RP_ID = 'example.test';
+    process.env.GITHUB_CLIENT_ID = 'test-client-id';
+    process.env.GITHUB_CLIENT_SECRET = 'test-client-secret';
+    process.env.GITHUB_OWNER_ID = '123456';
+    process.env.GITHUB_CALLBACK_URL = ORIGIN + '/auth/github/callback';
+    process.env.NODE_ENV = 'test';
+
     const sessions = new Map([
       ['token-a', { sessionId: 'session-a', ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }],
       ['token-b', { sessionId: 'session-b', ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }],
@@ -47,7 +57,7 @@ describe('HTTP logout and live WebSocket session revocation', () => {
         transports: ['websocket'],
         reconnection: false,
         timeout: 5000,
-        extraHeaders: { Cookie: `encep_owner_session=${token}` },
+        extraHeaders: { Cookie: `encep_owner_session=${token}`, Origin },
       });
       client.once('connect', () => resolve(client));
       client.once('connect_error', reject);
@@ -82,6 +92,11 @@ describe('HTTP logout and live WebSocket session revocation', () => {
       clientA?.disconnect();
       clientB?.disconnect();
       await wsServer.close();
+      for (const key of envKeys) {
+        const value = previousEnv.get(key);
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
     }
   });
 });
