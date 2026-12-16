@@ -341,6 +341,7 @@ export function createOwnerAuthHandler(
         }
         const principal = await store.resolveSession(sessionToken);
         await store.revokeSession(sessionToken);
+        if (principal) await onSessionRevoked?.(principal.sessionId);
         if (principal) await store.recordAuthAudit({ ownerIdentityId: principal.ownerIdentityId,
           providerUserId: principal.providerUserId, action: 'session_logout', outcome: 'success',
           reason: 'Owner session revoked' });

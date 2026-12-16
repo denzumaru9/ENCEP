@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   authenticateSocketCredentials,
+  disconnectOwnerSessionSockets,
   filterAgentEventsForOwner,
   isTrustedOwnerSocketOrigin,
   loadOwnerAgentStatusSnapshot,
@@ -45,6 +46,24 @@ describe('WebSocket owner-session authentication', () => {
       ownerToken: 'invalid-owner-session',
       ownerIdentityStore: ownerStore as never,
     })).rejects.toThrow('Owner session is invalid or expired');
+  });
+});
+
+describe('WebSocket owner-session revocation', () => {
+  it('disconnects only sockets authenticated with the revoked session', () => {
+    const disconnectA = vi.fn();
+    const disconnectB = vi.fn();
+    const disconnectOther = vi.fn();
+    const sockets = [
+      { data: { ownerPrincipal: { sessionId: 'session-a', actorId: 'owner-a' } }, disconnect: disconnectA },
+      { data: { ownerPrincipal: { sessionId: 'session-a', actorId: 'owner-a' } }, disconnect: disconnectB },
+      { data: { ownerPrincipal: { sessionId: 'session-b', actorId: 'owner-a' } }, disconnect: disconnectOther },
+    ];
+    expect(disconnectOwnerSessionSockets(sockets, 'session-a')).toBe(2);
+    expect(disconnectA).toHaveBeenCalledWith(true);
+    expect(disconnectB).toHaveBeenCalledWith(true);
+    expect(disconnectOther).not.toHaveBeenCalled();
+    expect(disconnectOwnerSessionSockets(sockets, '')).toBe(0);
   });
 });
 

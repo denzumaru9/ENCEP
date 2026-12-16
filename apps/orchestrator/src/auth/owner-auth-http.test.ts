@@ -346,7 +346,8 @@ describe('owner authentication HTTP boundary', () => {
       },
       recordAuthAudit: vi.fn(),
     };
-    const handler = createOwnerAuthHandler(store as never);
+    const onSessionRevoked = vi.fn();
+    const handler = createOwnerAuthHandler(store as never, onSessionRevoked);
     await withServer(handler, async (baseUrl) => {
       const headers = {
         Origin: 'https://encep.example.test',
@@ -357,6 +358,7 @@ describe('owner authentication HTTP boundary', () => {
       expect(logout.status).toBe(200);
       expect(await logout.json()).toMatchObject({ authenticated: false });
       expect(revoked).toBe(true);
+      expect(onSessionRevoked).toHaveBeenCalledWith('session-1');
       expect(store.recordAuthAudit).toHaveBeenCalledWith(expect.objectContaining({
         ownerIdentityId: 'owner-1', action: 'session_logout', outcome: 'success',
       }));
