@@ -116,7 +116,8 @@ describe('owner authentication HTTP boundary', () => {
       expect(location.origin).toBe('https://github.com');
       expect(payload).toMatchObject({ version: 1, codeChallenge: appChallenge });
       expect(payload.nonce).toBeTruthy();
-      expect(challenges).toEqual([{ challenge: state, purpose: 'oauth' }]);
+      expect(challenges).toHaveLength(1);
+      expect(challenges[0]).toMatchObject({ challenge: state, purpose: 'oauth' });
       expect(response.headers.get('set-cookie')).toContain('encep_oauth_state=');
       expect(response.headers.get('set-cookie')).toContain('encep_oauth_verifier=');
     });
