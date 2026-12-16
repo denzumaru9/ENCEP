@@ -43,6 +43,21 @@ export function isTrustedOwnerSocketOrigin(
     (typeof requestOrigin === 'string' && /^https:\/\/.*\.app\.github\.dev$/.test(requestOrigin));
 }
 
+export function disconnectOwnerSessionSockets(
+  sockets: Iterable<{ data: { ownerPrincipal?: unknown }; disconnect(close?: boolean): void }>,
+  sessionId: string,
+): number {
+  if (!sessionId) return 0;
+  let disconnected = 0;
+  for (const socket of sockets) {
+    const principal = socket.data.ownerPrincipal as OwnerSocketPrincipal | undefined;
+    if (principal?.sessionId !== sessionId) continue;
+    socket.disconnect(true);
+    disconnected += 1;
+  }
+  return disconnected;
+}
+
 export interface OwnerSocketPrincipal {
   /** Opaque DB session identifier; server-internal context for step-up checks. */
   sessionId: string;
@@ -310,13 +325,9 @@ export class WebSocketServer {
     });
   }
 
-  /** Disconnect only sockets authenticated with the revoked owner session. */
-  disconnectOwnerSession(sessionId: string): void {
-    if (!sessionId) return;
-    for (const socket of this.io.sockets.sockets.values()) {
-      const principal = socket.data.ownerPrincipal as OwnerSocketPrincipal | undefined;
-      if (principal?.sessionId === sessionId) socket.disconnect(true);
-    }
+  /** Immediately close every live socket authenticated with the revoked owner session. */
+  disconnectOwnerSession(sessionId: string): number {
+    return disconnectOwnerSessionSockets(this.io.sockets.sockets.values(), sessionId);
   }
 
   /** Broadcast an event only within one authenticated Creator's socket room. */
