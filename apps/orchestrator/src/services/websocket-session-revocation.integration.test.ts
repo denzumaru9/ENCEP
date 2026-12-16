@@ -1,0 +1,87 @@
+import { createServer } from 'node:http';
+import { describe, expect, it } from 'vitest';
+import { io, type Socket } from 'socket.io-client';
+import { createOwnerAuthHandler } from '../auth/owner-auth-http.js';
+import { WebSocketServer } from './websocket-server.js';
+
+const ORIGIN = 'https://encep.example.test';
+
+describe('HTTP logout and live WebSocket session revocation', () => {
+  it('disconnects only the socket belonging to the logged-out session', async () => {
+    const sessions = new Map([
+      ['token-a', { sessionId: 'session-a', ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }],
+      ['token-b', { sessionId: 'session-b', ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }],
+    ]);
+    const store = {
+      resolveSession: async (token: string) => sessions.get(token) ?? null,
+      verifyCsrfToken: async (token: string, csrf: string) =>
+        (token === 'token-a' || token === 'token-b') && csrf === 'csrf-valid',
+      revokeSession: async (token: string) => sessions.delete(token),
+      recordAuthAudit: async () => undefined,
+    };
+    const eventBus = {
+      getHistory: async () => [],
+      subscribe: async () => undefined,
+    };
+    let wsServer: WebSocketServer | null = null;
+    const authHandler = createOwnerAuthHandler(store as never, (sessionId) => {
+      wsServer?.disconnectOwnerSession(sessionId);
+    });
+    const httpServer = createServer(async (req, res) => {
+      if (await authHandler(req, res)) return;
+      res.writeHead(404);
+      res.end();
+    });
+    wsServer = new WebSocketServer(httpServer, eventBus as never);
+    wsServer.setOwnerIdentityStore(store as never);
+
+    await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+    const address = httpServer.address();
+    if (!address || typeof address === 'string') throw new Error('Test server failed to bind');
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+    let clientA: Socket | undefined;
+    let clientB: Socket | undefined;
+
+    const connect = (token: string) => new Promise<Socket>((resolve, reject) => {
+      const client = io(baseUrl, {
+        transports: ['websocket'],
+        reconnection: false,
+        timeout: 5000,
+        extraHeaders: { Cookie: `encep_owner_session=${token}` },
+      });
+      client.once('connect', () => resolve(client));
+      client.once('connect_error', reject);
+    });
+
+    try {
+      clientA = await connect('token-a');
+      clientB = await connect('token-b');
+      expect(clientA.connected).toBe(true);
+      expect(clientB.connected).toBe(true);
+
+      const disconnectedA = new Promise<string>((resolve) => {
+        clientA!.once('disconnect', resolve);
+      });
+      const response = await fetch(baseUrl + '/auth/logout', {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'X-ENCEP-CSRF': 'csrf-valid',
+          Cookie: 'encep_owner_session=token-a; encep_csrf=csrf-valid',
+        },
+      });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ authenticated: false });
+      await expect(disconnectedA).resolves.toBe('io server disconnect');
+      expect(clientA.connected).toBe(false);
+      expect(clientB.connected).toBe(true);
+      expect(sessions.has('token-a')).toBe(false);
+      expect(sessions.has('token-b')).toBe(true);
+    } finally {
+      clientA?.disconnect();
+      clientB?.disconnect();
+      await wsServer.close();
+    }
+  });
+});
