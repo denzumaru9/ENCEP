@@ -22,6 +22,15 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.OutputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import org.json.JSONObject;
+import android.util.Base64;
 
 public class MainActivity extends Activity {
     private static final String PREFS = "encep_chat";
@@ -36,10 +45,15 @@ public class MainActivity extends Activity {
     private LinearLayout historyList, attachmentPreview;
     private TextView attachmentLabel;
     private Uri pendingImageUri;
+    private final ExecutorService authExecutor = Executors.newSingleThreadExecutor();
+    private OwnerAuthSessionStore ownerAuthSessionStore;
+    private TextView ownerStatus;
+    private Button ownerAuthButton;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         database = EncepDatabase.getInstance(this);
+        ownerAuthSessionStore = new OwnerAuthSessionStore(this);
         // A cold app launch starts a fresh conversation. Activity recreation
         // (for example, a configuration change) keeps the current session.
         if (savedInstanceState != null) {
@@ -53,6 +67,9 @@ public class MainActivity extends Activity {
                 .apply();
         setContentView(buildScreen());
         refreshContent();
+        updateOwnerAuthUi();
+        verifyStoredOwnerSession();
+        handleAuthCallback(getIntent());
     }
 
     @Override protected void onSaveInstanceState(Bundle outState) {
@@ -128,6 +145,13 @@ public class MainActivity extends Activity {
         Button sidebarNewChat = button("＋  Percakapan Baru");
         sidebar.addView(sidebarNewChat, buttonParams());
         sidebarNewChat.setOnClickListener(v -> startNewConversation());
+
+        ownerStatus = text("BELUM LOGIN", 10, 0xFF91A69A, true);
+        ownerStatus.setPadding(dp(12), dp(12), dp(12), dp(3));
+        sidebar.addView(ownerStatus);
+        ownerAuthButton = button("Masuk dengan GitHub");
+        sidebar.addView(ownerAuthButton, buttonParams());
+        ownerAuthButton.setOnClickListener(v -> handleOwnerAuthAction());
 
         sidebar.addView(sectionTitle("MENU UTAMA", ""));
         sidebar.addView(sidebarItem("▣  Percakapan", () -> {
@@ -569,7 +593,7 @@ public class MainActivity extends Activity {
             content.setPadding(0, dp(10), 0, dp(12));
             content.setGravity(assistant ? Gravity.START : Gravity.END);
 
-            TextView role = text(assistant ? "ENCEP" : "KAMU", 10,
+            TextView role = text(assistant ? "ENCEP" : getOwnerDisplayName(), 10,
                     assistant ? 0xFF2F8056 : 0xFF91A69A, true);
             role.setGravity(assistant ? Gravity.START : Gravity.END);
             content.addView(role);
@@ -635,8 +659,127 @@ public class MainActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
+    private String getOwnerDisplayName() {
+        OwnerAuthSessionStore.Session session = ownerAuthSessionStore == null ? null : ownerAuthSessionStore.readSession();
+        return session == null || session.ownerLogin == null || session.ownerLogin.trim().isEmpty() ? "KAMU" : session.ownerLogin;
+    }
+
+    private void updateOwnerAuthUi() {
+        if (ownerStatus == null || ownerAuthButton == null) return;
+        OwnerAuthSessionStore.Session session = ownerAuthSessionStore.readSession();
+        boolean authenticated = session != null;
+        ownerStatus.setText(authenticated ? "OWNER: " + session.ownerLogin : "BELUM LOGIN");
+        ownerAuthButton.setText(authenticated ? "Keluar dari ENCEP" : "Masuk dengan GitHub");
+    }
+
+    private void handleOwnerAuthAction() {
+        if (ownerAuthSessionStore.readSession() == null) startGithubLogin(); else logoutOwner();
+    }
+
+    private void startGithubLogin() {
+        try {
+            byte[] random = new byte[32];
+            new SecureRandom().nextBytes(random);
+            String verifier = Base64.encodeToString(random, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+            String challenge = Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(java.nio.charset.StandardCharsets.US_ASCII)), Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+            ownerAuthSessionStore.savePendingVerifier(verifier);
+            Uri start = Uri.parse(BuildConfig.ENCEP_AUTH_BASE_URL + "/auth/native/github/start").buildUpon().appendQueryParameter("code_challenge", challenge).build();
+            startActivity(new Intent(Intent.ACTION_VIEW, start));
+        } catch (Exception error) {
+            android.widget.Toast.makeText(this, "Login GitHub tidak dapat dimulai.", android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleAuthCallback(intent);
+    }
+
+    private void handleAuthCallback(Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        Uri callback = intent.getData();
+        if (!"encep".equals(callback.getScheme()) || !"auth".equals(callback.getHost()) || !"/callback".equals(callback.getPath())) return;
+        String code = callback.getQueryParameter("code");
+        String verifier = ownerAuthSessionStore.readPendingVerifier();
+        ownerAuthSessionStore.clearPendingVerifier();
+        if (code == null || verifier == null) {
+            android.widget.Toast.makeText(this, "Sesi login tidak lengkap. Silakan coba lagi.", android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        authExecutor.execute(() -> {
+            try {
+                JSONObject payload = new JSONObject(); payload.put("code", code); payload.put("codeVerifier", verifier);
+                JSONObject result = postAuthJson("/auth/native/exchange", payload, null, null);
+                JSONObject owner = result.getJSONObject("owner");
+                ownerAuthSessionStore.saveSession(result.getString("accessToken"), result.getString("csrfToken"), owner.getString("providerLogin"));
+                runOnUiThread(() -> { updateOwnerAuthUi(); refreshContent(); android.widget.Toast.makeText(this, "Login ENCEP berhasil.", android.widget.Toast.LENGTH_SHORT).show(); });
+            } catch (Exception error) {
+                runOnUiThread(() -> android.widget.Toast.makeText(this, "Verifikasi login ENCEP gagal. Silakan coba kembali.", android.widget.Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private void verifyStoredOwnerSession() {
+        OwnerAuthSessionStore.Session session = ownerAuthSessionStore.readSession();
+        if (session == null) return;
+        authExecutor.execute(() -> {
+            try {
+                HttpURLConnection connection = openAuthConnection("/auth/native/me", "GET", session.accessToken, null);
+                int status = connection.getResponseCode();
+                if (status == 401) ownerAuthSessionStore.clearSession();
+                else if (status == 200) { JSONObject response = readAuthResponse(connection); ownerAuthSessionStore.saveSession(session.accessToken, session.csrfToken, response.getJSONObject("owner").getString("providerLogin")); }
+                connection.disconnect();
+                runOnUiThread(() -> { updateOwnerAuthUi(); refreshContent(); });
+            } catch (Exception ignored) { /* Retain encrypted session during temporary network failures. */ }
+        });
+    }
+
+    private void logoutOwner() {
+        OwnerAuthSessionStore.Session session = ownerAuthSessionStore.readSession();
+        if (session == null) { updateOwnerAuthUi(); return; }
+        authExecutor.execute(() -> {
+            try {
+                JSONObject response = postAuthJson("/auth/native/logout", new JSONObject(), session.accessToken, session.csrfToken);
+                if (!response.optBoolean("authenticated", true)) {
+                    ownerAuthSessionStore.clearSession();
+                    runOnUiThread(() -> { updateOwnerAuthUi(); refreshContent(); android.widget.Toast.makeText(this, "Logout berhasil.", android.widget.Toast.LENGTH_SHORT).show(); });
+                }
+            } catch (Exception error) {
+                runOnUiThread(() -> android.widget.Toast.makeText(this, "Logout gagal karena koneksi tidak tersedia.", android.widget.Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private JSONObject postAuthJson(String path, JSONObject payload, String token, String csrf) throws Exception {
+        HttpURLConnection connection = openAuthConnection(path, "POST", token, csrf);
+        connection.setDoOutput(true); connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+        try (OutputStream output = connection.getOutputStream()) { output.write(payload.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+        JSONObject response = readAuthResponse(connection); connection.disconnect(); return response;
+    }
+
+    private HttpURLConnection openAuthConnection(String path, String method, String token, String csrf) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(BuildConfig.ENCEP_AUTH_BASE_URL + path).openConnection();
+        connection.setRequestMethod(method); connection.setConnectTimeout(15000); connection.setReadTimeout(15000);
+        connection.setRequestProperty("Accept", "application/json");
+        if (token != null) connection.setRequestProperty("Authorization", "Bearer " + token);
+        if (csrf != null) connection.setRequestProperty("X-ENCEP-CSRF", csrf);
+        return connection;
+    }
+
+    private JSONObject readAuthResponse(HttpURLConnection connection) throws Exception {
+        int status = connection.getResponseCode();
+        java.io.InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
+        if (stream == null) throw new java.io.IOException("Empty authentication response");
+        StringBuilder body = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8))) { String line; while ((line = reader.readLine()) != null) body.append(line); }
+        JSONObject result = new JSONObject(body.toString());
+        if (status < 200 || status >= 300) throw new java.io.IOException(result.optString("error", "Authentication request failed"));
+        return result;
+    }
     @Override protected void onDestroy() {
         super.onDestroy();
         databaseExecutor.shutdown();
+        authExecutor.shutdown();
     }
 }
