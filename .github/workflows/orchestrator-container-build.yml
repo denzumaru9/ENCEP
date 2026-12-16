@@ -77,6 +77,7 @@ jobs:
         run: |
           set -eu
           docker run -d --name encep-orchestrator-smoke --network host \
+            --memory=512m --cpus=1 --pids-limit=128 \
             -e DATABASE_URL="postgresql://encep:ci-only-password@127.0.0.1:5432/encep?schema=public" \
             -e REDIS_URL="redis://127.0.0.1:6379" \
             -e ENCEP_ADAPTER=mock \
