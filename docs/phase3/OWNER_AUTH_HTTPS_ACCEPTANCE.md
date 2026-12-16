@@ -109,3 +109,15 @@ Reference documentation:
 - Upstash Redis pricing: https://upstash.com/pricing/redis
 - Koyeb Free instances: https://www.koyeb.com/docs/reference/instances
 - Northflank billing requirements: https://northflank.com/docs/v1/application/billing/pricing-on-northflank
+
+
+## 8. Exact current PR-head validation — 2026-12-16
+
+Verified PR head: `c527e53385e47304ff008cfd59e6880f694a5238`.
+The four workflows below were triggered for this exact pull-request head and all completed successfully:
+- Orchestrator Container Build run `49644923722`: SUCCESS.
+- ENCEP Workspace Validation run `49644923802`: SUCCESS.
+- ECEP-S5 Quality and Security Gate run `49644923733`: SUCCESS.
+- Phase 1 SmartMock shared fixtures run `49644923829`: SUCCESS.
+
+These results validate the current PR head at repository/CI level. They do not satisfy live HTTPS OAuth/WebAuthn, deployed same-origin WebSocket forwarding, production database connectivity, independent security review, or owner acceptance. No production resources, secrets, migrations, or deployment were changed by these workflow runs.
