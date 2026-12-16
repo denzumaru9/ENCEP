@@ -146,15 +146,25 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
     const cookie = cookies(req.headers.cookie);
     const sessionToken = cookie.get(SESSION_COOKIE) ?? '';
     const csrfCookie = cookie.get(CSRF_COOKIE) ?? '';
-    const originRequired = req.method === 'POST' || url.pathname === '/auth/me' ||
-      url.pathname.startsWith('/auth/passkey/');
+    const nativeEndpoint = url.pathname.startsWith('/auth/native/');
+    const originRequired = !nativeEndpoint && (req.method === 'POST' || url.pathname === '/auth/me' ||
+      url.pathname.startsWith('/auth/passkey/'));
     if (originRequired && !validOrigin(req, config)) {
       json(res, 403, { error: 'Origin rejected' }); return true;
     }
 
     try {
-      if (req.method === 'GET' && url.pathname === '/auth/github/start') {
-        const state = randomBytes(32).toString('base64url');
+      if (req.method === 'GET' &&
+          (url.pathname === '/auth/github/start' || url.pathname === '/auth/native/github/start')) {
+        const native = url.pathname === '/auth/native/github/start';
+        const nativeCodeChallenge = url.searchParams.get('code_challenge') ?? '';
+        if (native && !/^[A-Za-z0-9_-]{43}$/.test(nativeCodeChallenge)) {
+          json(res, 400, { error: 'A valid native PKCE S256 challenge is required' }); return true;
+        }
+        const nonce = randomBytes(32).toString('base64url');
+        const state = native
+          ? Buffer.from(JSON.stringify({ version: 1, nonce, codeChallenge: nativeCodeChallenge })).toString('base64url')
+          : nonce;
         const verifier = randomBytes(48).toString('base64url');
         const challenge = createHashValue(verifier);
         await store.createChallenge({ challenge: state, purpose: 'oauth',
@@ -184,6 +194,14 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
             !(await store.consumeChallenge(state, 'oauth'))) {
           json(res, 400, { error: 'OAuth state is invalid, expired, or already used' }); return true;
         }
+        let nativeState: { version: number; nonce: string; codeChallenge: string } | null = null;
+        try {
+          const decoded = JSON.parse(Buffer.from(state, 'base64url').toString('utf8')) as Record<string, unknown>;
+          if (decoded.version === 1 && typeof decoded.nonce === 'string' &&
+              typeof decoded.codeChallenge === 'string' && /^[A-Za-z0-9_-]{43}$/.test(decoded.codeChallenge)) {
+            nativeState = { version: 1, nonce: decoded.nonce, codeChallenge: decoded.codeChallenge };
+          }
+        } catch { /* A regular web OAuth state is an opaque random nonce. */ }
         const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
           method: 'POST',
           headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -213,15 +231,96 @@ export function createOwnerAuthHandler(store: OwnerIdentityStore) {
         }
         await store.claimUnownedWorkspaceSessions(owner.id);
         await store.claimUnownedCreatorResources(owner.id);
+        const now = new Date();
+        if (nativeState) {
+          const handoffCode = randomBytes(32).toString('base64url');
+          await store.createChallenge({
+            ownerIdentityId: owner.id,
+            challenge: handoffCode,
+            purpose: 'oauth',
+            contextHash: nativeState.codeChallenge,
+            expiresAt: new Date(now.getTime() + CHALLENGE_TTL_MS),
+            now,
+          });
+          await store.recordAuthAudit({ ownerIdentityId: owner.id, providerUserId: owner.providerUserId,
+            action: 'github_oauth_native_handoff', outcome: 'success',
+            reason: 'Verified GitHub owner identity; issued one-time PKCE-bound native handoff', now });
+          const appCallback = new URL('encep://auth/callback');
+          appCallback.searchParams.set('code', handoffCode);
+          redirect(res, appCallback.toString());
+          return true;
+        }
         const session = randomBytes(32).toString('base64url');
         const csrf = randomBytes(32).toString('base64url');
-        const now = new Date();
         await store.createSession({ ownerIdentityId: owner.id, token: session, csrfToken: csrf,
           expiresAt: new Date(now.getTime() + SESSION_TTL_MS), now });
         await store.recordAuthAudit({ ownerIdentityId: owner.id, providerUserId: owner.providerUserId,
           action: 'github_oauth_login', outcome: 'success', reason: 'Verified owner OAuth session issued', now });
         issueSession(res, session, csrf);
         redirect(res, config.origin); return true;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/auth/native/exchange') {
+        const body = await readJson(req);
+        const code = typeof body.code === 'string' ? body.code : '';
+        const verifier = typeof body.codeVerifier === 'string' ? body.codeVerifier : '';
+        if (!/^[A-Za-z0-9_-]{43}$/.test(code) ||
+            !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) {
+          json(res, 400, { error: 'Invalid native authorization exchange payload' }); return true;
+        }
+        const ownerIdentityId = await store.consumeNativeHandoff(code, createHashValue(verifier), new Date());
+        if (!ownerIdentityId) {
+          json(res, 401, { error: 'Native authorization code is invalid, expired, or already used' }); return true;
+        }
+        const owner = await store.getOwner();
+        if (!owner || owner.id !== ownerIdentityId || owner.status !== 'active') {
+          json(res, 403, { error: 'Verified owner identity is no longer active' }); return true;
+        }
+        const session = randomBytes(32).toString('base64url');
+        const csrf = randomBytes(32).toString('base64url');
+        const now = new Date();
+        const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
+        await store.createSession({ ownerIdentityId: owner.id, token: session, csrfToken: csrf, expiresAt, now });
+        await store.recordAuthAudit({ ownerIdentityId: owner.id, providerUserId: owner.providerUserId,
+          action: 'native_session_created', outcome: 'success',
+          reason: 'One-time PKCE-bound native OAuth handoff exchanged for owner session', now });
+        json(res, 200, {
+          accessToken: session,
+          csrfToken: csrf,
+          expiresAt: expiresAt.toISOString(),
+          owner: { providerUserId: owner.providerUserId, providerLogin: owner.providerLogin },
+        });
+        return true;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/auth/native/me') {
+        const bearer = /^Bearer ([A-Za-z0-9_-]{32,})$/.exec(
+          typeof req.headers.authorization === 'string' ? req.headers.authorization : '',
+        )?.[1] ?? '';
+        const principal = bearer ? await store.resolveSession(bearer) : null;
+        if (!principal) { json(res, 401, { authenticated: false }); return true; }
+        json(res, 200, { authenticated: true, owner: {
+          providerUserId: principal.providerUserId, providerLogin: principal.providerLogin,
+        } });
+        return true;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/auth/native/logout') {
+        const bearer = /^Bearer ([A-Za-z0-9_-]{32,})$/.exec(
+          typeof req.headers.authorization === 'string' ? req.headers.authorization : '',
+        )?.[1] ?? '';
+        const csrf = typeof req.headers['x-encep-csrf'] === 'string' ? req.headers['x-encep-csrf'] : '';
+        if (!bearer || !csrf || !(await store.verifyCsrfToken(bearer, csrf))) {
+          json(res, 403, { error: 'Native session CSRF validation failed' }); return true;
+        }
+        const principal = await store.resolveSession(bearer);
+        if (!principal) { json(res, 401, { authenticated: false }); return true; }
+        await store.revokeSession(bearer);
+        await store.recordAuthAudit({ ownerIdentityId: principal.ownerIdentityId,
+          providerUserId: principal.providerUserId, action: 'native_session_logout',
+          outcome: 'success', reason: 'Native owner session revoked' });
+        json(res, 200, { authenticated: false });
+        return true;
       }
 
       if (req.method === 'GET' && url.pathname === '/auth/me') {
