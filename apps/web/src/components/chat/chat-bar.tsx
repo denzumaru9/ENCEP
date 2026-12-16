@@ -2,8 +2,6 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useAgentStore } from '@/store/agent-store';
-import { AGENT_ROLES } from '@encep/shared';
-import { SidebarAvatar } from '../office/agent-avatar';
 import { voiceConfig } from '@/lib/voice-config';
 import { useVoice } from '@/hooks/use-voice';
 import { useTts } from '@/hooks/use-tts';
@@ -25,7 +23,6 @@ interface ChatBarProps {
 export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession }: ChatBarProps) {
   const messages = useAgentStore((s) => s.messages);
   const [value, setValue] = useState('');
-  const [selectedAgent, setSelectedAgent] = useState('cea');
   const [panelOpen, setPanelOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -42,12 +39,12 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
       (text: string, isFinal: boolean) => {
         setVoiceTranscript(text);
         if (isFinal && text.trim()) {
-          onSend(text.trim(), selectedAgent === 'cea' ? undefined : selectedAgent);
+          onSend(text.trim());
           setVoiceTranscript('');
           setPanelOpen(true);
         }
       },
-      [onSend, selectedAgent],
+      [onSend],
     ),
     onError: useCallback((err: string) => {
       setVoiceError(err);
@@ -90,10 +87,7 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
   // ── Welcome message when voice mode activates ─────────────
   useEffect(() => {
     if (isVoiceMode && ttsAudioCtx && voiceConfig.ttsEnabled) {
-      const selectedName = selectedAgent === 'cea'
-        ? 'the orchestrator'
-        : AGENT_ROLES.find((a) => a.id === selectedAgent)?.name ?? selectedAgent;
-      tts.speak(`Voice mode active. You're speaking with ${selectedName}. Go ahead.`);
+      tts.speak('ENCEP siap mendengarkan. Silakan mulai berbicara.');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isVoiceMode, ttsAudioCtx]);
@@ -158,11 +152,11 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
       e.preventDefault();
       const trimmed = value.trim();
       if (!trimmed) return;
-      onSend(trimmed, selectedAgent === 'cea' ? undefined : selectedAgent);
+      onSend(trimmed);
       setValue('');
       setPanelOpen(true);
     },
-    [value, selectedAgent, onSend],
+    [value, onSend],
   );
 
   const handleKeyDown = useCallback(
@@ -175,10 +169,6 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
     [handleSubmit],
   );
 
-  const selectedMeta = AGENT_ROLES.find((a) => a.id === selectedAgent);
-  const placeholder = selectedAgent === 'cea'
-    ? 'Message CEA (orchestrator)...'
-    : `Message ${selectedMeta?.name ?? selectedAgent}...`;
 
   return (
     <div className="flex flex-col h-full">
@@ -209,29 +199,14 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
                 key={msg.id}
                 className={`flex gap-2 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
               >
-                {msg.sender === 'agent' && msg.agentId && (
-                  <div className="flex-shrink-0 mt-0.5">
-                    <SidebarAvatar agentId={msg.agentId} size={20} />
-                  </div>
-                )}
-                <div className="max-w-[70%]">
-                  {msg.sender === 'agent' && msg.agentName && (
-                    <span className="text-[10px] text-purple-400/70 font-medium block">{msg.agentName}</span>
-                  )}
-                  <div
-                    className={`px-2.5 py-1.5 rounded-lg text-xs ${
-                      msg.sender === 'user'
-                        ? 'bg-encep-blue text-white rounded-br-sm'
-                        : msg.sender === 'system'
-                          ? 'bg-encep-border/50 text-encep-muted'
-                          : 'bg-encep-bg text-encep-text border border-encep-border rounded-bl-sm'
-                    }`}
-                  >
+                <div className={`flex max-w-[88%] flex-col gap-1 ${msg.sender === 'user' ? 'items-end text-right' : 'items-start text-left'}`}>
+                  <span className={`font-mono text-[10px] tracking-[0.16em] ${msg.sender === 'user' ? 'text-encep-muted' : 'text-encep-green'}`}>
+                    {msg.sender === 'user' ? 'KAMU' : msg.sender === 'system' ? 'SISTEM' : 'ENCEP'}
+                  </span>
+                  <div className={`text-[13px] leading-6 ${msg.sender === 'system' ? 'text-encep-muted' : 'text-encep-text'}`}>
                     {msg.sender === 'user' ? msg.content : <MarkdownMessage content={msg.content} />}
                   </div>
-                  <span className="text-[9px] text-encep-muted mt-0.5 block">
-                    {formatTime(msg.timestamp)}
-                  </span>
+                  <span className="font-mono text-[9px] text-encep-muted">{formatTime(msg.timestamp)}</span>
                 </div>
               </div>
             ))}
@@ -241,23 +216,7 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
 
       {/* Bottom command bar */}
       <div className="bg-encep-surface border-t border-encep-border px-4 py-2">
-        <form onSubmit={handleSubmit} className="flex items-end gap-2">
-          {/* Agent selector — always visible */}
-          <select
-            value={selectedAgent}
-            onChange={(e) => setSelectedAgent(e.target.value)}
-            className="text-xs bg-encep-bg text-encep-text border border-encep-border rounded-lg px-2 py-2 outline-none focus:border-encep-blue cursor-pointer w-[180px] flex-shrink-0"
-          >
-            <option value="cea">CEA (Orchestrator)</option>
-            {AGENT_ROLES
-              .filter((a) => a.id !== 'cea')
-              .map((agent) => (
-                <option key={agent.id} value={agent.id}>
-                  {agent.icon} {agent.name}
-                </option>
-              ))}
-          </select>
-
+        <form onSubmit={handleSubmit} className="mx-auto flex max-w-5xl items-end gap-2 rounded-full border border-encep-border bg-encep-surface px-3 py-1.5 focus-within:border-encep-green">
           {/* Voice bar OR text input */}
           {isVoiceMode ? (
             <>
@@ -294,9 +253,9 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setValue(e.target.value)}
                 onKeyDown={handleKeyDown}
                 onFocus={() => { if (messages.length > 0) setPanelOpen(true); }}
-                placeholder={placeholder}
+                placeholder="Kirim pesan ke ENCEP..."
                 rows={1}
-                className="flex-1 bg-encep-bg border border-encep-border rounded-lg px-3 py-2 text-sm text-encep-text placeholder-encep-muted focus:outline-none focus:border-encep-blue resize-none overflow-y-auto"
+                className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-encep-text placeholder:text-encep-muted focus:outline-none resize-none overflow-y-auto"
                 style={{ maxHeight: 150 }}
               />
 
@@ -319,7 +278,7 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
                 <button
                   type="button"
                   onClick={enterVoiceMode}
-                  className="p-2 text-encep-muted hover:text-encep-text transition-colors"
+                  className="rounded-full p-2 text-encep-muted transition-colors hover:text-encep-green"
                   title="Voice mode"
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -335,9 +294,9 @@ export function ChatBar({ onSend, onSummarize, onSwitchSession, onCreateSession 
               <button
                 type="submit"
                 disabled={!value.trim()}
-                className="px-4 py-2 bg-encep-blue text-white rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity flex-shrink-0"
+                className="flex-shrink-0 rounded-full p-2 text-encep-green transition-opacity hover:text-encep-text disabled:cursor-not-allowed disabled:opacity-30"
               >
-                Send
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M9 14V4M5 8l4-4 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </button>
             </>
           )}
