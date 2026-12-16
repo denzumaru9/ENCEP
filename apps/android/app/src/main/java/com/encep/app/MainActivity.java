@@ -35,7 +35,7 @@ import android.os.Build;
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CreatePublicKeyCredentialRequest;
 import androidx.credentials.CreatePublicKeyCredentialResponse;
-import androidx.credentials.CreateCredentialException;
+import androidx.credentials.exceptions.CreateCredentialException;
 import androidx.credentials.CreateCredentialResponse;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
@@ -707,7 +707,7 @@ public class MainActivity extends Activity {
                         CredentialManager manager = CredentialManager.create(this);
                         CreatePublicKeyCredentialRequest request = new CreatePublicKeyCredentialRequest(options.toString());
                         manager.createCredentialAsync(this, request, null, getMainExecutor(),
-                                new androidx.credentials.CredentialManagerCallback<CreateCredentialResponse, CreateCredentialException>() {
+                                new androidx.credentials.CredentialManagerCallback<CreateCredentialResponse, androidx.credentials.exceptions.CreateCredentialException>() {
                             @Override public void onResult(CreateCredentialResponse result) {
                                 if (!(result instanceof CreatePublicKeyCredentialResponse)) {
                                     showPasskeyError("Respons pendaftaran Passkey tidak dikenali.");
@@ -727,7 +727,7 @@ public class MainActivity extends Activity {
                                     }
                                 });
                             }
-                            @Override public void onError(CreateCredentialException error) {
+                            @Override public void onError(androidx.credentials.exceptions.CreateCredentialException error) {
                                 showPasskeyError("Pendaftaran Passkey dibatalkan atau tidak tersedia.");
                             }
                         });
