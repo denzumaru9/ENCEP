@@ -97,6 +97,65 @@ describe('owner authentication HTTP boundary', () => {
     });
   });
 
+  it('starts native GitHub OAuth with a one-time state and app PKCE binding', async () => {
+    const appChallenge = 'A'.repeat(43);
+    const challenges: Array<{ challenge: string; purpose: string }> = [];
+    const store = {
+      createChallenge: async (input: { challenge: string; purpose: string }) => { challenges.push(input); },
+    };
+    const handler = createOwnerAuthHandler(store as never);
+    await withServer(handler, async (baseUrl) => {
+      const response = await fetch(baseUrl + '/auth/native/github/start?code_challenge=' + appChallenge, { redirect: 'manual' });
+      expect(response.status).toBe(302);
+      const location = new URL(response.headers.get('location') ?? '');
+      const state = location.searchParams.get('state') ?? '';
+      const payload = JSON.parse(Buffer.from(state, 'base64url').toString('utf8')) as {
+        version: number; nonce: string; codeChallenge: string;
+      };
+      expect(location.origin).toBe('https://github.com');
+      expect(payload).toMatchObject({ version: 1, codeChallenge: appChallenge });
+      expect(payload.nonce).toBeTruthy();
+      expect(challenges).toEqual([{ challenge: state, purpose: 'oauth' }]);
+      expect(response.headers.get('set-cookie')).toContain('encep_oauth_state=');
+      expect(response.headers.get('set-cookie')).toContain('encep_oauth_verifier=');
+    });
+  });
+
+  it('exchanges a native PKCE handoff for a revocable owner session', async () => {
+    const verifier = 'b'.repeat(43);
+    const expectedChallenge = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))
+      .toString('base64url');
+    const createSession = vi.fn();
+    const store = {
+      consumeNativeHandoff: vi.fn(async (code: string, challenge: string) =>
+        code === 'c'.repeat(43) && challenge === expectedChallenge ? 'owner-1' : null),
+      getOwner: async () => ({ id: 'owner-1', providerUserId: '123456', providerLogin: 'owner', status: 'active' }),
+      createSession,
+      recordAuthAudit: vi.fn(),
+    };
+    const handler = createOwnerAuthHandler(store as never);
+    await withServer(handler, async (baseUrl) => {
+      const response = await fetch(baseUrl + '/auth/native/exchange', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: 'c'.repeat(43), codeVerifier: verifier }),
+      });
+      expect(response.status).toBe(200);
+      const body = await response.json() as Record<string, unknown>;
+      expect(body).toMatchObject({
+        accessToken: expect.any(String),
+        csrfToken: expect.any(String),
+        owner: { providerUserId: '123456', providerLogin: 'owner' },
+      });
+      expect(createSession).toHaveBeenCalledWith(expect.objectContaining({
+        ownerIdentityId: 'owner-1',
+        token: body.accessToken,
+        csrfToken: body.csrfToken,
+      }));
+      expect(response.headers.get('cache-control')).toBe('no-store');
+    });
+  });
+
   it('rejects state-changing requests from an untrusted browser origin', async () => {
     const handler = createOwnerAuthHandler({} as never);
     await withServer(handler, async (baseUrl) => {
