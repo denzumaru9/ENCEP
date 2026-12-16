@@ -237,4 +237,68 @@ describe('owner authentication HTTP boundary', () => {
     });
   });
 
+
+  it('revokes the current session on CSRF-protected logout and rejects the same cookie afterward', async () => {
+    let revoked = false;
+    const store = {
+      verifyCsrfToken: async (token: string, csrf: string) =>
+        token === 'session-valid' && csrf === 'csrf-valid',
+      resolveSession: async (token: string) => !revoked && token === 'session-valid'
+        ? { sessionId: 'session-1', ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }
+        : null,
+      revokeSession: async (token: string) => {
+        if (token !== 'session-valid' || revoked) return false;
+        revoked = true;
+        return true;
+      },
+      recordAuthAudit: vi.fn(),
+    };
+    const handler = createOwnerAuthHandler(store as never);
+    await withServer(handler, async (baseUrl) => {
+      const headers = {
+        Origin: 'https://encep.example.test',
+        'X-ENCEP-CSRF': 'csrf-valid',
+        Cookie: 'encep_owner_session=session-valid; encep_csrf=csrf-valid',
+      };
+      const logout = await fetch(baseUrl + '/auth/logout', { method: 'POST', headers });
+      expect(logout.status).toBe(200);
+      expect(await logout.json()).toMatchObject({ authenticated: false });
+      expect(revoked).toBe(true);
+      expect(store.recordAuthAudit).toHaveBeenCalledWith(expect.objectContaining({
+        ownerIdentityId: 'owner-1', action: 'session_logout', outcome: 'success',
+      }));
+      const setCookie = logout.headers.getSetCookie().join('; ');
+      expect(setCookie).toContain('encep_owner_session=');
+      expect(setCookie).toContain('encep_csrf=');
+      expect(setCookie.match(/Max-Age=0/g)).toHaveLength(2);
+
+      const staleSession = await fetch(baseUrl + '/auth/me', {
+        headers: { ...headers, 'Sec-Fetch-Site': 'same-origin' },
+      });
+      expect(staleSession.status).toBe(401);
+      expect(await staleSession.json()).toMatchObject({ authenticated: false });
+    });
+  });
+
+  it('rejects logout when the CSRF header does not match the session cookie', async () => {
+    const revokeSession = vi.fn();
+    const handler = createOwnerAuthHandler({
+      verifyCsrfToken: async () => true,
+      resolveSession: async () => ({ sessionId: 'session-1', ownerIdentityId: 'owner-1', providerUserId: '123456', providerLogin: 'owner' }),
+      revokeSession,
+    } as never);
+    await withServer(handler, async (baseUrl) => {
+      const response = await fetch(baseUrl + '/auth/logout', {
+        method: 'POST',
+        headers: {
+          Origin: 'https://encep.example.test',
+          'X-ENCEP-CSRF': 'wrong-csrf',
+          Cookie: 'encep_owner_session=session-valid; encep_csrf=csrf-valid',
+        },
+      });
+      expect(response.status).toBe(403);
+      expect(revokeSession).not.toHaveBeenCalled();
+    });
+  });
+
 });
