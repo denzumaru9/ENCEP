@@ -25,12 +25,14 @@ type AuthConfig = {
   githubClientSecret: string;
   githubOwnerId: string;
   githubCallbackUrl: string;
+  androidPasskeyOrigins: string[];
 };
 
 function configFromEnv(): AuthConfig | null {
   const {
     ENCEP_AUTH_ORIGIN, ENCEP_WEBAUTHN_RP_ID, GITHUB_CLIENT_ID,
     GITHUB_CLIENT_SECRET, GITHUB_OWNER_ID, GITHUB_CALLBACK_URL,
+    ENCEP_ANDROID_PASSKEY_ORIGINS,
   } = process.env;
   if (!ENCEP_AUTH_ORIGIN || !ENCEP_WEBAUTHN_RP_ID || !GITHUB_CLIENT_ID ||
       !GITHUB_CLIENT_SECRET || !GITHUB_OWNER_ID || !GITHUB_CALLBACK_URL) return null;
@@ -54,6 +56,8 @@ function configFromEnv(): AuthConfig | null {
     githubClientSecret: GITHUB_CLIENT_SECRET,
     githubOwnerId: GITHUB_OWNER_ID,
     githubCallbackUrl: callback.toString(),
+    androidPasskeyOrigins: (ENCEP_ANDROID_PASSKEY_ORIGINS ?? '').split(',').map(value => value.trim()).filter(value =>
+      /^android:apk-key-hash:[A-Za-z0-9_-]{43}$/.test(value)),
   };
 }
 
@@ -325,6 +329,134 @@ export function createOwnerAuthHandler(
           outcome: 'success', reason: 'Native owner session revoked' });
         json(res, 200, { authenticated: false });
         return true;
+      }
+
+      if (url.pathname.startsWith('/auth/native/passkey/')) {
+        const nativeOrigins = config.androidPasskeyOrigins;
+        if (!nativeOrigins.length) {
+          json(res, 503, { error: 'Native Android Passkey origins are not configured' }); return true;
+        }
+
+        if (req.method === 'GET' && url.pathname === '/auth/native/passkey/register/options') {
+          const bearer = /^Bearer ([A-Za-z0-9_-]{32,})$/.exec(
+            typeof req.headers.authorization === 'string' ? req.headers.authorization : '',
+          )?.[1] ?? '';
+          const principal = bearer ? await store.resolveSession(bearer) : null;
+          if (!principal) { json(res, 401, { error: 'Native owner session required' }); return true; }
+          const csrf = typeof req.headers['x-encep-csrf'] === 'string' ? req.headers['x-encep-csrf'] : '';
+          if (!csrf || !(await store.verifyCsrfToken(bearer, csrf))) {
+            json(res, 403, { error: 'Native session CSRF validation failed' }); return true;
+          }
+          const owner = await store.getOwner();
+          if (!owner || owner.id !== principal.ownerIdentityId || owner.status !== 'active') {
+            json(res, 403, { error: 'Owner identity is inactive' }); return true;
+          }
+          const passkeys = await store.getPasskeys(owner.id);
+          const options = await generateRegistrationOptions({
+            rpName: config.rpName, rpID: config.rpId, userName: owner.providerLogin,
+            userID: new Uint8Array(Buffer.from(owner.id, 'utf8')),
+            attestationType: 'none',
+            authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' },
+            excludeCredentials: passkeys.map(item => ({ id: item.credentialId,
+              transports: item.transports as AuthenticatorTransport[] })),
+          });
+          await store.createChallenge({ ownerIdentityId: owner.id, challenge: options.challenge,
+            purpose: 'passkey_registration', sessionId: principal.sessionId,
+            expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS), now: new Date() });
+          json(res, 200, options); return true;
+        }
+
+        if (req.method === 'POST' && url.pathname === '/auth/native/passkey/register/verify') {
+          const bearer = /^Bearer ([A-Za-z0-9_-]{32,})$/.exec(
+            typeof req.headers.authorization === 'string' ? req.headers.authorization : '',
+          )?.[1] ?? '';
+          const principal = bearer ? await store.resolveSession(bearer) : null;
+          if (!principal) { json(res, 401, { error: 'Native owner session required' }); return true; }
+          const csrf = typeof req.headers['x-encep-csrf'] === 'string' ? req.headers['x-encep-csrf'] : '';
+          if (!csrf || !(await store.verifyCsrfToken(bearer, csrf))) {
+            json(res, 403, { error: 'Native session CSRF validation failed' }); return true;
+          }
+          const body = await readJson(req);
+          const response = body as unknown as RegistrationResponseJSON;
+          const challenge = getClientDataChallenge(response.response.clientDataJSON);
+          const verification = await verifyRegistrationResponse({
+            response, expectedChallenge: challenge, expectedOrigin: nativeOrigins,
+            expectedRPID: config.rpId, requireUserVerification: true,
+          });
+          if (!verification.verified || !verification.registrationInfo) {
+            json(res, 400, { verified: false }); return true;
+          }
+          if (!(await store.consumeChallenge(challenge, 'passkey_registration', new Date(),
+              principal.ownerIdentityId, undefined, principal.sessionId))) {
+            json(res, 400, { error: 'Challenge expired, belongs to another session, or was already used' }); return true;
+          }
+          const info = verification.registrationInfo;
+          await store.savePasskey({ ownerIdentityId: principal.ownerIdentityId,
+            credentialId: info.credential.id, publicKey: info.credential.publicKey,
+            signCount: info.credential.counter, transports: response.response.transports ?? [],
+            deviceType: info.credentialDeviceType, backedUp: info.credentialBackedUp, now: new Date() });
+          await store.recordAuthAudit({ ownerIdentityId: principal.ownerIdentityId,
+            action: 'native_passkey_registration', outcome: 'success',
+            reason: 'Android native passkey credential registered', credentialId: info.credential.id });
+          json(res, 200, { verified: true }); return true;
+        }
+
+        if (req.method === 'GET' && url.pathname === '/auth/native/passkey/auth/options') {
+          const owner = await store.getOwner();
+          if (!owner || owner.status !== 'active') { json(res, 401, { error: 'Owner identity is not initialized' }); return true; }
+          const passkeys = await store.getPasskeys(owner.id);
+          if (!passkeys.length) { json(res, 404, { error: 'No passkeys are registered' }); return true; }
+          const options = await generateAuthenticationOptions({
+            rpID: config.rpId, userVerification: 'required',
+            allowCredentials: passkeys.map(item => ({ id: item.credentialId,
+              transports: item.transports as AuthenticatorTransport[] })),
+          });
+          await store.createChallenge({ ownerIdentityId: owner.id, challenge: options.challenge,
+            purpose: 'passkey_authentication', expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS), now: new Date() });
+          json(res, 200, options); return true;
+        }
+
+        if (req.method === 'POST' && url.pathname === '/auth/native/passkey/auth/verify') {
+          const body = await readJson(req);
+          const response = body as unknown as AuthenticationResponseJSON;
+          const passkey = await store.getPasskeyByCredentialId(response.id);
+          if (!passkey) { json(res, 401, { error: 'Passkey is not registered' }); return true; }
+          const owner = await store.getOwner();
+          if (!owner || owner.id !== passkey.ownerIdentityId || owner.status !== 'active') {
+            json(res, 403, { error: 'Passkey owner identity is inactive' }); return true;
+          }
+          if (passkey.signCount > BigInt(Number.MAX_SAFE_INTEGER)) {
+            json(res, 400, { error: 'Stored passkey counter is invalid' }); return true;
+          }
+          const challenge = getClientDataChallenge(response.response.clientDataJSON);
+          const verification = await verifyAuthenticationResponse({
+            response, expectedChallenge: challenge, expectedOrigin: nativeOrigins,
+            expectedRPID: config.rpId, requireUserVerification: true,
+            credential: { id: passkey.credentialId, publicKey: new Uint8Array(passkey.publicKey),
+              counter: Number(passkey.signCount), transports: passkey.transports as AuthenticatorTransport[] },
+          });
+          if (!verification.verified) { json(res, 401, { verified: false }); return true; }
+          if (!(await store.consumeChallenge(challenge, 'passkey_authentication', new Date(), passkey.ownerIdentityId))) {
+            json(res, 400, { error: 'Challenge expired or already used' }); return true;
+          }
+          await store.updatePasskeyCounter(passkey.credentialId, verification.authenticationInfo.newCounter);
+          await store.claimUnownedWorkspaceSessions(passkey.ownerIdentityId);
+          await store.claimUnownedCreatorResources(passkey.ownerIdentityId);
+          const session = randomBytes(32).toString('base64url');
+          const csrf = randomBytes(32).toString('base64url');
+          const now = new Date();
+          const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
+          await store.createSession({ ownerIdentityId: passkey.ownerIdentityId, token: session,
+            csrfToken: csrf, expiresAt, now });
+          await store.recordAuthAudit({ ownerIdentityId: passkey.ownerIdentityId,
+            action: 'native_passkey_authentication', outcome: 'success',
+            reason: 'Android native passkey assertion verified', credentialId: passkey.credentialId, now });
+          json(res, 200, { verified: true, accessToken: session, csrfToken: csrf,
+            expiresAt: expiresAt.toISOString(),
+            owner: { providerUserId: owner.providerUserId, providerLogin: owner.providerLogin } });
+          return true;
+        }
+        json(res, 404, { error: 'Native Passkey route not found' }); return true;
       }
 
       if (req.method === 'GET' && url.pathname === '/auth/me') {
