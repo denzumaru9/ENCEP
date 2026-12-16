@@ -57,3 +57,15 @@ All failure paths must avoid issuing a session. Reject expired/replayed challeng
 - Expired/replayed challenge, wrong owner, unknown credential, invalid Android origin, invalid signature, and missing user verification are rejected.
 - Successful authentication creates a revocable native session only after verification and challenge consumption.
 - Existing GitHub OAuth login/logout and browser Passkey tests remain unchanged and green.
+
+
+## Backend route contract (implemented on the feature branch)
+
+The native API is separate from browser-cookie routes:
+
+- `GET /auth/native/passkey/register/options` — requires the native Bearer session and `X-ENCEP-CSRF`; challenge is bound to the authenticated owner and session.
+- `POST /auth/native/passkey/register/verify` — requires the same session and CSRF token; verifies the assertion with SimpleWebAuthn and consumes the matching one-time challenge before saving the credential.
+- `GET /auth/native/passkey/auth/options` — issues an owner-bound authentication challenge.
+- `POST /auth/native/passkey/auth/verify` — verifies the assertion, consumes the challenge, updates the credential counter, and only then issues a native session.
+
+The Orchestrator reads `ENCEP_ANDROID_PASSKEY_ORIGINS` as a comma-separated allowlist of exact Android origins. Each entry must match `android:apk-key-hash:` followed by a 43-character unpadded Base64URL SHA-256 certificate hash. If the allowlist is absent or empty, all native Passkey routes fail closed with HTTP 503. Configure only fingerprints obtained from the actual app signing certificates; do not add placeholder values.
