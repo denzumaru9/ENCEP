@@ -104,6 +104,31 @@ export class OwnerIdentityStore {
     return this.prisma.ownerIdentity.findUnique({ where: { singletonKey: 'primary' } });
   }
 
+  /** Atomically consumes a native OAuth handoff code bound to the app's PKCE verifier. */
+  async consumeNativeHandoff(code: string, codeChallenge: string, now = new Date()): Promise<string | null> {
+    if (!code || !/^[A-Za-z0-9_-]{43}$/.test(code) ||
+        !/^[A-Za-z0-9_-]{43}$/.test(codeChallenge)) return null;
+    return this.prisma.$transaction(async (tx) => {
+      const challenge = await tx.ownerAuthChallenge.findUnique({
+        where: { challengeHash: sha256(code) },
+      });
+      if (!challenge || challenge.purpose !== 'oauth' || !challenge.ownerIdentityId ||
+          challenge.consumedAt || challenge.expiresAt.getTime() <= now.getTime() ||
+          challenge.contextHash !== codeChallenge) return null;
+      const consumed = await tx.ownerAuthChallenge.updateMany({
+        where: {
+          id: challenge.id,
+          purpose: 'oauth',
+          contextHash: codeChallenge,
+          consumedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: { consumedAt: now },
+      });
+      return consumed.count === 1 ? challenge.ownerIdentityId : null;
+    });
+  }
+
   /** One-time adoption of pre-auth workspace sessions by the sole configured primary owner. */
   async claimUnownedWorkspaceSessions(ownerIdentityId: string): Promise<number> {
     const result = await this.prisma.session.updateMany({
