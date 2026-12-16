@@ -141,6 +141,26 @@ public class MainActivity extends Activity {
         newChatButton.setOnClickListener(v -> startNewConversation());
         screen.addView(header);
 
+        // Keep owner authentication controls visible on the main screen.
+        LinearLayout authPanel = new LinearLayout(this);
+        authPanel.setOrientation(LinearLayout.VERTICAL);
+        authPanel.setPadding(dp(12), dp(10), dp(12), dp(10));
+        authPanel.setBackground(roundBg(0xFF111713, 0xFF294434));
+        LinearLayout.LayoutParams authPanelP = new LinearLayout.LayoutParams(-1, -2);
+        authPanelP.topMargin = dp(8);
+        authPanelP.bottomMargin = dp(10);
+        body.addView(authPanel, authPanelP);
+
+        ownerStatus = text("BELUM LOGIN", 10, 0xFF91A69A, true);
+        ownerStatus.setPadding(dp(2), dp(2), dp(2), dp(8));
+        authPanel.addView(ownerStatus);
+        ownerAuthButton = button("Masuk dengan GitHub");
+        authPanel.addView(ownerAuthButton, buttonParams());
+        ownerAuthButton.setOnClickListener(v -> handleOwnerAuthAction());
+        passkeyButton = button("Masuk dengan Passkey");
+        authPanel.addView(passkeyButton, buttonParams());
+        passkeyButton.setOnClickListener(v -> handleNativePasskeyAction());
+
         sidebar = new LinearLayout(this);
         sidebar.setOrientation(LinearLayout.VERTICAL);
         sidebar.setVisibility(View.GONE);
@@ -157,16 +177,6 @@ public class MainActivity extends Activity {
         Button sidebarNewChat = button("＋  Percakapan Baru");
         sidebar.addView(sidebarNewChat, buttonParams());
         sidebarNewChat.setOnClickListener(v -> startNewConversation());
-
-        ownerStatus = text("BELUM LOGIN", 10, 0xFF91A69A, true);
-        ownerStatus.setPadding(dp(12), dp(12), dp(12), dp(3));
-        sidebar.addView(ownerStatus);
-        ownerAuthButton = button("Masuk dengan GitHub");
-        sidebar.addView(ownerAuthButton, buttonParams());
-        ownerAuthButton.setOnClickListener(v -> handleOwnerAuthAction());
-        passkeyButton = button("Masuk dengan Passkey");
-        sidebar.addView(passkeyButton, buttonParams());
-        passkeyButton.setOnClickListener(v -> handleNativePasskeyAction());
 
         sidebar.addView(sectionTitle("MENU UTAMA", ""));
         sidebar.addView(sidebarItem("▣  Percakapan", () -> {
