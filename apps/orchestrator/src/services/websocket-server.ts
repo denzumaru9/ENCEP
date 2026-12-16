@@ -310,6 +310,15 @@ export class WebSocketServer {
     });
   }
 
+  /** Disconnect only sockets authenticated with the revoked owner session. */
+  disconnectOwnerSession(sessionId: string): void {
+    if (!sessionId) return;
+    for (const socket of this.io.sockets.sockets.values()) {
+      const principal = socket.data.ownerPrincipal as OwnerSocketPrincipal | undefined;
+      if (principal?.sessionId === sessionId) socket.disconnect(true);
+    }
+  }
+
   /** Broadcast an event only within one authenticated Creator's socket room. */
   broadcast(ownerIdentityId: string, eventName: string, data: unknown): void {
     if (!ownerIdentityId) return;
