@@ -748,7 +748,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     try {
                         CredentialManager manager = CredentialManager.create(this);
-                        GetPublicKeyCredentialOption option = new GetPublicKeyCredentialOption(options.toString());
+                        GetPublicKeyCredentialOption option = new GetPublicKeyCredentialOption(options.toString(), null, java.util.Collections.emptySet());
                         GetCredentialRequest request = new GetCredentialRequest.Builder()
                                 .addCredentialOption(option).build();
                         manager.getCredentialAsync(this, request, null, getMainExecutor(),
