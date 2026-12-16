@@ -129,14 +129,6 @@ export class WebSocketServer {
     this.ownerIdentityStore = store;
   }
 
-  /** Disconnect only sockets authenticated with the revoked owner session. */
-  disconnectOwnerSession(sessionId: string): void {
-    for (const socket of this.io.sockets.sockets.values()) {
-      const principal = socket.data.ownerPrincipal as OwnerSocketPrincipal | undefined;
-      if (principal?.sessionId === sessionId) socket.disconnect(true);
-    }
-  }
-
   /** Attach DB for sending agent status snapshots on connect */
   setDb(db: PrismaClient): void {
     this.db = db;
