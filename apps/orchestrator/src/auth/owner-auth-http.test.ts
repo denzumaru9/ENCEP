@@ -157,6 +157,39 @@ describe('owner authentication HTTP boundary', () => {
     });
   });
 
+  it('revokes the native owner session and notifies the WebSocket session revoker', async () => {
+    const revokeSession = vi.fn(async () => true);
+    const onSessionRevoked = vi.fn();
+    const store = {
+      verifyCsrfToken: vi.fn(async (token: string, csrf: string) =>
+        token === 'native-session-token-1234567890123456' && csrf === 'csrf-valid'),
+      resolveSession: vi.fn(async () => ({
+        sessionId: 'db-session-42', ownerIdentityId: 'owner-1',
+        providerUserId: '123456', providerLogin: 'owner',
+      })),
+      revokeSession,
+      recordAuthAudit: vi.fn(),
+    };
+    const handler = createOwnerAuthHandler(store as never, onSessionRevoked);
+    await withServer(handler, async (baseUrl) => {
+      const response = await fetch(baseUrl + '/auth/native/logout', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer native-session-token-1234567890123456',
+          'X-ENCEP-CSRF': 'csrf-valid',
+        },
+      });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ authenticated: false });
+      expect(revokeSession).toHaveBeenCalledWith('native-session-token-1234567890123456');
+      expect(onSessionRevoked).toHaveBeenCalledOnce();
+      expect(onSessionRevoked).toHaveBeenCalledWith('db-session-42');
+      expect(store.recordAuthAudit).toHaveBeenCalledWith(expect.objectContaining({
+        action: 'native_session_logout', outcome: 'success',
+      }));
+    });
+  });
+
   it('rejects state-changing requests from an untrusted browser origin', async () => {
     const handler = createOwnerAuthHandler({} as never);
     await withServer(handler, async (baseUrl) => {
