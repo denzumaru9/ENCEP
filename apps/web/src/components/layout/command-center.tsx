@@ -54,8 +54,6 @@ function AuthenticatedCommandCenter() {
         <ChatBar
           onSend={sendMessage}
           onSummarize={summarize}
-          onSwitchSession={switchSession}
-          onCreateSession={createSession}
         />
       </section>
     </main>
