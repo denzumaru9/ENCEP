@@ -1822,3 +1822,83 @@ Aturan status:
 Bagian ini adalah koreksi operasional terbaru dan mengesampingkan snapshot
 fase aktif yang lebih lama jika bertentangan. Riwayat penerimaan dan bukti
 historis tetap dipertahankan apa adanya.
+
+
+ERRATA OPERASIONAL — AKTIVASI FASE 3 DAN STATUS VALIDASI (2026-12-16)
+========================================================================
+Dasar:
+- Pemilik proyek telah memberikan aktivasi eksplisit Fase 3 — Creator
+  Identity & Critical Security pada 2026-12-15 dalam percakapan proyek.
+- Aktivasi ini mengesahkan dimulainya pekerjaan Fase 3; bukan penerimaan
+  fase dan bukan perubahan tujuan, dependency, atau acceptance gate.
+- Catatan snapshot terdahulu yang menyebut Fase 3 belum dimulai/belum
+  diaktifkan telah digantikan oleh errata ini.
+
+STATUS ROADMAP PRODUK TERKINI
+-----------------------------
+- Fase 0 — Repository Stabilization & Audit: DITERIMA.
+- Fase 1 — SmartMock Engine v1: DITERIMA PEMILIK PROYEK.
+- Fase 2 — Smart Intelligence Core v2: DITERIMA PEMILIK PROYEK.
+- Fase 3 — Creator Identity & Critical Security: AKTIF; IMPLEMENTASI
+  PARSIAL, CI-VALIDATED PADA HEAD PR TERTENTU, BELUM DITERIMA.
+- Fase 4–30: BELUM DIMULAI sebagai fase aktif; tetap mengikuti dependency
+  dan urutan resmi.
+
+BUKTI IMPLEMENTASI DAN VALIDASI FASE 3
+--------------------------------------
+- PR #65, branch phase3/creator-identity-security, head
+  86cc474f6a89c169bbb816df5a0e2bf47c2c6c96:
+  implementasi owner GitHub OAuth PKCE, WebAuthn/passkey, session/CSRF,
+  lifecycle authorization primitive, owner-scoped WebSocket/event isolation,
+  same-origin proxy, serta migrasi schema ownership.
+  Workflow pada exact head: Phase 1 SmartMock shared fixtures
+  49727912915 SUCCESS; ECEP-S5 Quality and Security Gate 49727913022
+  SUCCESS; ENCEP Workspace Validation 49727912918 SUCCESS; Orchestrator
+  Container Build 49727913054 SUCCESS.
+- PR #67, branch feat/android-github-owner-auth, head
+  c2f37edd2e97240467366dc981852ffdcec0da48:
+  implementasi native Android GitHub OAuth handoff berbasis PKCE dan
+  penyimpanan sesi sementara melalui Android Keystore.
+  Workflow pada exact head: Android Offline Core 49775622579 SUCCESS;
+  ECEP-S5 Quality and Security Gate 49775622587 SUCCESS; ENCEP Workspace
+  Validation 49775622538 SUCCESS.
+- PR #66 adalah penyesuaian antarmuka Web yang secara eksplisit disetujui
+  sebagai pengecualian scope; bukan aktivasi Fase 29 dan bukan bukti
+  penerimaan Fase 3.
+- Ketiga PR masih OPEN/DRAFT pada pemeriksaan ini. CI di atas hanya berlaku
+  untuk exact head yang dicatat; tidak membuktikan deployment/live HTTPS,
+  OAuth, WebAuthn, WebSocket, atau penerimaan pemilik.
+
+ACCEPTANCE GATE FASE 3 YANG MASIH TERBUKA
+----------------------------------------
+1. Konfigurasi runtime server-only dan binding Orchestrator pada Cloudflare
+   harus dipasang melalui secret/variable controls yang sah; jangan commit
+   secret.
+2. Validasi end-to-end HTTPS untuk OAuth callback, state/PKCE, passkey
+   registration/authentication, RP ID/origin, cookie forwarding, CSRF,
+   WebSocket upgrade, session expiry, logout, dan revocation.
+3. Validasi isolasi Creator secara live, termasuk chat/event/replay dan
+   snapshot status agent; tes CI saja tidak menggantikan pengujian runtime.
+4. Uji fisik Android menggunakan APK dari exact head terbaru untuk login,
+   logout, dan perilaku setelah aplikasi ditutup/dibuka.
+5. Lakukan review keamanan independen dan kumpulkan bukti negatif/abuse
+   cases yang relevan.
+6. Periksa ulang kebutuhan owner-scoped CRUD/lifecycle endpoint jika API
+   terkait diperkenalkan; jangan mengklaim endpoint yang belum tersedia.
+7. Pemilik proyek meninjau bukti dan memberikan penerimaan eksplisit sebelum
+   fase dinyatakan selesai. Merge/deploy tetap memerlukan persetujuan terpisah.
+
+BATAS PEKERJAAN
+---------------
+- Fase 3 tetap fokus pada Creator identity, authentication, session,
+  authorization, ownership, isolation, dan critical security.
+- Provider AI generatif/OpenAI adapter adalah Fase 24 dan tidak menjadi
+  bagian dari acceptance Fase 3; jangan mengaktifkannya sebagai jalan pintas.
+- Infrastruktur staging hanya boleh diubah dalam scope dan persetujuan yang
+  telah diberikan. Produksi, merge, deployment, migrasi produksi, secret,
+  biaya, dan eksposur publik tetap memerlukan otorisasi eksplisit.
+- Tidak ada perubahan status penerimaan Fase 0–2, dan tidak ada perubahan
+  nama/urutan 31 fase resmi.
+
+Errata ini memperbarui status operasional berdasarkan aktivasi eksplisit dan
+bukti PR/CI yang dapat ditelusuri. Ini tidak menyatakan Fase 3 selesai.

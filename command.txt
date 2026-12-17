@@ -760,3 +760,25 @@ ATURAN WAJIB — PEMERIKSAAN PLUGIN DAN INTEGRASI YANG TERSEDIA
   tindakan irreversible tetap tunduk pada persetujuan eksplisit yang berlaku.
 - Catat plugin/integrasi yang digunakan, tujuan penggunaannya, hasil
   terverifikasi, serta blocker atau keterbatasannya pada laporan P/p.
+
+
+ERRATA OPERASIONAL — STATUS FASE 3 (2026-12-16)
+------------------------------------------------
+ROADMAP.txt versi terbaru adalah sumber kebenaran status fase. Berdasarkan
+aktivasi eksplisit pemilik proyek pada 2026-12-15, Fase 3 — Creator Identity
+& Critical Security adalah fase produk aktif. Fase 0, 1, dan 2 telah diterima.
+Fase 3 masih berjalan dan belum diterima; jangan mengubah status ini hanya
+berdasarkan keberadaan kode atau CI.
+
+Pada setiap P/p, prioritaskan acceptance gate Fase 3 yang masih terbuka:
+live HTTPS OAuth/WebAuthn/WebSocket/session validation, Creator isolation,
+konfigurasi runtime yang aman, uji perangkat Android pada APK exact head,
+dan independent security review. PR #65 dan #67 masih draft/open pada
+snapshot 2026-12-16; CI sukses hanya berlaku pada exact SHA yang dicatat di
+ROADMAP.txt. PR #66 merupakan pengecualian UI Web yang disetujui dan tidak
+mengaktifkan Fase 29.
+
+F/f wajib menampilkan Fase 0–2 hijau (diterima), Fase 3 biru/kuning sesuai
+status implementasi dan validasi aktual namun belum hijau, serta Fase 4–30
+abu-abu sampai ada bukti progres yang sah. Status ECEP dilaporkan terpisah
+dan tidak menggeser fase produk.
