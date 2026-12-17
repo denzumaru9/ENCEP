@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@prisma/client';
-import { OwnerIdentityStore } from './owner-identity-store.js';
+import { OwnerIdentityStore, ownerStepUpContextHash } from './owner-identity-store.js';
 
 const enabled = process.env.ECEP_RUN_POSTGRES_INTEGRATION === '1';
 const writer = new PrismaClient();
 const competingWriter = new PrismaClient();
 let ownerId: string | null = null;
+let fixtureAgentId: string | null = null;
 const providerIds: string[] = [];
 
 afterAll(async () => {
@@ -17,6 +18,12 @@ afterAll(async () => {
     ] } });
   }
   if (enabled && ownerId) {
+    await writer.session.deleteMany({ where: { ownerIdentityId: ownerId } });
+    if (fixtureAgentId) await writer.task.deleteMany({ where: { createdById: fixtureAgentId } });
+    await writer.task.deleteMany({ where: { ownerIdentityId: ownerId } });
+    if (fixtureAgentId) await writer.agent.deleteMany({ where: { id: fixtureAgentId } });
+    await writer.conversation.deleteMany({ where: { ownerIdentityId: ownerId } });
+    await writer.project.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerAuthChallenge.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerSession.deleteMany({ where: { ownerIdentityId: ownerId } });
     await writer.ownerPasskey.deleteMany({ where: { ownerIdentityId: ownerId } });
@@ -48,12 +55,44 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
     const winner = outcomes.find((result): result is PromiseFulfilledResult<Awaited<ReturnType<typeof first.bootstrapGithubOwner>>> => result.status === 'fulfilled')!;
     ownerId = winner.value.id;
 
+    const legacySessionId = 'legacy-' + randomUUID();
+    await writer.session.create({ data: { projectName: 'legacy-session', sessionId: legacySessionId, status: 'IDLE' } });
+    expect(await first.claimUnownedWorkspaceSessions(ownerId)).toBeGreaterThanOrEqual(1);
+    expect(await writer.session.findUnique({ where: { sessionId: legacySessionId } })).toMatchObject({
+      ownerIdentityId: ownerId,
+    });
+
+    const legacyProject = await writer.project.create({ data: { name: 'legacy-project-' + suffix } });
+    const legacyConversation = await writer.conversation.create({ data: { participants: [] } });
+    const fixtureAgent = await writer.agent.create({ data: {
+      configId: 'owner-resource-test-' + suffix, name: 'Owner Resource Test', role: 'test', icon: 'test',
+    } });
+    fixtureAgentId = fixtureAgent.id;
+    const legacyTask = await writer.task.create({ data: {
+      title: 'legacy-task-' + suffix, createdById: fixtureAgent.id, projectId: legacyProject.id,
+    } });
+    const claimed = await first.claimUnownedCreatorResources(ownerId);
+    expect(claimed.projects).toBeGreaterThanOrEqual(1);
+    expect(claimed.tasks).toBeGreaterThanOrEqual(1);
+    expect(claimed.conversations).toBeGreaterThanOrEqual(1);
+    expect(await writer.task.findUnique({ where: { id: legacyTask.id } })).toMatchObject({
+      ownerIdentityId: ownerId,
+    });
+    expect(await writer.project.findUnique({ where: { id: legacyProject.id } })).toMatchObject({
+      ownerIdentityId: ownerId,
+    });
+    expect(await writer.conversation.findUnique({ where: { id: legacyConversation.id } })).toMatchObject({
+      ownerIdentityId: ownerId,
+    });
+
     const challenge = 'challenge-' + randomUUID();
     await first.createChallenge({ ownerIdentityId: ownerId, challenge, purpose: 'passkey_registration',
       expiresAt: new Date(now.getTime() + 60_000), now });
+    expect(await first.consumeChallenge(challenge, 'passkey_registration',
+      new Date(now.getTime() + 500), 'not-the-owner')).toBe(false);
     const consumed = await Promise.all([
-      first.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000)),
-      competing.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000)),
+      first.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000), ownerId!),
+      competing.consumeChallenge(challenge, 'passkey_registration', new Date(now.getTime() + 1_000), ownerId!),
     ]);
     expect(consumed.filter(Boolean)).toHaveLength(1);
 
@@ -66,7 +105,18 @@ describe.runIf(enabled)('PostgreSQL owner identity persistence', () => {
     });
     const stored = await writer.ownerSession.findFirst({ where: { ownerIdentityId: ownerId } });
     expect(stored?.tokenHash).not.toBe(token);
+    expect(await first.verifyCsrfToken(token, csrfToken, new Date(now.getTime() + 2_500))).toBe(true);
+    const stepUpHash = ownerStepUpContextHash({
+      workItemId: 'work-step-up', revision: 2, commitSha: 'b'.repeat(40),
+    });
+    expect(await first.markSessionStepUp(token, stepUpHash, new Date(now.getTime() + 2_750))).toBe(true);
+    expect(await writer.ownerSession.findUnique({ where: { tokenHash: stored!.tokenHash } })).toMatchObject({
+      stepUpAt: new Date(now.getTime() + 2_750), stepUpContextHash: stepUpHash,
+    });
+    expect(await first.markSessionStepUp('unknown-session-token', stepUpHash, new Date(now.getTime() + 2_800))).toBe(false);
+    expect(await first.verifyCsrfToken(token, 'wrong-csrf-token', new Date(now.getTime() + 2_500))).toBe(false);
     expect(await first.revokeSession(token, new Date(now.getTime() + 3_000))).toBe(true);
+    expect(await first.verifyCsrfToken(token, csrfToken, new Date(now.getTime() + 4_000))).toBe(false);
     expect(await competing.resolveSession(token, new Date(now.getTime() + 4_000))).toBeNull();
   });
 });

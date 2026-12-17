@@ -18,6 +18,8 @@ export interface AgentEvent {
     error?: string;
     [key: string]: unknown;
   };
+  /** Server-assigned Creator owner; never accepted from client event payloads. */
+  ownerIdentityId?: string;
   sessionKey?: string;
 }
 

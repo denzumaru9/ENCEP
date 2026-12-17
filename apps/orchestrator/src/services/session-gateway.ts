@@ -101,17 +101,24 @@ export class SessionGateway {
     private idleTimeoutMs: number = 30 * 60 * 1000,
   ) {}
 
-  async createSession(projectName: string, initialPrompt: string, targetAgent?: string): Promise<string> {
-    return this.openSession(projectName, initialPrompt, undefined, targetAgent);
+  async createSession(ownerIdentityId: string, projectName: string, initialPrompt: string, targetAgent?: string): Promise<string> {
+    return this.openSession(ownerIdentityId, projectName, initialPrompt, undefined, targetAgent);
   }
 
   private async openSession(
+    ownerIdentityId: string,
     projectName: string,
     initialPrompt: string,
     resumeSessionId?: string,
     targetAgent?: string,
   ): Promise<string> {
-    const onEvent = async (event: AgentEvent) => this.eventBus.publish(event);
+    if (resumeSessionId) {
+      const existing = await this.db.session.findUnique({ where: { sessionId: resumeSessionId } });
+      if (!existing || existing.ownerIdentityId !== ownerIdentityId || existing.status === 'STOPPED') {
+        throw new Error('Session is not owned by the authenticated Creator');
+      }
+    }
+    const onEvent = async (event: AgentEvent) => this.eventBus.publish({ ...event, ownerIdentityId });
     const routedPrompt = targetAgent && targetAgent !== 'cea'
       ? `[Owner selected specialist: ${targetAgent}. Focus this request on that specialist's responsibilities.]\n\n${initialPrompt}`
       : initialPrompt;
@@ -130,11 +137,17 @@ export class SessionGateway {
 
     this.sessions.set(sessionId, { handle, projectName, activeAgents: new Set(), inFlight: 0 });
     try {
-      await this.db.session.upsert({
-        where: { sessionId },
-        update: { projectName, status: 'ACTIVE' },
-        create: { projectName, sessionId, status: 'ACTIVE' },
-      });
+      if (resumeSessionId) {
+        const updated = await this.db.session.updateMany({
+          where: { sessionId, ownerIdentityId },
+          data: { projectName, status: 'ACTIVE' },
+        });
+        if (updated.count !== 1) throw new Error('Session ownership changed while resuming');
+      } else {
+        await this.db.session.create({
+          data: { ownerIdentityId, projectName, sessionId, status: 'ACTIVE' },
+        });
+      }
     } catch (error) {
       this.sessions.delete(sessionId);
       await handle.close().catch(() => undefined);
@@ -145,10 +158,15 @@ export class SessionGateway {
     return sessionId;
   }
 
-  async sendMessage(sessionId: string, message: string, targetAgent?: string): Promise<void> {
+  async sendMessage(ownerIdentityId: string, sessionId: string, message: string, targetAgent?: string): Promise<void> {
+    const saved = await this.db.session.findUnique({ where: { sessionId } });
+    if (!saved || saved.ownerIdentityId !== ownerIdentityId || saved.status === 'STOPPED') {
+      throw new Error('Session is not owned by the authenticated Creator');
+    }
+
     const active = this.sessions.get(sessionId);
     if (active) {
-      await this.db.session.update({ where: { sessionId }, data: { status: 'ACTIVE' } });
+      await this.db.session.updateMany({ where: { sessionId, ownerIdentityId }, data: { status: 'ACTIVE' } });
       this.clearIdleTimer(sessionId);
       active.inFlight += 1;
       try {
@@ -162,17 +180,13 @@ export class SessionGateway {
       return;
     }
 
-    // An IDLE session has been hibernated. Reopen it with the adapter's resume ID.
-    const saved = await this.db.session.findUnique({ where: { sessionId } });
-    if (!saved || saved.status === 'STOPPED') {
-      throw new Error(`Session is not available: ${sessionId}`);
-    }
-    await this.openSession(saved.projectName, message, sessionId, targetAgent);
+    // An IDLE session is hibernated. Reopen only after verifying Creator ownership.
+    await this.openSession(ownerIdentityId, saved.projectName, message, sessionId, targetAgent);
   }
 
-  async listSessions(): Promise<Array<{ sessionId: string; projectName: string; status: string }>> {
+  async listSessions(ownerIdentityId: string): Promise<Array<{ sessionId: string; projectName: string; status: string }>> {
     const dbSessions = await this.db.session.findMany({
-      where: { status: { not: 'STOPPED' } },
+      where: { ownerIdentityId, status: { not: 'STOPPED' } },
       orderBy: { lastActive: 'desc' },
     });
     return dbSessions.map((session) => ({
@@ -186,12 +200,14 @@ export class SessionGateway {
     return this.sessions.has(sessionId);
   }
 
-  async hasStoredSession(sessionId: string): Promise<boolean> {
-    const session = await this.db.session.findUnique({ where: { sessionId }, select: { status: true } });
+  async hasStoredSession(ownerIdentityId: string, sessionId: string): Promise<boolean> {
+    const session = await this.db.session.findFirst({ where: { sessionId, ownerIdentityId }, select: { status: true } });
     return Boolean(session && session.status !== 'STOPPED');
   }
 
-  async stopSession(sessionId: string): Promise<void> {
+  async stopSession(ownerIdentityId: string, sessionId: string): Promise<void> {
+    const owned = await this.db.session.findFirst({ where: { sessionId, ownerIdentityId }, select: { sessionId: true } });
+    if (!owned) throw new Error('Session is not owned by the authenticated Creator');
     this.clearIdleTimer(sessionId);
     const active = this.sessions.get(sessionId);
     if (active) {
@@ -205,7 +221,7 @@ export class SessionGateway {
         await this.eventBus.publishStatus(agentId, 'IDLE');
       }
     }
-    await this.db.session.updateMany({ where: { sessionId }, data: { status: 'STOPPED' } });
+    await this.db.session.updateMany({ where: { sessionId, ownerIdentityId }, data: { status: 'STOPPED' } });
     console.log(`[SessionGW] Session stopped: ${sessionId}`);
   }
 

@@ -1822,3 +1822,23 @@ Aturan status:
 Bagian ini adalah koreksi operasional terbaru dan mengesampingkan snapshot
 fase aktif yang lebih lama jika bertentangan. Riwayat penerimaan dan bukti
 historis tetap dipertahankan apa adanya.
+
+AKTIVASI FASE 3 — PERSETUJUAN PEMILIK PROYEK
+============================================
+Tanggal: 2026-12-15
+Basis aktivasi: pemilik proyek menyetujui aktivasi Fase 3 secara eksplisit
+melalui percakapan pada 2026-12-15.
+
+Status operasional terbaru:
+- Fase 0, Fase 1, dan Fase 2 tetap DITERIMA; penerimaannya tidak berubah.
+- Fase 3 — Creator Identity & Critical Security: AKTIF.
+- Aktivasi ini mengesahkan pekerjaan sesuai tujuan dan acceptance gate Fase 3
+  pada bagian resmi roadmap, tanpa memperluas ruang lingkup fase lain.
+- Fokus awal: GitHub OAuth + PKCE, WebAuthn/passkey berbasis library tepercaya,
+  sesi HttpOnly/Secure, CSRF, authorization server-side HTTP/WebSocket,
+  ownership, audit, dan pengujian keamanan.
+- Kredensial OAuth, secret manager, domain/callback HTTPS, RP ID/origin, dan
+  perubahan produksi tetap memerlukan konfigurasi/otorisasi operasional khusus;
+  tidak boleh dikomit, ditampilkan di browser, atau dibuat-buat.
+- Fase 3 belum dapat dinyatakan selesai sampai seluruh acceptance gate diuji
+  pada deployment HTTPS dan diterima berdasarkan bukti.

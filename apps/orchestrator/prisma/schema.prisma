@@ -8,9 +8,11 @@ datasource db {
 }
 
 model Session {
-  id          String        @id @default(cuid())
-  projectName String
-  sessionId   String        @unique
+  id              String         @id @default(cuid())
+  projectName     String
+  sessionId       String         @unique
+  ownerIdentityId String?
+  ownerIdentity   OwnerIdentity? @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   teamName    String?
   status      SessionStatus @default(ACTIVE)
   createdAt   DateTime      @default(now())
@@ -47,6 +49,8 @@ model Agent {
 
 model Task {
   id              String          @id @default(cuid())
+  ownerIdentityId String?
+  ownerIdentity   OwnerIdentity? @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   title           String
   description     String?
   status          TaskStatus      @default(PENDING)
@@ -65,6 +69,7 @@ model Task {
   completedAt     DateTime?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+  @@index([ownerIdentityId])
 }
 
 model Message {
@@ -82,12 +87,15 @@ model Message {
 
 model Conversation {
   id              String          @id @default(cuid())
+  ownerIdentityId String?
+  ownerIdentity   OwnerIdentity? @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   title           String?
   participants    String[]
   status          ConversationStatus @default(ACTIVE)
   messages        Message[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+  @@index([ownerIdentityId])
 }
 
 model ActivityLog {
@@ -101,6 +109,8 @@ model ActivityLog {
 
 model Project {
   id              String          @id @default(cuid())
+  ownerIdentityId String?
+  ownerIdentity   OwnerIdentity? @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   name            String
   description     String?
   repoUrl         String?
@@ -109,6 +119,7 @@ model Project {
   agentsAssigned  String[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+  @@index([ownerIdentityId])
 }
 
 model AgentOverride {
@@ -333,6 +344,10 @@ model OwnerIdentity {
   updatedAt      DateTime            @updatedAt
   passkeys       OwnerPasskey[]
   sessions       OwnerSession[]
+  workspaceSessions Session[]
+  projects         Project[]
+  tasks            Task[]
+  conversations   Conversation[]
   challenges     OwnerAuthChallenge[]
   auditRecords   OwnerAuthAudit[]
 }
@@ -364,6 +379,7 @@ model OwnerSession {
   expiresAt       DateTime
   revokedAt       DateTime?
   stepUpAt        DateTime?
+  stepUpContextHash String?
 
   @@index([ownerIdentityId, expiresAt])
   @@index([expiresAt, revokedAt])
@@ -374,6 +390,8 @@ model OwnerAuthChallenge {
   ownerIdentityId String?
   ownerIdentity   OwnerIdentity?             @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   challengeHash   String                     @unique
+  contextHash     String?
+  sessionId       String?
   purpose         OwnerAuthChallengePurpose
   expiresAt       DateTime
   consumedAt      DateTime?
@@ -388,6 +406,10 @@ model OwnerAuthAudit {
   ownerIdentity   OwnerIdentity?         @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   providerUserId  String?
   credentialId   String?
+  scope          String?
+  targetId       String?
+  targetRevision Int?
+  targetCommitSha String?
   action          String
   outcome         OwnerAuthAuditOutcome
   reason          String

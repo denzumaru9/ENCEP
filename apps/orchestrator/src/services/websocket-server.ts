@@ -5,11 +5,82 @@ import { REDIS_CHANNELS, REDIS_STREAMS } from '@encep/shared';
 import type { EventBus } from './event-bus.js';
 import type { SessionGateway } from './session-gateway.js';
 import type { PrismaClient } from '@prisma/client';
-import { timingSafeEqual } from 'node:crypto';
 import { AGENT_ROLE_MAP } from '@encep/shared';
 import type { OwnerIdentityStore } from '../auth/owner-identity-store.js';
 
 const OWNER_SESSION_COOKIE = 'encep_owner_session';
+
+function ownerRoom(ownerIdentityId: string): string {
+  return `owner:${ownerIdentityId}`;
+}
+
+export async function loadOwnerAgentStatusSnapshot(
+  db: Pick<PrismaClient, 'agent'> | null,
+  ownerSessions: ReadonlyArray<{ sessionId: string }>,
+): Promise<Array<{ configId: string; status: string }>> {
+  if (!db) return [];
+  const sessionIds = ownerSessions.map((session) => session.sessionId);
+  if (!sessionIds.length) return [];
+  return db.agent.findMany({
+    where: { sessionId: { in: sessionIds } },
+    select: { configId: true, status: true },
+  });
+}
+
+export function filterAgentEventsForOwner(events: AgentEvent[], ownerIdentityId: string): AgentEvent[] {
+  if (!ownerIdentityId) return [];
+  return events.filter((event) => event.ownerIdentityId === ownerIdentityId);
+}
+
+export function isTrustedOwnerSocketOrigin(
+  requestOrigin: string | undefined,
+  configuredOrigin: string | undefined,
+  nodeEnv: string | undefined,
+): boolean {
+  if (configuredOrigin && requestOrigin === configuredOrigin) return true;
+  if (nodeEnv !== 'development' && nodeEnv !== 'test') return false;
+  return requestOrigin === 'http://localhost:3000' || requestOrigin === 'http://localhost:3001' ||
+    (typeof requestOrigin === 'string' && /^https:\/\/.*\.app\.github\.dev$/.test(requestOrigin));
+}
+
+export function disconnectOwnerSessionSockets(
+  sockets: Iterable<{ data: { ownerPrincipal?: unknown }; disconnect(close?: boolean): void }>,
+  sessionId: string,
+): number {
+  if (!sessionId) return 0;
+  let disconnected = 0;
+  for (const socket of sockets) {
+    const principal = socket.data.ownerPrincipal as OwnerSocketPrincipal | undefined;
+    if (principal?.sessionId !== sessionId) continue;
+    socket.disconnect(true);
+    disconnected += 1;
+  }
+  return disconnected;
+}
+
+export interface OwnerSocketPrincipal {
+  /** Opaque DB session identifier; server-internal context for step-up checks. */
+  sessionId: string;
+  actorId: string;
+  actorKind: 'project_owner';
+  providerUserId: string;
+}
+
+export async function authenticateSocketCredentials(input: {
+  ownerToken: string | null;
+  ownerIdentityStore: OwnerIdentityStore | null;
+}): Promise<OwnerSocketPrincipal> {
+  if (!input.ownerToken) throw new Error('Authentication required');
+  if (!input.ownerIdentityStore) throw new Error('Owner authentication is unavailable');
+  const principal = await input.ownerIdentityStore.resolveSession(input.ownerToken);
+  if (!principal) throw new Error('Owner session is invalid or expired');
+  return {
+    sessionId: principal.sessionId,
+    actorId: principal.ownerIdentityId,
+    actorKind: 'project_owner',
+    providerUserId: principal.providerUserId,
+  };
+}
 
 function readCookie(header: string | undefined, name: string): string | null {
   if (!header) return null;
@@ -33,47 +104,27 @@ export class WebSocketServer {
   ) {
     this.io = new SocketServer(httpServer, {
       cors: {
-        origin: ['http://localhost:3000', 'http://localhost:3001', /^https:\/\/.*\.app\.github\.dev$/],
+        origin: [process.env.ENCEP_AUTH_ORIGIN ?? '', ...(['development', 'test'].includes(process.env.NODE_ENV ?? '') ? ['http://localhost:3000', 'http://localhost:3001', /^https:\/\/.*\.app\.github\.dev$/] : [])],
         methods: ['GET', 'POST'],
+        credentials: true,
       },
       maxHttpBufferSize: 1024 * 1024,
     });
 
-    const accessToken = process.env.ENCEP_ACCESS_TOKEN;
     this.io.use(async (socket, next) => {
       try {
         const ownerToken = readCookie(socket.request.headers.cookie, OWNER_SESSION_COOKIE);
-        if (ownerToken) {
-          if (!this.ownerIdentityStore) {
-            next(new Error('Owner authentication is unavailable'));
-            return;
-          }
-          const principal = await this.ownerIdentityStore.resolveSession(ownerToken);
-          if (!principal) {
-            next(new Error('Owner session is invalid or expired'));
-            return;
-          }
-          socket.data.ownerPrincipal = {
-            actorId: principal.ownerIdentityId,
-            actorKind: 'project_owner' as const,
-            providerUserId: principal.providerUserId,
-          };
-          next();
+        const requestOrigin = socket.handshake.headers.origin;
+        const isTrustedOwnerOrigin = isTrustedOwnerSocketOrigin(requestOrigin, process.env.ENCEP_AUTH_ORIGIN, process.env.NODE_ENV);
+        if (ownerToken && !isTrustedOwnerOrigin) {
+          next(new Error('Owner session origin rejected'));
           return;
         }
-
-        // The legacy shared token may still open ordinary sessions, but never
-        // creates an owner principal or authorizes owner-only operations.
-        if (accessToken) {
-          const supplied = String(socket.handshake.auth?.token ?? '');
-          const expectedBuffer = Buffer.from(accessToken);
-          const suppliedBuffer = Buffer.from(supplied);
-          if (suppliedBuffer.length !== expectedBuffer.length || !timingSafeEqual(suppliedBuffer, expectedBuffer)) {
-            next(new Error('Unauthorized'));
-            return;
-          }
-        }
-        socket.data.ownerPrincipal = null;
+        // A present but invalid owner cookie must not fall back to a legacy credential.
+        socket.data.ownerPrincipal = await authenticateSocketCredentials({
+          ownerToken,
+          ownerIdentityStore: this.ownerIdentityStore,
+        });
         next();
       } catch {
         next(new Error('Authentication failed'));
@@ -100,33 +151,37 @@ export class WebSocketServer {
 
   private setupHandlers(): void {
     this.io.on('connection', async (socket) => {
+      const ownerPrincipal = socket.data.ownerPrincipal as OwnerSocketPrincipal;
+      await socket.join(ownerRoom(ownerPrincipal.actorId));
       console.log(`[WS] Client connected: ${socket.id}`);
 
       // Send recent event history on connect
       try {
         const history = await this.eventBus.getHistory(REDIS_STREAMS.EVENTS, '0', 50);
-        socket.emit('event:history', history);
+        socket.emit('event:history', filterAgentEventsForOwner(history, ownerPrincipal.actorId));
       } catch {
         // Redis might not have stream yet
       }
 
-      // Send current agent statuses from DB so the UI is immediately up-to-date
-      if (this.db) {
-        try {
-          const agents = await this.db.agent.findMany({
-            select: { configId: true, status: true },
-          });
-          socket.emit('agent:status-snapshot', agents);
-        } catch {
-          // Best effort
-        }
-      }
-
-      // Send active session list on connect
+      // Resolve this Creator's sessions once; never expose the global agent pool.
+      let ownerSessions: Array<{ sessionId: string; projectName: string; status: string }> = [];
       if (this.sessionGateway) {
         try {
-          const sessions = await this.sessionGateway.listSessions();
-          socket.emit('session:list', sessions);
+          ownerSessions = await this.sessionGateway.listSessions(ownerPrincipal.actorId);
+          socket.emit('session:list', ownerSessions);
+        } catch {
+          // Best effort; fail closed for the owner-scoped agent snapshot below.
+        }
+      } else {
+        socket.emit('session:list', []);
+      }
+
+      // Agent rows are shared infrastructure records, so only disclose statuses
+      // attached to sessions owned by the authenticated Creator.
+      if (this.db) {
+        try {
+          const agents = await loadOwnerAgentStatusSnapshot(this.db, ownerSessions);
+          socket.emit('agent:status-snapshot', agents);
         } catch {
           // Best effort
         }
@@ -157,8 +212,8 @@ export class WebSocketServer {
         }
         console.log(`[WS] Chat message (session: ${data.sessionId ?? 'new'}, project: ${data.projectName ?? 'default'}): ${data.content.slice(0, 80)}`);
 
-        // Broadcast user message to all clients immediately
-        this.io.emit('chat:user-message', data);
+        // Deliver the user's message only to sockets authenticated as this Creator.
+        this.io.to(ownerRoom(ownerPrincipal.actorId)).emit('chat:user-message', data);
 
         if (!this.sessionGateway) {
           socket.emit('chat:error', { message: 'Session gateway not available' });
@@ -168,11 +223,11 @@ export class WebSocketServer {
         try {
           if (data.sessionId) {
             // Send to existing session
-            await this.sessionGateway.sendMessage(data.sessionId, data.content, data.targetAgent);
+            await this.sessionGateway.sendMessage(ownerPrincipal.actorId, data.sessionId, data.content, data.targetAgent);
           } else {
   // Create a new session
   const projectName = data.projectName ?? 'default';
-  const sessionId = await this.sessionGateway.createSession(projectName, data.content, data.targetAgent);
+  const sessionId = await this.sessionGateway.createSession(ownerPrincipal.actorId, projectName, data.content, data.targetAgent);
   socket.emit('session:created', { sessionId, projectName });
 }
         } catch (err) {
@@ -192,7 +247,7 @@ export class WebSocketServer {
           return;
         }
         try {
-          const sessionId = await this.sessionGateway.createSession(data.projectName, data.message ?? 'Hello');
+          const sessionId = await this.sessionGateway.createSession(ownerPrincipal.actorId, data.projectName, data.message ?? 'Hello');
           socket.emit('session:created', { sessionId, projectName: data.projectName });
         } catch (err) {
           console.error('[WS] Error creating session:', err);
@@ -210,7 +265,7 @@ export class WebSocketServer {
           return;
         }
         try {
-          if (await this.sessionGateway.hasStoredSession(data.sessionId)) {
+          if (await this.sessionGateway.hasStoredSession(ownerPrincipal.actorId, data.sessionId)) {
             socket.emit('session:switched', { sessionId: data.sessionId });
           } else {
             socket.emit('chat:error', { message: `Session ${data.sessionId} not found` });
@@ -231,7 +286,7 @@ export class WebSocketServer {
           return;
         }
         try {
-          await this.sessionGateway.stopSession(data.sessionId);
+          await this.sessionGateway.stopSession(ownerPrincipal.actorId, data.sessionId);
           socket.emit('session:stopped', { sessionId: data.sessionId });
         } catch (err) {
           console.error('[WS] Error stopping session:', err);
@@ -244,7 +299,7 @@ export class WebSocketServer {
           socket.emit('session:list', []);
           return;
         }
-        const sessions = await this.sessionGateway.listSessions();
+        const sessions = await this.sessionGateway.listSessions(ownerPrincipal.actorId);
         socket.emit('session:list', sessions);
       });
 
@@ -261,17 +316,24 @@ export class WebSocketServer {
       });
     });
 
-    // Subscribe to Redis events and relay to all connected clients
+    // Redis events carry server-assigned ownership; events without it fail closed.
     this.eventBus.subscribe(REDIS_CHANNELS.EVENTS, (event: AgentEvent) => {
-      this.io.emit('agent:event', event);
+      if (typeof event.ownerIdentityId !== 'string' || !event.ownerIdentityId) return;
+      this.io.to(ownerRoom(event.ownerIdentityId)).emit('agent:event', event);
     }).catch((error) => {
       console.error('[WS] Failed to subscribe to Redis events:', error);
     });
   }
 
-  /** Broadcast an event to all connected clients */
-  broadcast(eventName: string, data: unknown): void {
-    this.io.emit(eventName, data);
+  /** Immediately close every live socket authenticated with the revoked owner session. */
+  disconnectOwnerSession(sessionId: string): number {
+    return disconnectOwnerSessionSockets(this.io.sockets.sockets.values(), sessionId);
+  }
+
+  /** Broadcast an event only within one authenticated Creator's socket room. */
+  broadcast(ownerIdentityId: string, eventName: string, data: unknown): void {
+    if (!ownerIdentityId) return;
+    this.io.to(ownerRoom(ownerIdentityId)).emit(eventName, data);
   }
 
   /** Get count of connected clients */

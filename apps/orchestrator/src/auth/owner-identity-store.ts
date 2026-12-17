@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
 
 export interface OwnerBootstrapInput {
@@ -17,9 +17,28 @@ export interface OwnerSessionInput {
 }
 
 export interface OwnerSessionPrincipal {
+  sessionId: string;
   ownerIdentityId: string;
   providerUserId: string;
   providerLogin: string;
+}
+
+export interface OwnerStepUpContext {
+  workItemId: string;
+  revision: number;
+  commitSha: string;
+}
+
+export function ownerStepUpContextHash(context: OwnerStepUpContext): string {
+  if (!context.workItemId || !Number.isInteger(context.revision) || context.revision < 0 ||
+      !/^[a-f0-9]{40}$/i.test(context.commitSha)) {
+    throw new Error('Invalid owner step-up context');
+  }
+  return sha256(JSON.stringify([
+    context.workItemId,
+    context.revision,
+    context.commitSha.toLowerCase(),
+  ]));
 }
 
 function sha256(value: string): string {
@@ -85,6 +104,108 @@ export class OwnerIdentityStore {
     return this.prisma.ownerIdentity.findUnique({ where: { singletonKey: 'primary' } });
   }
 
+  /** One-time adoption of pre-auth workspace sessions by the sole configured primary owner. */
+  async claimUnownedWorkspaceSessions(ownerIdentityId: string): Promise<number> {
+    const result = await this.prisma.session.updateMany({
+      where: { ownerIdentityId: null },
+      data: { ownerIdentityId },
+    });
+    return result.count;
+  }
+
+  /** Adopt legacy creator resources for the sole configured primary owner after verified sign-in. */
+  async claimUnownedCreatorResources(ownerIdentityId: string): Promise<{
+    projects: number;
+    tasks: number;
+    conversations: number;
+  }> {
+    return this.prisma.$transaction(async (tx) => {
+      const [projects, tasks, conversations] = await Promise.all([
+        tx.project.updateMany({ where: { ownerIdentityId: null }, data: { ownerIdentityId } }),
+        tx.task.updateMany({ where: { ownerIdentityId: null }, data: { ownerIdentityId } }),
+        tx.conversation.updateMany({ where: { ownerIdentityId: null }, data: { ownerIdentityId } }),
+      ]);
+      return {
+        projects: projects.count,
+        tasks: tasks.count,
+        conversations: conversations.count,
+      };
+    });
+  }
+
+  async recordAuthAudit(input: {
+    ownerIdentityId?: string;
+    providerUserId?: string;
+    credentialId?: string;
+    scope?: string;
+    targetId?: string;
+    targetRevision?: number;
+    targetCommitSha?: string;
+    action: string;
+    outcome: 'success' | 'rejected';
+    reason: string;
+    now?: Date;
+  }): Promise<void> {
+    await this.prisma.ownerAuthAudit.create({ data: {
+      ownerIdentityId: input.ownerIdentityId,
+      providerUserId: input.providerUserId,
+      credentialId: input.credentialId,
+      scope: input.scope,
+      targetId: input.targetId,
+      targetRevision: input.targetRevision,
+      targetCommitSha: input.targetCommitSha,
+      action: input.action,
+      outcome: input.outcome,
+      reason: input.reason.slice(0, 240),
+      createdAt: input.now ?? new Date(),
+    } });
+  }
+
+  async getPasskeys(ownerIdentityId: string) {
+    return this.prisma.ownerPasskey.findMany({ where: { ownerIdentityId }, orderBy: { createdAt: 'asc' } });
+  }
+
+  async getPasskeyByCredentialId(credentialId: string) {
+    return this.prisma.ownerPasskey.findUnique({ where: { credentialId } });
+  }
+
+  async savePasskey(input: {
+    ownerIdentityId: string;
+    credentialId: string;
+    publicKey: Uint8Array;
+    signCount: number;
+    transports: string[];
+    deviceType: string;
+    backedUp: boolean;
+    now: Date;
+  }): Promise<void> {
+    await this.prisma.ownerPasskey.create({ data: {
+      ownerIdentityId: input.ownerIdentityId,
+      credentialId: input.credentialId,
+      publicKey: Buffer.from(input.publicKey),
+      signCount: BigInt(input.signCount),
+      transports: input.transports,
+      deviceType: input.deviceType,
+      backedUp: input.backedUp,
+      createdAt: input.now,
+    } });
+  }
+
+  async updatePasskeyCounter(credentialId: string, signCount: number, now = new Date()): Promise<void> {
+    await this.prisma.ownerPasskey.update({ where: { credentialId }, data: {
+      signCount: BigInt(signCount), lastUsedAt: now,
+    } });
+  }
+
+  async verifyCsrfToken(sessionToken: string, csrfToken: string, now = new Date()): Promise<boolean> {
+    if (!sessionToken || !csrfToken) return false;
+    const session = await this.prisma.ownerSession.findUnique({ where: { tokenHash: sha256(sessionToken) } });
+    if (!session || session.revokedAt || session.expiresAt.getTime() <= now.getTime()) return false;
+    const expected = Buffer.from(session.csrfTokenHash, 'hex');
+    const supplied = Buffer.from(sha256(csrfToken), 'hex');
+    return expected.length === supplied.length && timingSafeEqual(expected, supplied);
+  }
+
   async createSession(input: OwnerSessionInput): Promise<void> {
     requireValue(input.token, 'Session token');
     requireValue(input.csrfToken, 'CSRF token');
@@ -109,6 +230,7 @@ export class OwnerIdentityStore {
       session.ownerIdentity.status !== 'active') return null;
     await this.prisma.ownerSession.update({ where: { id: session.id }, data: { lastSeenAt: now } });
     return {
+      sessionId: session.id,
       ownerIdentityId: session.ownerIdentity.id,
       providerUserId: session.ownerIdentity.providerUserId,
       providerLogin: session.ownerIdentity.providerLogin,
@@ -124,10 +246,22 @@ export class OwnerIdentityStore {
     return result.count === 1;
   }
 
+  /** Mark the current unrevoked owner session as recently re-authenticated. */
+  async markSessionStepUp(token: string, contextHash: string, now = new Date()): Promise<boolean> {
+    if (!token) return false;
+    const result = await this.prisma.ownerSession.updateMany({
+      where: { tokenHash: sha256(token), revokedAt: null, expiresAt: { gt: now } },
+      data: { stepUpAt: now, stepUpContextHash: contextHash, lastSeenAt: now },
+    });
+    return result.count === 1;
+  }
+
   async createChallenge(input: {
     ownerIdentityId?: string;
     challenge: string;
     purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up';
+    contextHash?: string;
+    sessionId?: string;
     expiresAt: Date;
     now: Date;
   }): Promise<void> {
@@ -136,6 +270,8 @@ export class OwnerIdentityStore {
     await this.prisma.ownerAuthChallenge.create({ data: {
       ownerIdentityId: input.ownerIdentityId,
       challengeHash: sha256(input.challenge),
+      contextHash: input.contextHash,
+      sessionId: input.sessionId,
       purpose: input.purpose,
       expiresAt: input.expiresAt,
       createdAt: input.now,
@@ -143,10 +279,10 @@ export class OwnerIdentityStore {
   }
 
   /** Atomic one-time consume prevents challenge replay across concurrent requests. */
-  async consumeChallenge(challenge: string, purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up', now = new Date()): Promise<boolean> {
+  async consumeChallenge(challenge: string, purpose: 'oauth' | 'passkey_registration' | 'passkey_authentication' | 'step_up', now = new Date(), ownerIdentityId?: string, contextHash?: string, sessionId?: string): Promise<boolean> {
     if (!challenge) return false;
     const result = await this.prisma.ownerAuthChallenge.updateMany({
-      where: { challengeHash: sha256(challenge), purpose, consumedAt: null, expiresAt: { gt: now } },
+      where: { challengeHash: sha256(challenge), purpose, contextHash: contextHash ?? null, sessionId: sessionId ?? null, consumedAt: null, expiresAt: { gt: now }, ...(ownerIdentityId ? { ownerIdentityId } : {}) },
       data: { consumedAt: now },
     });
     return result.count === 1;

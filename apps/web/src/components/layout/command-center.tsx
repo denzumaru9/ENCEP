@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useSocket } from '@/hooks/use-socket';
+import { OwnerAuthGate } from '../auth/owner-auth-gate';
 import { OfficeFloor } from '../office/office-floor';
 import { Sidebar } from '../sidebar/sidebar';
 import { ChatBar } from '../chat/chat-bar';
@@ -11,6 +12,14 @@ const MIN_CHAT_HEIGHT = 120;
 const MAX_CHAT_HEIGHT_RATIO = 0.8; // 80% of viewport height
 
 export function CommandCenter() {
+  return (
+    <OwnerAuthGate>
+      <AuthenticatedCommandCenter />
+    </OwnerAuthGate>
+  );
+}
+
+function AuthenticatedCommandCenter() {
   const { sendMessage, summarize, switchSession, createSession } = useSocket();
   const [chatHeight, setChatHeight] = useState(240);
   const isDragging = useRef(false);
@@ -55,23 +64,15 @@ export function CommandCenter() {
 
   return (
     <div className="flex flex-col h-screen overflow-hidden">
-      {/* Top bar with ENCEP heading */}
       <TopBar />
-
-      {/* Main area: office floor + sidebar */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Office floor — fills remaining space, scrollable */}
         <div className="flex-1 min-h-0 overflow-auto bg-encep-bg">
           <OfficeFloor />
         </div>
-
-        {/* Right sidebar (metrics, agents, events) */}
         <div className="w-[340px] flex-shrink-0 min-h-0">
           <Sidebar />
         </div>
       </div>
-
-      {/* Resize handle */}
       <div
         onMouseDown={handleMouseDown}
         className="h-1.5 flex-shrink-0 bg-encep-border hover:bg-encep-blue/40 cursor-row-resize transition-colors duration-150 group relative"
@@ -83,8 +84,6 @@ export function CommandCenter() {
           <span className="w-4 h-0.5 rounded-full bg-encep-blue/60" />
         </div>
       </div>
-
-      {/* Bottom chat command bar — height controlled by drag */}
       <div className="flex-shrink-0 overflow-hidden" style={{ height: chatHeight }}>
         <ChatBar onSend={sendMessage} onSummarize={summarize} onSwitchSession={switchSession} onCreateSession={createSession} />
       </div>

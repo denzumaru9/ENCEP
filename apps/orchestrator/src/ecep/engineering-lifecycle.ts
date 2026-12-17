@@ -62,6 +62,8 @@ export interface LifecycleEvidenceSource {
 export interface LifecyclePrincipal {
   readonly actorId: string;
   readonly actorKind: LifecycleActorKind;
+  /** Server-resolved session ID; required by owner approval authorization. */
+  readonly sessionId?: string;
 }
 export interface LifecycleTransitionInput {
   expectedRevision: number;
@@ -86,7 +88,7 @@ export interface LifecycleStore {
 }
 export interface LifecycleAuthorizer {
   /** The principal must be created from server-verified authentication context, never client payload. */
-  isProjectOwner(principal: LifecyclePrincipal): Promise<boolean>;
+  isProjectOwner(principal: LifecyclePrincipal, context: { workItemId: string; revision: number; commitSha: string }): Promise<boolean>;
 }
 export interface LifecycleRevisionInput {
   expectedRevision: number;
@@ -175,7 +177,7 @@ export class EngineeringLifecycle {
     const gateResults = input.targetStatus === 'validated'
       ? await this.evidenceSource.listGateResults(input.qualityGateId!, input.commitSha) : [];
     validateLifecycleTransition(snapshot.workItem, { ...input, principal, evidence, gateResults });
-    if (input.targetStatus === 'accepted' && !(await this.authorizer.isProjectOwner(principal))) {
+    if (input.targetStatus === 'accepted' && !(await this.authorizer.isProjectOwner(principal, { workItemId, revision: snapshot.workItem.revision, commitSha: input.commitSha.toLowerCase() }))) {
       throw new Error('Actor is not authorized as project owner');
     }
     const next: EngineeringWorkItem = { ...snapshot.workItem, status: input.targetStatus,

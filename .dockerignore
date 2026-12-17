@@ -1,0 +1,12 @@
+.git
+.github
+**/node_modules
+**/.turbo
+**/dist
+**/build
+**/.gradle
+**/local.properties
+**/*.apk
+.env
+.env.*
+!.env.example

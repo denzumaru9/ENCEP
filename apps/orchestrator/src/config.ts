@@ -40,7 +40,12 @@ const envSchema = z.object({
   ENCEP_TOKEN_BUDGET_DAILY: z.coerce.number().default(1_000_000),
   ENCEP_ORCHESTRATOR_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   ENCEP_HOOK_SECRET: z.string().min(32).optional(),
-  ENCEP_ACCESS_TOKEN: z.string().min(16).optional(),
+  ENCEP_AUTH_ORIGIN: z.string().url().optional(),
+  ENCEP_WEBAUTHN_RP_ID: z.string().min(1).optional(),
+  GITHUB_CLIENT_ID: z.string().min(1).optional(),
+  GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
+  GITHUB_OWNER_ID: z.string().regex(/^\d+$/).optional(),
+  GITHUB_CALLBACK_URL: z.string().url().optional(),
 });
 
 export type Config = z.infer<typeof envSchema>;

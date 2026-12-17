@@ -8,7 +8,7 @@ import { AGENT_ROLE_MAP } from '@encep/shared';
 import type { ActiveCollaboration } from '@/store/agent-store';
 import { extractShortResponse } from '@/lib/voice-utils';
 
-const ORCHESTRATOR_URL = process.env.NEXT_PUBLIC_ORCHESTRATOR_URL ?? 'http://localhost:4000';
+const ORCHESTRATOR_URL = process.env.NEXT_PUBLIC_ORCHESTRATOR_URL;
 
 export function useSocket() {
   const socketRef = useRef<Socket | null>(null);
@@ -31,9 +31,9 @@ export function useSocket() {
     // Initialize agent positions on mount
     initAgents();
 
-    const socket = io(ORCHESTRATOR_URL, {
+    const socket = io(ORCHESTRATOR_URL || undefined, {
       transports: ['websocket'],
-      auth: { token: process.env.NEXT_PUBLIC_ENCEP_ACCESS_TOKEN ?? '' },
+      withCredentials: true,
       reconnection: true,
       reconnectionDelay: 1000,
       reconnectionAttempts: Infinity,
