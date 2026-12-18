@@ -75,16 +75,20 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Set up Node and pnpm
+      # Install pnpm first: setup-node's pnpm cache lookup requires pnpm to exist on PATH.
+      - name: Set up pnpm
+        if: env.SKIP_WORKER != 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: "9.15.0"
+          run_install: false
+
+      - name: Set up Node.js
         if: env.SKIP_WORKER != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: pnpm
-
-      - name: Activate pnpm
-        if: env.SKIP_WORKER != 'true'
-        run: corepack enable && corepack prepare pnpm@9.15.0 --activate
 
       - name: Install workspace dependencies
         if: env.SKIP_WORKER != 'true'
