@@ -59,35 +59,56 @@ def main():
     client = genai.Client(api_key=key)
     last_error = "Belum ada respons."
     data = None
-    # Retry transient API failures and ask Gemini to repair invalid/empty responses.
-    for attempt in range(1, 5):
-        try:
-            response = client.models.generate_content(
-                model=model, contents=prompt,
-                config={"response_mime_type": "application/json", "temperature": 0.2, "max_output_tokens": 12000},
-            )
-            raw = (response.text or "").strip()
-            if raw.startswith("```"):
-                raw = raw.strip("```").strip()
-                if raw.startswith("json"): raw = raw[4:].strip()
-            candidate = json.loads(raw)
-            candidate_changes = candidate.get("changes") if isinstance(candidate, dict) else None
-            if isinstance(candidate_changes, list) and candidate_changes:
-                data = candidate
+    fallback_models = [
+        x.strip() for x in os.getenv(
+            "GEMINI_FALLBACK_MODELS",
+            "gemini-3.8-flash,gemini-3.6-flash,gemini-3.1-flash-lite",
+        ).split(",") if x.strip()
+    ]
+    model_chain = list(dict.fromkeys([model] + fallback_models))
+    # Try configured free-tier Gemini models in order. Temporary 429/5xx failures
+    # get exponential backoff; an overloaded model won't block all other models.
+    for candidate_model in model_chain:
+        for attempt in range(1, 3):
+            try:
+                print(f"Request model={candidate_model} attempt={attempt}/2")
+                response = client.models.generate_content(
+                    model=candidate_model, contents=prompt,
+                    config={"response_mime_type": "application/json", "max_output_tokens": 12000},
+                )
+                raw = (response.text or "").strip()
+                if raw.startswith("```"):
+                    raw = raw.strip("```").strip()
+                    if raw.startswith("json"): raw = raw[4:].strip()
+                candidate = json.loads(raw)
+                candidate_changes = candidate.get("changes") if isinstance(candidate, dict) else None
+                if isinstance(candidate_changes, list) and candidate_changes:
+                    data = candidate
+                    model = candidate_model
+                    break
+                last_error = "JSON valid tetapi patch kosong/tidak valid; summary=" + str(candidate.get("summary", ""))
+            except json.JSONDecodeError as exc:
+                last_error = "JSON tidak valid: " + str(exc) + "; output=" + raw[:2000]
+            except Exception as exc:
+                last_error = "Gemini/API " + type(exc).__name__ + ": " + str(exc)[:2000]
+                print(f"Model {candidate_model} attempt {attempt} gagal: {last_error}", file=sys.stderr)
+                # Invalid credentials/request won't improve by changing models.
+                error_upper = last_error.upper()
+                if any(code in error_upper for code in ("API_KEY_INVALID", "401", "UNAUTHENTICATED", "PERMISSION_DENIED")):
+                    stop("Kredensial/izin Gemini ditolak; periksa secret dan akses API. " + last_error)
+                if attempt < 2 and any(code in error_upper for code in ("429", "500", "502", "503", "504", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "TIMEOUT")):
+                    delay = 3 * (2 ** (attempt - 1))
+                    print(f"Retry model {candidate_model} setelah {delay}s (backoff).")
+                    time.sleep(delay)
+            if data is not None:
                 break
-            last_error = "JSON valid tetapi patch kosong/tidak valid; summary=" + str(candidate.get("summary", ""))
-        except json.JSONDecodeError as exc:
-            last_error = "JSON tidak valid: " + str(exc) + "; output=" + raw[:2000]
-        except Exception as exc:
-            last_error = "Gemini/API " + type(exc).__name__ + ": " + str(exc)[:2000]
-            print("Percobaan Gemini", attempt, "gagal:", last_error, file=sys.stderr)
-            if attempt < 4:
-                import time
-                time.sleep(min(2 ** attempt, 20))
-        if attempt < 4:
-            prompt = "PERBAIKI respons sebelumnya. Percobaan " + str(attempt) + " gagal: " + last_error + "\n" + prompt
+            if attempt == 1:
+                prompt = "PERBAIKI respons sebelumnya. Gagal: " + last_error + "\n" + prompt
+        if data is not None:
+            break
+        print(f"Fallback ke model berikutnya setelah {candidate_model}: {last_error}", file=sys.stderr)
     if data is None:
-        stop("Loop pemulihan habis 4 percobaan tanpa patch valid. Error terakhir: " + last_error)
+        stop("Semua model Gemini pada fallback chain gagal menghasilkan patch valid. Error terakhir: " + last_error)
     changes = data.get("changes")
     if len(changes) > 16: stop("Maksimal 16 file per run agar patch tetap dapat direview.")
     seen, total = set(), 0
