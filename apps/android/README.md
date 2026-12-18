@@ -9,7 +9,7 @@ This is the first native Android implementation slice for the offline-first mobi
 - Uses the supplied portrait image as the ENCEP launcher icon.
 - Opens without a network connection; the app manifest does not request internet access.
 - Stores task records and conversation messages in Room/SQLite and reloads them when the app is reopened.
-- Includes a Room migration from database version 1 to version 2 so existing local task data is retained when the message table is added.
+- Includes a Room migration from database version 1 to version 2 and version 3 so existing local task data and message attachments are retained.
 - Runs a lightweight rule-based conversation handler entirely on-device. It supports greetings, basic help, app/offline status, task counts, and a clear fallback when a request is not understood.
 - Supports the chat command `buat tugas: judul tugas` to save a task locally, and `daftar tugas` to ask how many tasks are stored.
 - Allows local tasks to be marked complete and reopened from the task workspace. These are local organization states only; they do not mean an agent executed the task.
