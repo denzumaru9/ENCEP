@@ -24,7 +24,9 @@ def stop(msg):
 
 def main():
     key = os.getenv("GEMINI_API_KEY", "").strip()
-    task = os.getenv("USER_TASK", "").strip()\n    if not task:\n        task = "AUTO: pilih pekerjaan tertunda paling prioritas dan aman dari ROADMAP.txt/TODO.md. Jangan mengulang fase diterima. Untuk area auth/security/crypto/secrets atau fase keamanan kritis, jangan mengubah kode sensitif; hanya audit, tests non-sensitive, atau dokumentasi yang aman. Jika tidak ada pekerjaan aman, hasilkan changes kosong dan jelaskan blocker."
+    task = os.getenv("USER_TASK", "").strip()
+    if not task:
+        task = "AUTO: pilih pekerjaan tertunda paling prioritas dan aman dari ROADMAP.txt/TODO.md. Jangan mengulang fase diterima. Untuk area auth/security/crypto/secrets atau fase keamanan kritis, jangan mengubah kode sensitif; hanya audit, tests non-sensitive, atau dokumentasi yang aman. Jika tidak ada pekerjaan aman, hasilkan changes kosong dan jelaskan blocker."
     model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
     if not key: stop("GitHub Secret GEMINI_API_KEY belum tersedia.")
     if not task or len(task) > 3000: stop("Task wajib diisi dan maksimal 3.000 karakter.")
@@ -53,18 +55,38 @@ def main():
         "REPOSITORY CONTEXT:\n" + "".join(chunks)
     )
     client = genai.Client(api_key=key)
-    response = client.models.generate_content(
-        model=model, contents=prompt,
-        config={"response_mime_type": "application/json", "temperature": 0.2, "max_output_tokens": 12000},
-    )
-    raw = (response.text or "").strip()
-    if raw.startswith("```"):
-        raw = raw.strip("``").strip()
-        if raw.startswith("json"): raw = raw[4:].strip()
-    try: data = json.loads(raw)
-    except json.JSONDecodeError as exc: stop("Respons model bukan JSON valid: " + str(exc))
-    changes = data.get("changes") if isinstance(data, dict) else None
-    if not isinstance(changes, list) or not changes: stop("Tidak ada patch yang dihasilkan.")
+    last_error = "Belum ada respons."
+    data = None
+    # Retry transient API failures and ask Gemini to repair invalid/empty responses.
+    for attempt in range(1, 5):
+        try:
+            response = client.models.generate_content(
+                model=model, contents=prompt,
+                config={"response_mime_type": "application/json", "temperature": 0.2, "max_output_tokens": 12000},
+            )
+            raw = (response.text or "").strip()
+            if raw.startswith("```"):
+                raw = raw.strip("```").strip()
+                if raw.startswith("json"): raw = raw[4:].strip()
+            candidate = json.loads(raw)
+            candidate_changes = candidate.get("changes") if isinstance(candidate, dict) else None
+            if isinstance(candidate_changes, list) and candidate_changes:
+                data = candidate
+                break
+            last_error = "JSON valid tetapi patch kosong/tidak valid; summary=" + str(candidate.get("summary", ""))
+        except json.JSONDecodeError as exc:
+            last_error = "JSON tidak valid: " + str(exc) + "; output=" + raw[:2000]
+        except Exception as exc:
+            last_error = "Gemini/API " + type(exc).__name__ + ": " + str(exc)[:2000]
+            print("Percobaan Gemini", attempt, "gagal:", last_error, file=sys.stderr)
+            if attempt < 4:
+                import time
+                time.sleep(min(2 ** attempt, 20))
+        if attempt < 4:
+            prompt = "PERBAIKI respons sebelumnya. Percobaan " + str(attempt) + " gagal: " + last_error + "\\n" + prompt
+    if data is None:
+        stop("Loop pemulihan habis 4 percobaan tanpa patch valid. Error terakhir: " + last_error)
+    changes = data.get("changes")
     if len(changes) > 16: stop("Maksimal 16 file per run agar patch tetap dapat direview.")
     seen, total = set(), 0
     for item in changes:
