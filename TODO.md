@@ -15,5 +15,5 @@ Worker dijadwalkan berjalan otomatis setiap 2 jam (cron menit ke-17 pada jam gen
 - Tidak mengubah auth, security, crypto, secrets, billing/payment, workflow, konfigurasi, atau dependency.
 - Untuk fase keamanan kritis, hanya audit/tests/docs non-sensitive; blocker harus dilaporkan.
 - Tidak menyatakan fase selesai tanpa bukti acceptance dan persetujuan owner.
-- Gemini melakukan maksimal 4 percobaan untuk mendapatkan respons patch valid; ini bukan siklus test-fix-test.
+- Worker mencoba model utama lalu fallback model Gemini yang didukung (default: Gemini 3.8 Flash, Gemini 4 Hydrogen, Gemini 3.1 Flash-Lite). Status kuota/free-tier perlu dikonfirmasi pada project API pengguna; model ID yang valid tidak menjamin akun punya akses gratis.\n- Error transient 429/5xx mendapat exponential backoff; bila model tetap gagal, worker berpindah ke model berikutnya. Kredensial invalid berhenti cepat agar tidak membuang percobaan.\n- Fallback tetap memakai secret `GEMINI_API_KEY` yang sama dan tidak mengaktifkan billing. Ketersediaan/kuota gratis tiap model tetap bergantung pada status proyek Google AI Studio.
 - GEMINI_API_KEY hanya disimpan sebagai GitHub Secret.
