@@ -4,7 +4,7 @@ from pathlib import Path, PurePosixPath
 from google import genai
 
 ROOT = Path.cwd().resolve()
-ALLOWED_EXT = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".kt", ".java", ".xml", ".css", ".scss"}
+ALLOWED_EXT = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".kt", ".java", ".xml", ".css", ".scss", ".md"}
 BLOCKED = {".github", "crypto", "secrets", "billing", "payment"}
 
 def git(*args):
