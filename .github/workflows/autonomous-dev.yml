@@ -1,6 +1,10 @@
 name: ENCEP Autonomous Coding Worker
 
 on:
+  pull_request:
+    paths:
+      - "gemini_runner.py"
+      - ".github/workflows/autonomous-dev.yml"
   workflow_dispatch:
     inputs:
       task:
@@ -14,18 +18,35 @@ on:
         type: string
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
-  group: encep-coding-worker
+  group: encep-coding-worker-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  validate-worker:
+    if: github.event_name == 'pull_request'
+    name: Validate coding worker syntax
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python worker
+        run: python -m py_compile gemini_runner.py
+
   code-and-open-draft-pr:
+    if: github.event_name == 'workflow_dispatch'
     name: Generate bounded code patch and open draft PR
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
