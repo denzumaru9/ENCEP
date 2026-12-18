@@ -21,6 +21,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: encep-coding-worker-${{ github.event_name }}-${{ github.ref }}
@@ -49,6 +50,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
@@ -196,3 +198,13 @@ jobs:
             exit 1
           fi
           gh pr merge "$pr_number" --squash --delete-branch
+
+      - name: Dispatch next roadmap task after successful merge
+        if: env.SKIP_WORKER != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
+        run: |
+          set -euo pipefail
+          echo "Current validated task merged. Queueing the next automatic roadmap task."
+          gh workflow run autonomous-dev.yml --ref main --field task= --field model="$MODEL"
