@@ -38,4 +38,11 @@ public class LocalConversationEngineTest {
         assertTrue(LocalConversationEngine.respond("jelaskan teori relativitas umum", 0)
                 .contains("belum memakai AI generatif"));
     }
+
+    @Test
+    public void offlineAndThanksCommandsWork() {
+        assertTrue(LocalConversationEngine.respond("koneksi offline", 0).contains("offline-first"));
+        assertTrue(LocalConversationEngine.respond("terima kasih", 0).contains("Sama-sama"));
+        assertTrue(LocalConversationEngine.respond("apa kabar", 0).contains("Sistem lokal berjalan"));
+    }
 }
