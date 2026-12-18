@@ -114,7 +114,26 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
           USER_TASK: ${{ github.event_name == 'schedule' && '' || inputs.task }}
-        run: python gemini_runner.py
+        run: |
+          set -euo pipefail
+          feedback=""
+          for attempt in 1 2 3 4 5; do
+            echo "=== Gemini coding + validation attempt $attempt/5 ==="
+            VALIDATION_FEEDBACK="$feedback" python gemini_runner.py
+            git diff --check
+            if pnpm lint > validation.log 2>&1 && pnpm typecheck >> validation.log 2>&1 && pnpm build >> validation.log 2>&1; then
+              cat validation.log
+              echo "Validation passed on attempt $attempt."
+              exit 0
+            fi
+            cat validation.log
+            feedback="$(tail -c 14000 validation.log)"
+            if [ "$attempt" -eq 5 ]; then
+              echo "Gemini auto-fix loop exhausted after 5 validation attempts."
+              exit 1
+            fi
+            echo "Validation failed; feed errors back to Gemini and retry."
+          done
 
       - name: Check patch formatting
         if: env.SKIP_WORKER != 'true'
@@ -127,14 +146,6 @@ jobs:
           fi
           git status --short
           git diff --stat
-
-      - name: Run workspace lint, typecheck, and build
-        if: env.SKIP_WORKER != 'true'
-        run: |
-          set -euo pipefail
-          pnpm lint
-          pnpm typecheck
-          pnpm build
 
       - name: Commit and push worker branch
         if: env.SKIP_WORKER != 'true'
