@@ -31,7 +31,7 @@ def main():
     tracked = [x for x in git("ls-files", "-z").split("\x00") if x]
     chunks, size = [], 0
     for name in tracked:
-        if not (allowed(name) or name in {"README.md", "TODO.md"}): continue
+        if not (allowed(name) or name in {"README.md", "TODO.md", "ROADMAP.txt"}): continue
         p = ROOT / name
         if not p.is_file() or p.is_symlink(): continue
         try: body = p.read_text(encoding="utf-8")
