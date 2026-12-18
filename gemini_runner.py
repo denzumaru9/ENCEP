@@ -83,7 +83,7 @@ def main():
                 import time
                 time.sleep(min(2 ** attempt, 20))
         if attempt < 4:
-            prompt = "PERBAIKI respons sebelumnya. Percobaan " + str(attempt) + " gagal: " + last_error + "\\n" + prompt
+            prompt = "PERBAIKI respons sebelumnya. Percobaan " + str(attempt) + " gagal: " + last_error + "\n" + prompt
     if data is None:
         stop("Loop pemulihan habis 4 percobaan tanpa patch valid. Error terakhir: " + last_error)
     changes = data.get("changes")
