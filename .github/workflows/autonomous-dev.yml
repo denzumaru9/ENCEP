@@ -79,7 +79,7 @@ jobs:
       - name: Generate bounded source changes
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ inputs.model }}
+          GEMINI_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
           USER_TASK: ${{ github.event_name == 'schedule' && '' || inputs.task }}
         run: python gemini_runner.py
 
