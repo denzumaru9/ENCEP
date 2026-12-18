@@ -5,11 +5,13 @@ on:
     paths:
       - "gemini_runner.py"
       - ".github/workflows/autonomous-dev.yml"
+  schedule:
+    - cron: "17 */6 * * *"
   workflow_dispatch:
     inputs:
       task:
-        description: "Instruksi perubahan kode yang ingin dikerjakan"
-        required: true
+        description: "Instruksi perubahan kode (kosong = pilih task roadmap otomatis)"
+        required: false
         type: string
       model:
         description: "Model Gemini yang tersedia untuk akun (gunakan model free-tier)"
@@ -78,7 +80,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ inputs.model }}
-          USER_TASK: ${{ inputs.task }}
+          USER_TASK: ${{ github.event_name == 'schedule' && '' || inputs.task }}
         run: python gemini_runner.py
 
       - name: Check patch formatting
