@@ -6,8 +6,9 @@ Worker dijadwalkan berjalan otomatis setiap 2 jam (cron menit ke-17 pada jam gen
 - Membaca task atau memilih slice pekerjaan tertunda paling prioritas dan aman dari roadmap/backlog.
 - Membuat branch terisolasi, patch, lalu draft PR untuk CI dan review.
 - Maksimal 16 file existing source per patch; total konten patch dibatasi 160.000 karakter.
-- Run terjadwal membuat proposal berdasarkan kondisi branch main saat run dimulai; belum ada mekanisme otomatis untuk membaca/menindaklanjuti PR terbuka.
-- Setiap run menghasilkan draft PR terpisah; owner perlu memeriksa duplikasi dan menggabungkan perubahan yang diterima secara manual.
+- Workflow memeriksa PR terbuka dengan prefix branch `encep/ai-worker-` dan melewati run jika proposal sebelumnya belum ditinjau, agar PR tidak menumpuk.
+- Sebelum membuka draft PR, workflow menjalankan install workspace, lint, typecheck, dan build. Jika validasi gagal, run berhenti dan tidak membuat PR.
+- Error validasi belum otomatis dikirim kembali ke Gemini untuk siklus test-fix-test.
 
 ## Guardrail
 - Tidak menulis langsung ke main, merge, deploy, atau mengaktifkan layanan berbayar.
