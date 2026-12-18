@@ -53,7 +53,7 @@ def main():
         + "Never edit .github, dependencies, env, crypto, secrets, billing, payment. Auth/security/config files may be touched only for a clearly non-sensitive ordinary bug fix or test; do not change authentication rules, access control, security policy, secret handling, or cryptographic behavior. If a task requires those critical changes, skip it and choose another routine task.\n"
         + "Do not add/delete/rename files. Do not claim tests ran. No unrelated refactors.\n"
         "Return ONLY JSON: {\"summary\":\"...\",\"changes\":[{\"path\":\"...\",\"content\":\"full file text\"}]}.\n"
-        + "If blocked or your first task is sensitive, choose a DIFFERENT concrete safe task (bug fix, regression test, validation improvement, or documentation under docs/) and return a real patch. Empty changes are allowed only after checking available non-sensitive source/tests/docs and finding no safe task.\n"
+        + "If blocked or your first task is sensitive, choose a DIFFERENT concrete safe task (bug fix, regression test, validation improvement, or documentation under docs/) and return a real patch. Empty changes are allowed only after checking available non-sensitive source/tests/docs and finding no safe task.\n"\n        "FAILURE-RECOVERY POLICY: Never give up after the first failed implementation. Diagnose the exact error/failed test, then retry with a materially different method: (1) smallest targeted fix, (2) alternative implementation/API or control flow, (3) isolate and simplify the failing change, (4) add/update a regression test and fix its root cause, (5) split the task into smaller safe steps or choose another safe subtask if the original is blocked. Do not repeat the same broken patch. On each validation-feedback round, explain internally what failed and change strategy; preserve successful parts, avoid unrelated rewrites, and return a complete valid patch. Keep trying within the workflow retry budget; only report blocked after multiple distinct approaches or a real external blocker (credentials, unavailable dependency/service, protected critical area).\n"
         "REPOSITORY CONTEXT:\n" + "".join(chunks)
     )
     client = genai.Client(api_key=key)
@@ -103,7 +103,7 @@ def main():
             if data is not None:
                 break
             if attempt == 1:
-                prompt = "RESPONS SEBELUMNYA TIDAK DAPAT DIPAKAI: " + last_error + "\nJangan mengulang task yang terblokir atau menghasilkan patch kosong. Pilih task engineering lain yang konkret dan aman dari source/test/docs yang tersedia, lalu keluarkan patch valid. Jangan ubah auth/access/security policy, secrets, crypto, billing/payment.\n" + prompt
+                prompt = "RETRY DENGAN STRATEGI BERBEDA. Respons sebelumnya gagal: " + last_error + "\nJangan mengulang patch atau pendekatan yang sama. Diagnosis penyebab lalu coba pendekatan alternatif yang konkret: sederhanakan perubahan, pilih API/control flow lain, pecah menjadi langkah kecil, atau pilih task aman lain bila task semula terblokir. Keluarkan patch valid yang memperbaiki akar masalah; jangan kosong kecuali memang tidak ada task aman. Tetap lindungi auth/access/security policy, secrets, crypto, billing/payment.\n" + prompt
         if data is not None:
             break
         print(f"Fallback ke model berikutnya setelah {candidate_model}: {last_error}", file=sys.stderr)
