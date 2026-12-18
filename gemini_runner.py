@@ -26,7 +26,7 @@ def main():
     key = os.getenv("GEMINI_API_KEY", "").strip()
     task = os.getenv("USER_TASK", "").strip()
     if not task:
-        task = "AUTO: pilih pekerjaan tertunda paling prioritas dan aman dari ROADMAP.txt/TODO.md. Jangan mengulang fase diterima. Untuk area auth/security/crypto/secrets atau fase keamanan kritis, jangan mengubah kode sensitif; hanya audit, tests non-sensitive, atau dokumentasi yang aman. Jika tidak ada pekerjaan aman, hasilkan changes kosong dan jelaskan blocker."
+        task = "AUTO: pilih satu pekerjaan engineering paling prioritas yang benar-benar tertunda dari ROADMAP.txt/TODO.md dan backlog. Jangan mengulang fase diterima atau memulai fase yang belum diaktifkan. Untuk fase keamanan kritis, jangan mengubah implementasi auth/security/crypto/secrets atau kebijakan akses; tetap boleh memperbaiki bug non-sensitif, menambah regression tests di modul non-sensitif, meningkatkan kualitas/coverage test, memperbaiki dokumentasi, atau menyelesaikan dependency/validation blocker yang tidak mengubah schema, credential, permission, atau security behavior. Jika lint/typecheck/build feedback tersedia, utamakan memperbaikinya melalui perubahan aman yang diizinkan. Pilih task kecil yang konkret; jangan menyatakan tidak ada pekerjaan hanya karena fase sensitif dibatasi. Jika benar-benar tidak ada task aman, changes kosong dan jelaskan bukti blocker."
     model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
     validation_feedback = os.getenv("VALIDATION_FEEDBACK", "").strip()
     if not key: stop("GitHub Secret GEMINI_API_KEY belum tersedia.")

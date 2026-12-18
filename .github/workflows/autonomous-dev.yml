@@ -94,6 +94,10 @@ jobs:
         if: env.SKIP_WORKER != 'true'
         run: pnpm install --frozen-lockfile
 
+      - name: Generate Prisma Client
+        if: env.SKIP_WORKER != 'true'
+        run: pnpm db:generate
+
       - name: Validate worker syntax
         if: env.SKIP_WORKER != 'true'
         run: python -m py_compile gemini_runner.py
