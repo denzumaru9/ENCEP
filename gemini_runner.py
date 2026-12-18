@@ -24,7 +24,7 @@ def stop(msg):
 
 def main():
     key = os.getenv("GEMINI_API_KEY", "").strip()
-    task = os.getenv("USER_TASK", "").strip()
+    task = os.getenv("USER_TASK", "").strip()\n    if not task:\n        task = "AUTO: pilih pekerjaan tertunda paling prioritas dan aman dari ROADMAP.txt/TODO.md. Jangan mengulang fase diterima. Untuk area auth/security/crypto/secrets atau fase keamanan kritis, jangan mengubah kode sensitif; hanya audit, tests non-sensitive, atau dokumentasi yang aman. Jika tidak ada pekerjaan aman, hasilkan changes kosong dan jelaskan blocker."
     model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
     if not key: stop("GitHub Secret GEMINI_API_KEY belum tersedia.")
     if not task or len(task) > 3000: stop("Task wajib diisi dan maksimal 3.000 karakter.")
@@ -65,7 +65,7 @@ def main():
     except json.JSONDecodeError as exc: stop("Respons model bukan JSON valid: " + str(exc))
     changes = data.get("changes") if isinstance(data, dict) else None
     if not isinstance(changes, list) or not changes: stop("Tidak ada patch yang dihasilkan.")
-    if len(changes) > 4: stop("Maksimal 4 file per task.")
+    if len(changes) > 16: stop("Maksimal 16 file per run agar patch tetap dapat direview.")
     seen, total = set(), 0
     for item in changes:
         if not isinstance(item, dict): stop("Format perubahan tidak valid.")
@@ -78,7 +78,7 @@ def main():
         if not isinstance(content, str) or len(content) > 24000: stop("Konten tidak valid/terlalu besar: " + name)
         total += len(content)
         seen.add(name)
-    if total > 60000: stop("Total patch melebihi 60.000 karakter.")
+    if total > 160000: stop("Total patch melebihi 160.000 karakter.")
     for item in changes:
         (ROOT / item["path"]).write_text(item["content"], encoding="utf-8", newline="\n")
     print("Summary:", data.get("summary", ""))
