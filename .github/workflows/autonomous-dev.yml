@@ -40,8 +40,8 @@ jobs:
         run: python -m py_compile gemini_runner.py
 
   code-and-open-draft-pr:
-    if: github.event_name == 'workflow_dispatch'
-    name: Generate bounded code patch and open draft PR
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    name: Auto-select roadmap task, generate patch, and open draft PR
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
