@@ -1,0 +1,59 @@
+name: Autonomous Gemini Developer
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  push:
+    paths:
+      - 'TODO.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-project:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: gemini-autonomous-loop
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cek apakah masih ada tugas di TODO.md
+        id: check_todo
+        run: |
+          if grep -q "\- \[ \]" TODO.md; then
+            echo "has_tasks=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_tasks=false" >> $GITHUB_OUTPUT
+            echo "Semua tugas selesai. Workflow berhenti."
+          fi
+
+      - name: Setup Node.js
+        if: steps.check_todo.outputs.has_tasks == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies & Jalankan Gemini
+        if: steps.check_todo.outputs.has_tasks == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          npm install
+          node autonomous-agent.mjs
+
+      - name: Commit dan Push Hasil Kerja Gemini
+        if: steps.check_todo.outputs.has_tasks == 'true'
+        run: |
+          git config --global user.name "Gemini Autonomous Dev"
+          git config --global user.email "gemini-dev@users.noreply.github.com"
+          
+          COMMIT_MSG=$(cat .commit_msg || echo "feat(ai): complete next task in TODO.md")
+          rm -f .commit_msg
+          
+          git add .
+          git diff --quiet && git diff --staged --quiet || (git commit -m "$COMMIT_MSG" && git push)
