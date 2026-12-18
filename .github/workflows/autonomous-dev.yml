@@ -1,59 +1,119 @@
-name: Autonomous Gemini Developer
+name: ENCEP Autonomous Coding Worker
 
 on:
-  schedule:
-    - cron: '*/30 * * * *'
-  push:
+  pull_request:
     paths:
-      - 'TODO.md'
+      - "gemini_runner.py"
+      - ".github/workflows/autonomous-dev.yml"
   workflow_dispatch:
+    inputs:
+      task:
+        description: "Instruksi perubahan kode yang ingin dikerjakan"
+        required: true
+        type: string
+      model:
+        description: "Model Gemini yang tersedia untuk akun (gunakan model free-tier)"
+        required: false
+        default: "gemini-3.5-flash-lite"
+        type: string
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: encep-coding-worker-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build-project:
+  validate-worker:
+    if: github.event_name == 'pull_request'
+    name: Validate coding worker syntax
     runs-on: ubuntu-latest
-    concurrency:
-      group: gemini-autonomous-loop
-      cancel-in-progress: false
-
+    permissions:
+      contents: read
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Cek apakah masih ada tugas di TODO.md
-        id: check_todo
-        run: |
-          if grep -q "\- \[ \]" TODO.md; then
-            echo "has_tasks=true" >> $GITHUB_OUTPUT
-          else
-            echo "has_tasks=false" >> $GITHUB_OUTPUT
-            echo "Semua tugas selesai. Workflow berhenti."
-          fi
-
-      - name: Setup Node.js
-        if: steps.check_todo.outputs.has_tasks == 'true'
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          node-version: '20'
+          python-version: "3.11"
+      - name: Compile Python worker
+        run: python -m py_compile gemini_runner.py
 
-      - name: Install dependencies & Jalankan Gemini
-        if: steps.check_todo.outputs.has_tasks == 'true'
+  code-and-open-draft-pr:
+    if: github.event_name == 'workflow_dispatch'
+    name: Generate bounded code patch and open draft PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate worker syntax
+        run: python -m py_compile gemini_runner.py
+
+      - name: Install Gemini SDK
+        run: python -m pip install --disable-pip-version-check "google-genai>=1,<2"
+
+      - name: Create isolated work branch
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          branch="encep/ai-worker-${RUN_ID}"
+          git switch --create "$branch"
+          echo "WORK_BRANCH=$branch" >> "$GITHUB_ENV"
+
+      - name: Generate bounded source changes
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          npm install
-          node autonomous-agent.mjs
+          GEMINI_MODEL: ${{ inputs.model }}
+          USER_TASK: ${{ inputs.task }}
+        run: python gemini_runner.py
 
-      - name: Commit dan Push Hasil Kerja Gemini
-        if: steps.check_todo.outputs.has_tasks == 'true'
+      - name: Check patch formatting
         run: |
-          git config --global user.name "Gemini Autonomous Dev"
-          git config --global user.email "gemini-dev@users.noreply.github.com"
-          
-          COMMIT_MSG=$(cat .commit_msg || echo "feat(ai): complete next task in TODO.md")
-          rm -f .commit_msg
-          
-          git add .
-          git diff --quiet && git diff --staged --quiet || (git commit -m "$COMMIT_MSG" && git push)
+          set -euo pipefail
+          git diff --check
+          if git diff --quiet; then
+            echo "Worker did not produce a code change."
+            exit 1
+          fi
+          git status --short
+          git diff --stat
+
+      - name: Commit and push worker branch
+        env:
+          BRANCH: ${{ env.WORK_BRANCH }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- apps packages
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo "No permitted source changes to commit."
+            exit 1
+          fi
+          git commit -m "feat(autonomous): implement approved coding task"
+          git push --set-upstream origin "$BRANCH"
+
+      - name: Open draft pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ env.WORK_BRANCH }}
+          TASK: ${{ inputs.task }}
+        run: |
+          set -euo pipefail
+          body="$(printf '## Automated coding proposal\n\n**Task:**\n%s\n\n**Controls:**\n- Dedicated branch; no direct changes to main.\n- Changes limited to existing source files under apps/ and packages/.\n- CI checks run through repository pull-request workflows.\n- Draft PR requires owner review.\n- No merge, deployment, paid service, or automatic retry.\n' "$TASK")"
+          gh pr create --draft --base main --head "$BRANCH" --title "ENCEP autonomous coding proposal" --body "$body"
