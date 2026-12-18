@@ -56,4 +56,40 @@ public class CoreIntelligenceAnalyzerTest {
         assertTrue(CoreIntelligenceAnalyzer.analyze("Build backend API").domains.isEmpty());
         assertEquals("ui-ux", CoreIntelligenceAnalyzer.analyze("UI dashboard").domains.get(0).id);
     }
+
+    @Test public void explainIntentRecognizedForQuestionPrefixes() {
+        CoreDecision decision = CoreIntelligenceAnalyzer.analyze("jelaskan konsep basis data");
+        assertEquals(CoreDecision.Intent.EXPLAIN, decision.intent);
+        assertEquals(CoreDecision.NextAction.RESPOND, decision.nextAction);
+        assertFalse(decision.domains.isEmpty());
+    }
+
+    @Test public void greetingsClassifiedAsConversation() {
+        for (String greeting : new String[]{"halo", "hai", "hello", "selamat pagi"}) {
+            CoreDecision decision = CoreIntelligenceAnalyzer.analyze(greeting);
+            assertEquals(CoreDecision.Intent.CONVERSATION, decision.intent);
+            assertEquals(CoreDecision.NextAction.RESPOND, decision.nextAction);
+            assertEquals(CoreDecision.Priority.UNDETERMINED, decision.priority);
+        }
+    }
+
+    @Test public void explicitPlanPrefixSetsPlanIntentAndNextAction() {
+        CoreDecision decision = CoreIntelligenceAnalyzer.analyze("rencanakan: optimasi performa");
+        assertEquals(CoreDecision.Intent.PLAN, decision.intent);
+        assertEquals(CoreDecision.NextAction.PRESENT_PLAN, decision.nextAction);
+        assertEquals(CoreDecision.Priority.NORMAL, decision.priority);
+        assertTrue(decision.suggestedSpecialists.contains("load-tester"));
+        assertTrue(decision.suggestedSpecialists.contains("qa-tester"));
+    }
+
+    @Test public void priorityAssignmentReflectsDomainSeverity() {
+        CoreDecision secDecision = CoreIntelligenceAnalyzer.analyze("Tinjau celah keamanan");
+        assertEquals(CoreDecision.Priority.HIGH, secDecision.priority);
+
+        CoreDecision bugDecision = CoreIntelligenceAnalyzer.analyze("Periksa error dan bug aplikasi");
+        assertEquals(CoreDecision.Priority.HIGH, bugDecision.priority);
+
+        CoreDecision androidDecision = CoreIntelligenceAnalyzer.analyze("Buat antarmuka hp android");
+        assertEquals(CoreDecision.Priority.NORMAL, androidDecision.priority);
+    }
 }
