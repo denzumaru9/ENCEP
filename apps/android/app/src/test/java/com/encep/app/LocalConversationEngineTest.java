@@ -36,6 +36,13 @@ public class LocalConversationEngineTest {
     @Test
     public void unknownRequestGetsHonestFallback() {
         assertTrue(LocalConversationEngine.respond("jelaskan teori relativitas umum", 0)
-                .contains("belum memakai AI generatif"));
+                .contains(
+                        "belum memakai AI generatif"));
+    }
+
+    @Test
+    public void offlineAndConnectionPromptReturnsOfflineNotice() {
+        assertTrue(LocalConversationEngine.respond("bagaimana koneksi offline", 0)
+                .contains("offline-first"));
     }
 }
