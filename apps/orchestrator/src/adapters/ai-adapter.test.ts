@@ -55,7 +55,7 @@ describe('AIAdapter', () => {
     const adapter = new AIAdapter({}, vi.fn<typeof fetch>());
     const assistantTexts: string[] = [];
     const session = await adapter.createSession('cea', 'Apakah kamu AI?', async (event) => {
-      if (event.stream === 'assistant' && 'text' in event.data) assistantTexts.push(event.data.text);
+      if (event.stream === 'assistant' && 'text' in event.data) assistantTexts.push(String(event.data.text));
     });
 
     expect(assistantTexts[0]).toContain('Tidak ada provider AI yang dikonfigurasi');
