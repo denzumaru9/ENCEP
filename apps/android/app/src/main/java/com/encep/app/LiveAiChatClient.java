@@ -22,10 +22,11 @@ public final class LiveAiChatClient {
             IO.Options options = new IO.Options();
             options.timeout = 12000;
             options.reconnection = false;
-            created = IO.socket(serverUrl, options);
-            created.on(Socket.EVENT_CONNECT_ERROR, args -> fail(args.length > 0 ? String.valueOf(args[0]) : "connection error"));
-            created.on("chat:error", args -> fail(readMessage(args)));
-            created.on("agent:event", args -> {
+            final Socket candidate = IO.socket(serverUrl, options);
+            created = candidate;
+            candidate.on(Socket.EVENT_CONNECT_ERROR, args -> fail(args.length > 0 ? String.valueOf(args[0]) : "connection error"));
+            candidate.on("chat:error", args -> fail(readMessage(args)));
+            candidate.on("agent:event", args -> {
                 if (args.length == 0 || !(args[0] instanceof JSONObject)) return;
                 JSONObject event = (JSONObject) args[0];
                 JSONObject data = event.optJSONObject("data");
@@ -37,13 +38,13 @@ public final class LiveAiChatClient {
                     if (!replyDelivered) {
                         replyDelivered = true;
                         listener.onReply(text);
-                        created.disconnect();
+                        candidate.disconnect();
                     }
                 }
                 String error = data.optString("error", "").trim();
                 if (!error.isEmpty() && "error".equals(stream)) fail(error);
             });
-            created.on(Socket.EVENT_CONNECT, args -> created.emit("chat:message", new JSONObject().put("content", pendingMessage)));
+            candidate.on(Socket.EVENT_CONNECT, args -> candidate.emit("chat:message", new JSONObject().put("content", pendingMessage)));
         } catch (Exception ex) {
             listener.onError(ex.getMessage() == null ? "invalid backend URL" : ex.getMessage());
             created = null;
