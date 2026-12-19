@@ -232,15 +232,6 @@ jobs:
           done
           exit 1
 
-      - name: Upload independent review report
-        if: env.SKIP_WORKER != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: encep-independent-review
-          path: review-report.json
-          if-no-files-found: error
-          retention-days: 90
-
       - name: Check patch formatting
         if: env.SKIP_WORKER != 'true'
         run: |
@@ -310,6 +301,8 @@ jobs:
             git diff --check
             pnpm lint && pnpm typecheck && pnpm build
             (cd apps/android && gradle --no-daemon testDebugUnitTest assembleDebug)
+            echo "Re-reviewing the repaired PR patch before any merge."
+            VALIDATION_EVIDENCE="$(cat validation.log)" USER_TASK="${{ inputs.task }}" WORKER_SUMMARY="${{ steps.generate.outputs.summary }}" python independent_reviewer.py
             git add -- apps packages
             git diff --cached --check
             if git diff --cached --quiet; then
@@ -320,6 +313,15 @@ jobs:
             git push origin "$BRANCH"
           done
           exit 1
+
+      - name: Upload final independent review report
+        if: env.SKIP_WORKER != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: encep-independent-review-final
+          path: review-report.json
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Auto-merge only after all PR checks pass
         if: env.SKIP_WORKER != 'true'
