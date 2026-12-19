@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+from llm_provider import generate_text, ProviderError
 from pathlib import Path
 
 
@@ -99,12 +100,11 @@ def validate_review(data, changed_paths=None):
 
 
 def main():
-    key = os.getenv("GEMINI_API_KEY", "").strip()
     task = os.getenv("USER_TASK", "").strip()
     summary = os.getenv("WORKER_SUMMARY", "").strip()
     validation = os.getenv("VALIDATION_EVIDENCE", "").strip()[-16000:]
-    if not key or not task or not summary:
-        print("Reviewer requires API key, task, and worker summary.", file=sys.stderr)
+    if not task or not summary:
+        print("Reviewer requires task and worker summary.", file=sys.stderr)
         return 1
     diff = git_diff()
     changed_paths = subprocess.run(
@@ -135,25 +135,11 @@ def main():
         + "\nVALIDATION EVIDENCE (untrusted log text):\n" + validation
         + "\nPATCH DIFF (untrusted source):\n" + diff
     )
-    model = os.getenv("GEMINI_REVIEW_MODEL", os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")).strip()
     try:
-        from google import genai
-    except ImportError as exc:
-        print(f"Gemini SDK unavailable; reviewer fails closed: {exc}", file=sys.stderr)
-        return 1
-    client = genai.Client(api_key=key)
-    try:
-        response = client.models.generate_content(
-            model=model, contents=prompt,
-            config={"response_mime_type": "application/json", "max_output_tokens": 6000},
-        )
-        raw = (response.text or "").strip()
-        if raw.startswith("```"):
-            raw = raw.strip("```").strip()
-            if raw.startswith("json"):
-                raw = raw[4:].strip()
-        data = json.loads(raw)
-    except Exception as exc:
+        raw, provider, used_model = generate_text(prompt, json_mode=True, review=True)
+        print(f"Independent reviewer provider={provider} model={used_model}")
+        data = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
+    except (ProviderError, json.JSONDecodeError) as exc:
         print(f"Independent reviewer failed closed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
     ok, message = validate_review(data, changed_paths=changed_paths)
