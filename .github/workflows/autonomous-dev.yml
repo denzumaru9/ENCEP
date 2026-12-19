@@ -118,6 +118,29 @@ jobs:
           git switch --create "$branch"
           echo "WORK_BRANCH=$branch" >> "$GITHUB_ENV"
 
+      - name: Set up Java for Android validation
+        if: env.SKIP_WORKER != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        if: env.SKIP_WORKER != 'true'
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        if: env.SKIP_WORKER != 'true'
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        if: env.SKIP_WORKER != 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
       - name: Generate bounded source changes
         id: generate
         if: env.SKIP_WORKER != 'true'
@@ -135,9 +158,11 @@ jobs:
             if pnpm lint > validation.log 2>&1; then
               if pnpm typecheck >> validation.log 2>&1; then
                 if pnpm build >> validation.log 2>&1; then
-                  cat validation.log
-                  echo "Validation passed on attempt $attempt."
-                  exit 0
+                  if (cd apps/android && gradle --no-daemon testDebugUnitTest assembleDebug) >> validation.log 2>&1; then
+                    cat validation.log
+                    echo "Workspace and Android validation passed on attempt $attempt."
+                    exit 0
+                  fi
                 fi
               fi
             fi
@@ -207,6 +232,7 @@ jobs:
             echo "Validated worker PR was not found; refusing to merge."
             exit 1
           fi
+          gh pr checks "$pr_number" --watch
           gh pr merge "$pr_number" --squash --delete-branch
 
       - name: Dispatch next roadmap task after successful merge
