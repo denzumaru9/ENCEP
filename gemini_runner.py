@@ -107,7 +107,7 @@ def main():
     # no-op patch gets a fresh prompt; provider outages automatically fail over.
     for generation_round in range(1, 4):
         try:
-            raw, provider, used_model = generate_text(prompt, json_mode=True)
+            raw, provider, used_model = generate_text(prompt, json_mode=True)\n            print(f"Coder provider={provider} model={used_model}")\n            output_path = os.getenv("GITHUB_OUTPUT", "").strip()\n            if output_path:\n                with open(output_path, "a", encoding="utf-8") as output:\n                    output.write("provider=" + provider + "\\n")
             print(f"Generated with provider={provider} model={used_model}")
             data = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
             candidate_changes = data.get("changes") if isinstance(data, dict) else None
