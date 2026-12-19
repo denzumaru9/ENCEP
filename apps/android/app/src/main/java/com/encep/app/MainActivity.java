@@ -51,6 +51,10 @@ public class MainActivity extends Activity {
     private final ExecutorService authExecutor = Executors.newSingleThreadExecutor();
     private OwnerAuthSessionStore ownerAuthSessionStore;
     private TextView ownerStatus;
+    private TextView connectionStatus;
+    private TextView responseTimingStatus;
+    private ScrollView conversationScroll;
+    private volatile long lastRemoteSendAt;
     private Button ownerAuthButton;
     private RemoteChatClient remoteChatClient;
     private final Map<String, String> remoteConversationBySession = new ConcurrentHashMap<>();
@@ -94,7 +98,7 @@ public class MainActivity extends Activity {
 
         // The middle viewport is the only scrollable screen region.
         // Header stays above it; attachment preview and composer stay below it.
-        ScrollView conversationScroll = new ScrollView(this);
+        conversationScroll = new ScrollView(this);
         conversationScroll.setFillViewport(true);
         conversationScroll.setClipToPadding(false);
         conversationScroll.setVerticalScrollBarEnabled(false);
@@ -155,6 +159,12 @@ public class MainActivity extends Activity {
         ownerStatus = text("BELUM LOGIN", 10, 0xFF91A69A, true);
         ownerStatus.setPadding(dp(12), dp(12), dp(12), dp(3));
         sidebar.addView(ownerStatus);
+        connectionStatus = text("● Backend: belum terhubung", 10, 0xFFFFC857, false);
+        connectionStatus.setPadding(dp(12), dp(4), dp(12), dp(2));
+        sidebar.addView(connectionStatus);
+        responseTimingStatus = text("Respons AI: belum ada data", 10, 0xFF91A69A, false);
+        responseTimingStatus.setPadding(dp(12), dp(2), dp(12), dp(8));
+        sidebar.addView(responseTimingStatus);
         ownerAuthButton = button("Masuk dengan GitHub");
         sidebar.addView(ownerAuthButton, buttonParams());
         ownerAuthButton.setOnClickListener(v -> handleOwnerAuthAction());
@@ -464,6 +474,7 @@ public class MainActivity extends Activity {
                     String remoteId = getSharedPreferences(PREFS, MODE_PRIVATE)
                             .getString("remote_session_" + conversationId, null);
                     pendingRemoteConversationId = conversationId;
+                    lastRemoteSendAt = System.currentTimeMillis();
                     if (remoteId != null) remoteConversationBySession.put(remoteId, conversationId);
                     remoteChatClient.sendMessage(value, remoteId);
                     messageInput.setText("");
@@ -504,13 +515,27 @@ public class MainActivity extends Activity {
         if (remoteChatClient == null) remoteChatClient = new RemoteChatClient();
         try {
             remoteChatClient.connect(BuildConfig.ENCEP_ORCHESTRATOR_URL, accessToken, new RemoteChatClient.Listener() {
-                @Override public void onConnected() { }
+                @Override public void onConnected() {
+                    runOnUiThread(() -> {
+                        if (connectionStatus != null) {
+                            connectionStatus.setText("● Backend: terhubung");
+                            connectionStatus.setTextColor(0xFF39FF88);
+                        }
+                    });
+                }
                 @Override public void onAssistantMessage(String sessionKey, String eventId, String text, long timestamp) {
                     String resolvedConversationId = sessionKey == null || sessionKey.isEmpty()
                             ? pendingRemoteConversationId : remoteConversationBySession.get(sessionKey);
                     if (resolvedConversationId == null) resolvedConversationId = pendingRemoteConversationId;
                     final String conversationId = resolvedConversationId;
                     if (conversationId == null) return;
+                    long sentAt = lastRemoteSendAt;
+                    long elapsed = sentAt > 0 ? Math.max(0, System.currentTimeMillis() - sentAt) : -1;
+                    runOnUiThread(() -> {
+                        if (responseTimingStatus != null && elapsed >= 0) {
+                            responseTimingStatus.setText("Respons AI terakhir: " + (elapsed / 1000.0) + " detik");
+                        }
+                    });
                     databaseExecutor.execute(() -> {
                         database.localMessageDao().insert(new LocalMessage(UUID.randomUUID().toString(),
                                 conversationId, "ASSISTANT", text, timestamp));
@@ -525,6 +550,12 @@ public class MainActivity extends Activity {
                     remoteConversationBySession.put(sessionId, conversationId);
                 }
                 @Override public void onError(String error) {
+                    runOnUiThread(() -> {
+                        if (connectionStatus != null) {
+                            connectionStatus.setText("● Backend: bermasalah / terputus");
+                            connectionStatus.setTextColor(0xFFFFC857);
+                        }
+                    });
                     runOnUiThread(() -> android.widget.Toast.makeText(MainActivity.this,
                             error, android.widget.Toast.LENGTH_LONG).show());
                 }
@@ -559,6 +590,8 @@ public class MainActivity extends Activity {
             if (clearMessageInput) messageInput.setText("");
             render(tasks, messages);
             renderHistory(ids, titles, activeId);
+            // Keep the newest message visible after loading, sending, or receiving.
+            if (conversationScroll != null) conversationScroll.post(() -> conversationScroll.fullScroll(View.FOCUS_DOWN));
         });
     }
 
