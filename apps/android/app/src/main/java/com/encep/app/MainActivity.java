@@ -684,10 +684,6 @@ public class MainActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    @Override protected void onDestroy() {
-        super.onDestroy();
-        databaseExecutor.shutdown();
-    }
 
     private String getOwnerDisplayName() {
         OwnerAuthSessionStore.Session session = ownerAuthSessionStore == null ? null : ownerAuthSessionStore.readSession();
