@@ -217,10 +217,9 @@ export class AIAdapter implements GatewayAdapter {
     const key = this.env.GEMINI_API_KEY;
     if (!key) throw new Error('GEMINI_API_KEY is missing');
     const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`);
-    url.searchParams.set('key', key);
     const response = await this.request(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       signal: AbortSignal.timeout(Number(this.env.ENCEP_PROVIDER_TIMEOUT_MS ?? 90000)),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPrompt }] },
