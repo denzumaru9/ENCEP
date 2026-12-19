@@ -7,7 +7,8 @@ import androidx.room.PrimaryKey;
 
 @Entity(
         tableName = "local_tasks",
-        indices = {@Index(value = {"createdAt"})}
+        indices = {@Index(value = {"createdAt"})
+}
 )
 public class LocalTask {
     @PrimaryKey
