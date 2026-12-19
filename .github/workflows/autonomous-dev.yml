@@ -159,7 +159,7 @@ jobs:
             echo "Worker produced no meaningful non-whitespace code change."
             exit 1
           fi
-          changed_lines="$(git diff --numstat -- apps packages | awk "{added += $1; removed += $2} END {print added + removed}")"
+          changed_lines="$(git diff --numstat -- apps packages | awk '{added += $1; removed += $2} END {print added + removed}')"
           if [ "$changed_lines" -lt 8 ]; then
             echo "Rejecting suspiciously tiny patch ($changed_lines changed lines); require substantive implementation."
             exit 1
