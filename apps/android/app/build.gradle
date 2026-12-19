@@ -24,7 +24,7 @@ android {
     }
 
     defaultConfig {
-        buildConfigField "String", "ENCEP_AUTH_BASE_URL", "\\\"https://encep-orchestrator-staging.up.railway.app\\\""
+        buildConfigField "String", "ENCEP_AUTH_BASE_URL", '"https://encep-orchestrator-staging.up.railway.app"'
         applicationId "com.encep.app"
         minSdk 23
         targetSdk 35
