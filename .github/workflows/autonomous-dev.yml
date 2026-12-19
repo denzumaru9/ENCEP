@@ -379,8 +379,10 @@ jobs:
               exit 1
             fi
             git commit -m "fix(autonomous): repair failing PR checks round $repair"
-            git push origin "$BRANCH"
+            # Re-enable GitHub authentication only for the explicit repair-branch push.
             export GH_TOKEN="$GITHUB_KEY"
+            gh auth setup-git
+            git push origin "$BRANCH"
           done
           exit 1
 
