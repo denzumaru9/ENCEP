@@ -137,8 +137,8 @@ def main():
     )
     try:
         coding_provider = os.getenv("ENCEP_CODING_PROVIDER", "").strip().lower()
-        raw, provider, used_model = generate_text(prompt, json_mode=True, review=True, exclude_provider=coding_provider or None)
-        print(f"Independent reviewer provider={provider} model={used_model} (coding provider excluded)")
+        raw, provider, used_model = generate_text(prompt, json_mode=True, review=True)
+        print(f"Reviewer provider={provider} model={used_model}; Gemini-only mode uses the same provider for coding and review")
         data = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
     except (ProviderError, json.JSONDecodeError) as exc:
         print(f"Independent reviewer failed closed: {type(exc).__name__}: {exc}", file=sys.stderr)
