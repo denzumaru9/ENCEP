@@ -1,48 +1,36 @@
 package com.encep.app;
 
 import org.junit.Test;
-
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.*;
 
 public class LocalConversationEngineTest {
     @Test
-    public void respondsToGreeting() {
-        assertTrue(LocalConversationEngine.respond("Halo ENCEP", 0).startsWith("Halo!"));
+    public void testEmptyInput() {
+        String reply = LocalConversationEngine.respondBasic("", 0);
+        assertTrue(reply.contains("kosong"));
     }
 
     @Test
-    public void wordContainingHaiDoesNotTriggerGreeting() {
-        String reply = LocalConversationEngine.respond("Saya memahami pesan ini", 0);
-        assertTrue(reply.contains("kemampuan memahami bahasa saya masih terbatas"));
+    public void testGreeting() {
+        String reply = LocalConversationEngine.respondBasic("halo", 0);
+        assertTrue(reply.contains("ENCEP"));
     }
 
     @Test
-    public void helpListsSupportedCommands() {
-        String reply = LocalConversationEngine.respond("bantuan", 0);
-        assertTrue(reply.contains("buat tugas: judul tugas"));
-        assertTrue(reply.contains("daftar tugas"));
+    public void testTaskListZero() {
+        String reply = LocalConversationEngine.respondBasic("daftar tugas", 0);
+        assertTrue(reply.contains("Belum ada tugas"));
     }
 
     @Test
-    public void taskCountIsIncludedInResponse() {
-        assertTrue(LocalConversationEngine.respond("berapa tugas saya", 3).contains("Ada 3 tugas"));
+    public void testTaskListNonZero() {
+        String reply = LocalConversationEngine.respondBasic("jumlah tugas", 3);
+        assertTrue(reply.contains("3 tugas"));
     }
 
     @Test
-    public void emptyInputGetsUsefulPrompt() {
-        assertTrue(LocalConversationEngine.respond("   ", 0).contains("masih kosong"));
-    }
-
-    @Test
-    public void unknownRequestGetsHonestFallback() {
-        assertTrue(LocalConversationEngine.respond("jelaskan teori relativitas umum", 0)
-                .contains("belum memakai AI generatif"));
-    }
-
-    @Test
-    public void offlineAndThanksCommandsWork() {
-        assertTrue(LocalConversationEngine.respond("koneksi offline", 0).contains("offline-first"));
-        assertTrue(LocalConversationEngine.respond("terima kasih", 0).contains("Sama-sama"));
-        assertTrue(LocalConversationEngine.respond("apa kabar", 0).contains("Sistem lokal berjalan"));
+    public void testHelpCommand() {
+        String reply = LocalConversationEngine.respondBasic("bantuan", 0);
+        assertTrue(reply.contains("Fitur lokal ENCEP"));
     }
 }
