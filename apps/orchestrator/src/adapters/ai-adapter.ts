@@ -181,16 +181,12 @@ Periksa konfigurasi API provider pada environment ENCEP. Tidak ada jawaban simul
       ? AGENT_CONFIGS.find((agent) => agent.id === targetAgent)
       : undefined;
     const specialistPrompt = specialist
-      ? `
-
-You are acting as ${specialist.name}, a specialist whose role is ${specialist.role}. Responsibilities: ${specialist.core_responsibilities.join('; ')}. Domains: ${specialist.capabilities.domains.join(', ')}. Answer from this specialist perspective.`
+      ? `\n\nYou are acting as ${specialist.name}, a specialist whose role is ${specialist.role}. Responsibilities: ${specialist.core_responsibilities.join('; ')}. Domains: ${specialist.capabilities.domains.join(', ')}. Answer from this specialist perspective.`
       : '';
     return [
       basePrompt ?? 'You are ENCEP, a helpful AI assistant and engineering coordinator. Be accurate, practical, and concise. Respond in the language used by the user.',
       specialistPrompt,
-      '
-
-Capability honesty: You are responding through a language model. Do not claim to have run commands, changed repository files, opened pull requests, tested software, or delegated work unless a connected tool actually performed that action in this session. Explain when an action requires an execution tool.',
+      '\n\nCapability honesty: You are responding through a language model. Do not claim to have run commands, changed repository files, opened pull requests, tested software, or delegated work unless a connected tool actually performed that action in this session. Explain when an action requires an execution tool.',
     ].join('');
   }
 
@@ -254,7 +250,7 @@ Capability honesty: You are responding through a language model. Do not claim to
     const key = this.env[KEY_NAMES[provider]];
     if (!key) throw new Error(`${KEY_NAMES[provider]} is missing`);
     let endpoint: string;
-    if (provider === 'inferway') endpoint = `${(this.env.INFERWAY_BASE_URL ?? 'https://api.inferway.ai/v1').replace(/\\/$/, '')}/chat/completions`;
+    if (provider === 'inferway') endpoint = `${(this.env.INFERWAY_BASE_URL ?? 'https://api.inferway.ai/v1').replace(/\\/+$/, '')}/chat/completions`;
     else if (provider === 'groq') endpoint = 'https://api.groq.com/openai/v1/chat/completions';
     else if (provider === 'openrouter') endpoint = 'https://openrouter.ai/api/v1/chat/completions';
     else endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(this.env.CLOUDFLARE_ACCOUNT_ID ?? '')}/ai/v1/chat/completions`;
