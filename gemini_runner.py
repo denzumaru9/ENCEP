@@ -182,6 +182,8 @@ def main():
     if output_path:
         with open(output_path, "a", encoding="utf-8") as output:
             output.write("summary=" + summary.replace("\n", " ").replace("\r", " ") + "\n")
+            delimiter = "ENCEP_TASK_OUTPUT"
+            output.write("task<<"+delimiter+"\n"+task+"\n"+delimiter+"\n")
     record_run(memory_path, task=task, summary=summary, files=sorted(seen), validation_feedback=validation_feedback, status="patch_generated")
     print("Summary:", summary)
     print("Files changed:", ", ".join(sorted(seen)))
