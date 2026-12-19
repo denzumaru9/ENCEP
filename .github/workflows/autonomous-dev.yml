@@ -58,7 +58,6 @@ jobs:
         run: |
           set -euo pipefail
           python -m py_compile gemini_runner.py engineering_memory.py independent_reviewer.py recovery_agent.py deterministic_worker.py
-          python deterministic_worker.py
           python -m unittest discover -s tests -v
 
   code-and-open-draft-pr:
