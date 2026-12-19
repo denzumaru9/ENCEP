@@ -801,6 +801,7 @@ public class MainActivity extends Activity {
                 JSONObject response = postAuthJson("/auth/native/logout", new JSONObject(), session.accessToken, session.csrfToken);
                 if (!response.optBoolean("authenticated", true)) {
                     ownerAuthSessionStore.clearSession();
+                    if (remoteChatClient != null) remoteChatClient.disconnect();
                     runOnUiThread(() -> { updateOwnerAuthUi(); refreshContent(); android.widget.Toast.makeText(this, "Logout berhasil.", android.widget.Toast.LENGTH_SHORT).show(); });
                 }
             } catch (Exception error) {
