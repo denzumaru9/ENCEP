@@ -6,7 +6,7 @@ class MultiProviderTests(unittest.TestCase):
         env={"INFERWAY_API_KEY":"i","GEMINI_API_KEY":"g","GROQ_API_KEY":"q","CLOUDFLARE_API_TOKEN":"c","CLOUDFLARE_ACCOUNT_ID":"a","CLOUDFLARE_MODEL":"@cf/example/model"}
         self.assertEqual(configured_providers(env),["gemini"])
     def test_inferway_model_and_custom_order(self):
-        env={"INFERWAY_API_KEY":"i","INFERWAY_MODEL":"inferway/custom-model","ENCEP_PROVIDER_ORDER":"inferway,gemini"}
+        env={"INFERWAY_API_KEY":"i","GEMINI_API_KEY":"g","INFERWAY_MODEL":"inferway/custom-model","ENCEP_PROVIDER_ORDER":"inferway,gemini"}
         self.assertEqual(configured_providers(env),["gemini"])
         self.assertEqual(model_for("inferway",env),"inferway/custom-model")
     def test_cloudflare_requires_account_and_model(self):
