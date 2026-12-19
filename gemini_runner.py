@@ -58,7 +58,7 @@ def main():
     # Prioritize roadmap, backlog and acceptance docs before source files so
     # phase state remains visible even when the repository context is truncated.
     context_names = {"README.md", "TODO.md", "ROADMAP.txt"}
-    context_files = [x for x in tracked if allowed(x) or x in context_names]
+    context_files = [x for x in tracked if allowed(x) or x in context_names or (x.startswith("docs/") and x.lower().endswith(".md"))]
     def context_priority(name):
         if name in {"ROADMAP.txt", "TODO.md", "README.md"}: return (0, name)
         if name.startswith("docs/") and any(k in name.lower() for k in ("acceptance", "backlog", "roadmap", "phase", "architecture", "spec")): return (1, name)
