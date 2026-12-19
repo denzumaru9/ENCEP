@@ -6,8 +6,10 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-DEFAULT_ORDER = ("inferway", "gemini", "groq", "openrouter", "cloudflare")
-REVIEW_ORDER = ("groq", "openrouter", "cloudflare", "gemini", "inferway")
+DEFAULT_ORDER = ("gemini",)
+# Temporary safety switch: only Gemini may receive generation requests.
+ENABLED_PROVIDERS = frozenset({"gemini"})
+REVIEW_ORDER = ("gemini",)
 DEFAULT_MODELS = {"inferway": "inferway/qwen3.8-27b-uncensored", "gemini": "gemini-3.5-flash-lite", "groq": "openai/gpt-oss-20b", "openrouter": "openrouter/free", "cloudflare": ""}
 RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
 KEY_NAMES = {"inferway": "INFERWAY_API_KEY", "gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY", "openrouter": "OPENROUTER_API_KEY", "cloudflare": "CLOUDFLARE_API_TOKEN"}
@@ -22,7 +24,7 @@ def configured_providers(env=None, review=False, exclude_provider=None):
     setting = "ENCEP_REVIEW_PROVIDER_ORDER" if review else "ENCEP_PROVIDER_ORDER"
     default = REVIEW_ORDER if review else DEFAULT_ORDER
     requested = [x.strip().lower() for x in env.get(setting, ",".join(default)).split(",")]
-    order = list(dict.fromkeys(x for x in requested if x in KEY_NAMES and x != (exclude_provider or "").strip().lower()))
+    order = list(dict.fromkeys(x for x in requested if x in ENABLED_PROVIDERS and x in KEY_NAMES and x != (exclude_provider or "").strip().lower()))
     cf_model_keys = ("ENCEP_REVIEW_CLOUDFLARE_MODEL", "CLOUDFLARE_MODEL") if review else ("ENCEP_CLOUDFLARE_MODEL", "CLOUDFLARE_MODEL")
     return [name for name in order if env.get(KEY_NAMES[name], "").strip() and
             (name != "cloudflare" or (env.get("CLOUDFLARE_ACCOUNT_ID", "").strip() and any(env.get(k, "").strip() for k in cf_model_keys)))]
