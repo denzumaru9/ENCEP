@@ -116,7 +116,7 @@ export class WebSocketServer {
         const cookieToken = readCookie(socket.request.headers.cookie, OWNER_SESSION_COOKIE);
         const authorization = socket.handshake.headers.authorization;
         const bearerMatch = typeof authorization === 'string'
-          ? /^Bearer\\s+(.+)$/i.exec(authorization.trim())
+          ? /^Bearer\s+(.+)$/i.exec(authorization.trim())
           : null;
         if (authorization && !bearerMatch) {
           next(new Error('Invalid authorization header'));
