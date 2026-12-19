@@ -89,13 +89,43 @@ def main():
         + "Allowed extensions: " + ", ".join(sorted(ALLOWED_EXT)) + ".\n"
         + "Never edit .github, dependencies, env, crypto, secrets, billing, payment. Auth/security/config files may be touched only for a clearly non-sensitive ordinary bug fix or test; do not change authentication rules, access control, security policy, secret handling, or cryptographic behavior. If a task requires those critical changes, skip it and choose another routine task.\n"
         + "Do not add/delete/rename files. Do not claim tests ran. No unrelated refactors.\n"
-        + "Return ONLY JSON: {\\\"summary\\\":\\\"...\\\",\\\"changes\\\":[{\\\"path\\\":\\\"...\\\",\\\"content\\\":\\\"full file text\\\"}]}. Summary must name the selected feature and its five related implementation subparts; tests are supporting work, not counted among five.\\n"
+        + "Return ONLY JSON: {\\\"summary\\\":\\\"...\\\",\\\"changes\\\":[{\\\"path\\\":\\\"...\\\",\\\"content\\\":\\\"full file text\\\"}]}. Summary must name the selected feature and the concrete behavior delivered; avoid vague claims or lists of invented subparts.\\n"
          + "If blocked or your first task is sensitive, choose a DIFFERENT substantive pending feature and return a real code patch. Never choose docs-only, cosmetic, formatting-only, test-only, or maintenance-note tasks. Every accepted patch must change at least one production implementation file; tests may only accompany implementation changes. Empty changes are allowed only after examining roadmap, acceptance criteria, backlog, and code and finding no safe feature.\\n"
-        + "QUALITY BAR: Patch wajib mengubah perilaku production code, bukan formatting/komentar/rename. Utamakan diff kecil yang fungsional dan tests relevan; jangan menulis ulang file penuh jika perubahan lokal cukup.\\n"
+        + "QUALITY BAR: Patch wajib mengubah perilaku production code, bukan formatting/komentar/rename. Utamakan diff kecil yang fungsional dan tests relevan; jangan menulis ulang file penuh jika perubahan lokal cukup. Sebelum mengeluarkan JSON, lakukan self-review internal: cocokkan acceptance criteria, telusuri call sites dan tipe, cek edge cases/error paths, pastikan test tidak mengubah perilaku lama secara keliru, serta pastikan patch tidak menyembunyikan bug atau menurunkan coverage. Pilih implementasi yang dapat dibuktikan oleh lint/typecheck/build dan test yang ada.\\n"
         + "FAILURE-RECOVERY POLICY: Never give up after the first failed implementation. Diagnose the exact error/failed test, then retry with a materially different method: (1) smallest targeted fix, (2) alternative implementation/API or control flow, (3) isolate and simplify the failing change, (4) add/update a regression test and fix its root cause, (5) split the task into smaller safe steps or choose another safe subtask if the original is blocked. Do not repeat the same broken patch. On each validation-feedback round, explain internally what failed and change strategy; preserve successful parts, avoid unrelated rewrites, and return a complete valid patch. Keep trying within the workflow retry budget; only report blocked after multiple distinct approaches or a real external blocker (credentials, unavailable dependency/service, protected critical area).\n"
         "REPOSITORY CONTEXT:\n" + "".join(chunks)
     )
     client = genai.Client(api_key=key)
+    # A separate planning pass forces the worker to understand the requested
+    # outcome and repository evidence before it starts generating a code patch.
+    # If planning is temporarily unavailable, coding may still proceed safely.
+    plan = ""
+    try:
+        print("Engineering stage 1/2: plan task and inspect repository context")
+        plan_response = client.models.generate_content(
+            model=model,
+            contents=(
+                "Act as a senior software engineer. Analyze the task and repository context below. "
+                "Return a concise implementation plan (max 1800 words) containing: "
+                "1) confirmed requirement/acceptance outcome, 2) relevant existing modules and behavior, "
+                "3) smallest end-to-end implementation sequence, 4) tests/validation and edge cases, "
+                "5) risks or assumptions. Do not write code, invent missing requirements, or suggest "
+                "docs/cosmetic work. Respect all scope and security constraints in the coding prompt.\\n\\n"
+                + prompt
+            ),
+            config={"max_output_tokens": 3000},
+        )
+        plan = (plan_response.text or "").strip()
+        if plan:
+            print("Plan ready; passing it to implementation stage.")
+            prompt = (
+                "ENGINEERING PLAN (review this against actual source before coding; revise if source contradicts it):\\n"
+                + plan + "\\n\\n"
+                + "Implement the plan's smallest complete deliverable. Verify assumptions from code; do not blindly follow inaccurate plan details.\\n\\n"
+                + prompt
+            )
+    except Exception as exc:
+        print("Planning stage unavailable; continuing with guarded coding prompt: " + type(exc).__name__ + ": " + str(exc)[:500], file=sys.stderr)
     last_error = "Belum ada respons."
     data = None
     fallback_models = [
