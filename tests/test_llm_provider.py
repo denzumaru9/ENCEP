@@ -10,6 +10,7 @@ class MultiProviderTests(unittest.TestCase):
             "GROQ_API_KEY": "q",
             "CLOUDFLARE_API_TOKEN": "c",
             "CLOUDFLARE_ACCOUNT_ID": "account",
+            "CLOUDFLARE_MODEL": "@cf/example/model",
         }
         self.assertEqual(configured_providers(env), ["gemini", "groq", "cloudflare"])
 
