@@ -52,7 +52,7 @@ def acceptance_context(task):
     return "USER TASK / REQUIREMENT (untrusted input):\n" + task[:3000] + "\n" + "".join(blocks)
 
 
-def validate_review(data):
+def validate_review(data, changed_paths=None):
     if not isinstance(data, dict):
         return False, "Reviewer output must be a JSON object."
     verdict = str(data.get("verdict", "")).upper()
@@ -62,6 +62,9 @@ def validate_review(data):
         return False, "Independent reviewer verdict is not PASS."
     if not isinstance(criteria, list) or not criteria:
         return False, "No explicit functional acceptance criteria were evaluated."
+    changed_paths = set(changed_paths or [])
+    if not changed_paths:
+        return False, "No changed implementation paths were supplied to verify reviewer evidence."
     for i, item in enumerate(criteria, 1):
         if not isinstance(item, dict):
             return False, f"Criterion {i} is malformed."
@@ -72,15 +75,25 @@ def validate_review(data):
         evidence = str(item.get("evidence", "")).strip()
         if len(evidence) < 20:
             return False, f"Criterion {i} lacks concrete evidence."
-        if not any(token in evidence.lower() for token in ("apps/", "packages/", "tests/", "test", "lint", "typecheck", "build", "android")):
-            return False, f"Criterion {i} evidence must reference implementation/test files or named validation."
+        cited_paths = [path for path in changed_paths if path.lower() in evidence.lower()]
+        if not cited_paths:
+            return False, f"Criterion {i} evidence must cite an actual changed source/test path."
     if not isinstance(findings, list):
         return False, "Reviewer findings must be a list."
-    blocking = [x for x in findings if isinstance(x, dict) and
-                str(x.get("severity", "")).upper() in ("CRITICAL", "HIGH", "BLOCKER")]
+    allowed_severities = {"INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL", "BLOCKER"}
+    for finding in findings:
+        if not isinstance(finding, dict):
+            return False, "Reviewer finding is malformed."
+        severity = str(finding.get("severity", "")).upper()
+        if severity not in allowed_severities or not str(finding.get("title", "")).strip() or not str(finding.get("detail", "")).strip():
+            return False, "Reviewer finding lacks a recognized severity, title, or detail."
+    blocking = [x for x in findings if str(x.get("severity", "")).upper() in ("CRITICAL", "HIGH", "BLOCKER")]
     if blocking:
         return False, "Reviewer identified critical/high/blocking findings."
-    if data.get("test_gaps"):
+    test_gaps = data.get("test_gaps", [])
+    if not isinstance(test_gaps, list):
+        return False, "Reviewer test_gaps must be a list."
+    if test_gaps:
         return False, "Reviewer identified missing tests or functional verification gaps."
     return True, "Independent review and acceptance criteria passed."
 
@@ -94,7 +107,11 @@ def main():
         print("Reviewer requires API key, task, and worker summary.", file=sys.stderr)
         return 1
     diff = git_diff()
-    if not diff.strip():
+    changed_paths = subprocess.run(
+        ["git", "diff", "--name-only", "--", "apps", "packages"],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    ).stdout.splitlines()
+    if not diff.strip() or not changed_paths:
         print("Reviewer gate blocked: source diff is empty.", file=sys.stderr)
         return 1
     prompt = (
@@ -139,7 +156,7 @@ def main():
     except Exception as exc:
         print(f"Independent reviewer failed closed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
-    ok, message = validate_review(data)
+    ok, message = validate_review(data, changed_paths=changed_paths)
     data["gate_result"] = "PASS" if ok else "FAIL"
     data["gate_message"] = message
     REPORT.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

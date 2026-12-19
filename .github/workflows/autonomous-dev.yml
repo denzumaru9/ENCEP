@@ -232,15 +232,6 @@ jobs:
           done
           exit 1
 
-      - name: Upload independent review report
-        if: env.SKIP_WORKER != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: encep-independent-review
-          path: review-report.json
-          if-no-files-found: error
-          retention-days: 90
-
       - name: Check patch formatting
         if: env.SKIP_WORKER != 'true'
         run: |
@@ -293,6 +284,8 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
           BRANCH: ${{ env.WORK_BRANCH }}
+          USER_TASK: ${{ steps.generate.outputs.task }}
+          WORKER_SUMMARY: ${{ steps.generate.outputs.summary }}
         run: |
           set -euo pipefail
           pr_number="$(gh pr list --state open --base main --head "$BRANCH" --json number --jq '.[0].number')"
@@ -308,8 +301,15 @@ jobs:
             feedback="PR checks failed: $failures. Diagnose root cause from repository code and CI reports; fix the real defect, never bypass/disable tests or checks."
             VALIDATION_FEEDBACK="$feedback" USER_TASK="Repair failing CI checks on this worker PR; inspect current code, use a targeted root-cause fix, retain feature and test quality." python gemini_runner.py
             git diff --check
-            pnpm lint && pnpm typecheck && pnpm build
-            (cd apps/android && gradle --no-daemon testDebugUnitTest assembleDebug)
+            if pnpm lint > validation.log 2>&1 && pnpm typecheck >> validation.log 2>&1 && pnpm build >> validation.log 2>&1 && (cd apps/android && gradle --no-daemon testDebugUnitTest assembleDebug) >> validation.log 2>&1; then
+              echo "Repair validation passed." | tee -a validation.log
+            else
+              cat validation.log
+              exit 1
+            fi
+            echo "Re-reviewing the repaired PR patch before any merge."
+            export VALIDATION_EVIDENCE="$(cat validation.log)"
+            python independent_reviewer.py
             git add -- apps packages
             git diff --cached --check
             if git diff --cached --quiet; then
@@ -320,6 +320,15 @@ jobs:
             git push origin "$BRANCH"
           done
           exit 1
+
+      - name: Upload final independent review report
+        if: env.SKIP_WORKER != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: encep-independent-review-final
+          path: review-report.json
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Auto-merge only after all PR checks pass
         if: env.SKIP_WORKER != 'true'
