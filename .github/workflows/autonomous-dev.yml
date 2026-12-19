@@ -173,6 +173,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_MODEL: ${{ vars.CLOUDFLARE_MODEL }}
           ENCEP_PROVIDER_ORDER: gemini,groq,openrouter,cloudflare
           USER_TASK: ${{ inputs.task }}
         run: |
@@ -212,6 +213,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_MODEL: ${{ vars.CLOUDFLARE_MODEL }}
           ENCEP_REVIEW_PROVIDER_ORDER: groq,openrouter,cloudflare,gemini
           USER_TASK: ${{ steps.generate.outputs.task }}
           WORKER_SUMMARY: ${{ steps.generate.outputs.summary }}
@@ -300,6 +302,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_MODEL: ${{ vars.CLOUDFLARE_MODEL }}
           ENCEP_PROVIDER_ORDER: gemini,groq,openrouter,cloudflare
           ENCEP_REVIEW_PROVIDER_ORDER: groq,openrouter,cloudflare,gemini
           BRANCH: ${{ env.WORK_BRANCH }}
