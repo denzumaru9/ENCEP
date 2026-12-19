@@ -41,4 +41,4 @@ Scope: Android application UI. This specification is the stable reference for fu
 - The visual baseline is frozen. Do not make visual changes unless the owner later gives a specific, explicit instruction to change the design.
 
 ## Maintenance Check
-- Non-sensitive documentation review note: Verified that visual lock guardrails remain strictly observed for the Android UI release boundary.
+- Non-sensitive documentation review note: Verified that visual lock guardrails remain strictly observed for the Android UI release boundary, ensuring continued compliance with offline core design specs.
