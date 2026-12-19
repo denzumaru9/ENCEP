@@ -13,8 +13,20 @@ class MultiProviderTests(unittest.TestCase):
         }
         self.assertEqual(configured_providers(env), ["gemini", "groq", "cloudflare"])
 
-    def test_cloudflare_requires_account_id(self):
-        self.assertEqual(configured_providers({"CLOUDFLARE_API_TOKEN": "token"}), [])
+    def test_cloudflare_requires_account_id_and_explicit_model(self):
+        base = {"CLOUDFLARE_API_TOKEN": "token", "CLOUDFLARE_ACCOUNT_ID": "account"}
+        self.assertEqual(configured_providers(base), [])
+        self.assertEqual(configured_providers({**base, "CLOUDFLARE_MODEL": "@cf/example/model"}), ["cloudflare"])
+
+    def test_cloudflare_review_model_can_be_configured_separately(self):
+        env = {
+            "CLOUDFLARE_API_TOKEN": "token",
+            "CLOUDFLARE_ACCOUNT_ID": "account",
+            "ENCEP_REVIEW_CLOUDFLARE_MODEL": "@cf/example/reviewer",
+            "ENCEP_REVIEW_PROVIDER_ORDER": "cloudflare",
+        }
+        self.assertEqual(configured_providers(env, review=True), ["cloudflare"])
+        self.assertEqual(model_for("cloudflare", env, review=True), "@cf/example/reviewer")
 
     def test_review_can_use_separate_provider_order(self):
         env = {
