@@ -62,7 +62,13 @@ The `ai` adapter is the default provider gateway. It tries providers in `ENCEP_P
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection URL |
 | `REDIS_URL` | Redis connection URL |
-| `ENCEP_ADAPTER` | `ai` (default), `mock`, or `claude` |\n| `INFERWAY_API_KEY` | Server-side Inferway API key (secret) |\n| `INFERWAY_BASE_URL` | Inferway OpenAI-compatible base URL, default `https://api.inferway.ai/v1` |\n| `INFERWAY_MODEL` | Inferway model ID; defaults to `inferway/qwen3.8-27b-uncensored` |\n| `ENCEP_PROVIDER_ORDER` | Provider fallback order; default starts with `inferway,gemini` |\n| `ENCEP_MAX_OUTPUT_TOKENS` | Maximum output tokens requested from compatible providers |\n| `ENCEP_PROVIDER_TIMEOUT_MS` | Provider request timeout in milliseconds |
+| `ENCEP_ADAPTER` | `ai` (default), `mock`, or `claude` |
+| `INFERWAY_API_KEY` | Server-side Inferway API key (secret) |
+| `INFERWAY_BASE_URL` | Inferway OpenAI-compatible base URL, default `https://api.inferway.ai/v1` |
+| `INFERWAY_MODEL` | Inferway model ID; defaults to `inferway/qwen3.8-27b-uncensored` |
+| `ENCEP_PROVIDER_ORDER` | Provider fallback order; default starts with `inferway,gemini` |
+| `ENCEP_MAX_OUTPUT_TOKENS` | Maximum output tokens requested from compatible providers |
+| `ENCEP_PROVIDER_TIMEOUT_MS` | Provider request timeout in milliseconds |
 | `ENCEP_ORCHESTRATOR_PORT` | Orchestrator port, default `4000` |
 | `ENCEP_HOOK_SECRET` | Optional hook bearer secret; generated per process if omitted |
 | `ENCEP_ACCESS_TOKEN` | Socket.IO bearer token; the web client must send the same token |
