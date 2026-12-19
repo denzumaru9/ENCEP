@@ -113,14 +113,30 @@ export class WebSocketServer {
 
     this.io.use(async (socket, next) => {
       try {
-        const ownerToken = readCookie(socket.request.headers.cookie, OWNER_SESSION_COOKIE);
+        const cookieToken = readCookie(socket.request.headers.cookie, OWNER_SESSION_COOKIE);
+        const authorization = socket.handshake.headers.authorization;
+        const bearerMatch = typeof authorization === 'string'
+          ? /^Bearer\s+(.+)$/i.exec(authorization.trim())
+          : null;
+        if (authorization && !bearerMatch) {
+          next(new Error('Invalid authorization header'));
+          return;
+        }
+        const bearerToken = bearerMatch?.[1]?.trim() || null;
+        // Never accept ambiguous credentials or fall back from a failed cookie.
+        if (cookieToken && bearerToken && cookieToken !== bearerToken) {
+          next(new Error('Conflicting owner credentials'));
+          return;
+        }
+        const ownerToken = cookieToken ?? bearerToken;
         const requestOrigin = socket.handshake.headers.origin;
         const isTrustedOwnerOrigin = isTrustedOwnerSocketOrigin(requestOrigin, process.env.ENCEP_AUTH_ORIGIN, process.env.NODE_ENV);
-        if (ownerToken && !isTrustedOwnerOrigin) {
+        // Browser cookie sessions remain origin-bound. Native Android clients
+        // use the encrypted owner bearer token and do not send a browser Origin.
+        if (cookieToken && !isTrustedOwnerOrigin) {
           next(new Error('Owner session origin rejected'));
           return;
         }
-        // A present but invalid owner cookie must not fall back to a legacy credential.
         socket.data.ownerPrincipal = await authenticateSocketCredentials({
           ownerToken,
           ownerIdentityStore: this.ownerIdentityStore,
