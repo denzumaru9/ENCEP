@@ -45,7 +45,7 @@ function configuredProviders(env: NodeJS.ProcessEnv): Provider[] {
 }
 
 function modelFor(provider: Provider, env: NodeJS.ProcessEnv): string {
-  return env[`ENCEP_${provider.toUpperCase()}_MODEL']?.trim()
+  return env[`ENCEP_${provider.toUpperCase()}_MODEL`]?.trim()
     || env[`${provider.toUpperCase()}_MODEL`]?.trim()
     || DEFAULT_MODELS[provider]
     || '';
