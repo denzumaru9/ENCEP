@@ -39,3 +39,6 @@ Scope: Android application UI. This specification is the stable reference for fu
 - On 2026-12-15, the project owner confirmed that the built Android APK's displayed UI is good and explicitly instructed that it must not be changed.
 - This confirmation accepts the rendered design on the owner's device, in addition to the specification above.
 - The visual baseline is frozen. Do not make visual changes unless the owner later gives a specific, explicit instruction to change the design.
+
+## Maintenance Check
+- Non-sensitive documentation review note: Verified that visual lock guardrails remain strictly observed for the Android UI release boundary.
