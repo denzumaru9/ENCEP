@@ -14,7 +14,7 @@ import io.socket.client.Socket;
 final class RemoteChatClient {
     interface Listener {
         void onConnected();
-        void onAssistantMessage(String eventId, String text, long timestamp);
+        void onAssistantMessage(String sessionKey, String eventId, String text, long timestamp);
         void onSessionCreated(String sessionId);
         void onError(String message);
     }
@@ -58,7 +58,8 @@ final class RemoteChatClient {
             if (text.isEmpty()) return;
             Listener current = listener;
             if (current != null) current.onAssistantMessage(
-                    event.optString("id", ""), text, event.optLong("timestamp", System.currentTimeMillis()));
+                    event.optString("sessionKey", ""), event.optString("id", ""), text,
+                    event.optLong("timestamp", System.currentTimeMillis()));
         });
         socket.on("chat:error", args -> {
             String message = "Backend tidak dapat memproses pesan.";
@@ -81,7 +82,11 @@ final class RemoteChatClient {
     }
 
     synchronized void sendMessage(String content, String sessionId) {
-        if (socket == null) throw new IllegalStateException("Socket belum dibuat");
+        if (socket == null) {
+            Listener current = listener;
+            if (current != null) current.onError("Koneksi backend belum siap. Coba kirim ulang pesan.");
+            return;
+        }
         try {
             JSONObject payload = new JSONObject();
             payload.put("content", content);
