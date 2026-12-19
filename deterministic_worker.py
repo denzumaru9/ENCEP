@@ -99,7 +99,7 @@ def main():
     task_file = args.task_file if args.task_file.is_absolute() else args.root / args.task_file
     result = apply_next_task(args.root, task_file, args.task_id)
     print(json.dumps(result, ensure_ascii=False))
-    if result["status"] != "applied":
+    if result["status"] not in {"applied", "no_pending_task"}:
         raise SystemExit(2)
 
 
