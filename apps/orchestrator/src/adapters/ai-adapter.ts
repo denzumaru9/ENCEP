@@ -3,9 +3,9 @@ import type { AgentEvent } from '@encep/shared';
 import { AGENT_CONFIGS, generateEventId, generateRunId } from '@encep/shared';
 import type { GatewayAdapter, SessionHandle, AgentEventCallback, SessionOptions, SessionInfo } from './adapter.js';
 
-type Provider = 'gemini' | 'groq' | 'openrouter' | 'cloudflare';
+type Provider = 'gemini' | 'grok' | 'groq' | 'openrouter' | 'cloudflare';
 
-const DEFAULT_ORDER: Provider[] = ['gemini', 'groq', 'openrouter', 'cloudflare'];
+const DEFAULT_ORDER: Provider[] = ['gemini', 'grok', 'groq', 'openrouter', 'cloudflare'];
 const DEFAULT_MODELS: Partial<Record<Provider, string>> = {
   gemini: 'gemini-2.5-flash',
   groq: 'openai/gpt-oss-20b',
