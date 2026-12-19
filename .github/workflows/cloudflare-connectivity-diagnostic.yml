@@ -1,0 +1,132 @@
+name: Cloudflare Workers AI Connectivity Diagnostic
+
+on:
+  push:
+    branches:
+      - diagnostic/cloudflare-connectivity
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-connectivity-diagnostic
+  cancel-in-progress: true
+
+jobs:
+  test-cloudflare:
+    name: Test Cloudflare API and model
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_MODEL: ${{ vars.CLOUDFLARE_MODEL }}
+    steps:
+      - name: Test credentials and model endpoint (never print secrets)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+
+          token = os.environ.get("CLOUDFLARE_API_TOKEN", "")
+          account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "")
+          model = os.environ.get("CLOUDFLARE_MODEL", "")
+
+          missing = [
+              name for name, value in (
+                  ("CLOUDFLARE_API_TOKEN", token),
+                  ("CLOUDFLARE_ACCOUNT_ID", account),
+                  ("CLOUDFLARE_MODEL", model),
+              ) if not value
+          ]
+          if missing:
+              print("CONFIGURATION=FAIL")
+              print("Missing GitHub Actions configuration: " + ", ".join(missing))
+              sys.exit(1)
+
+          endpoint = (
+              "https://api.cloudflare.com/client/v4/accounts/"
+              + account + "/ai/v1/chat/completions"
+          )
+          headers = {
+              "Authorization": "Bearer " + token,
+              "Content-Type": "application/json",
+          }
+
+          def call(label, payload):
+              request = urllib.request.Request(
+                  endpoint,
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers=headers,
+                  method="POST",
+              )
+              try:
+                  with urllib.request.urlopen(request, timeout=50) as response:
+                      status = response.status
+                      raw = response.read()
+              except urllib.error.HTTPError as exc:
+                  print(f"{label}=FAIL HTTP_{exc.code}")
+                  return False
+              except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                  print(f"{label}=FAIL {type(exc).__name__}")
+                  return False
+
+              if status != 200:
+                  print(f"{label}=FAIL HTTP_{status}")
+                  return False
+
+              try:
+                  data = json.loads(raw.decode("utf-8"))
+                  content = data["choices"][0]["message"]["content"]
+              except (ValueError, KeyError, IndexError, TypeError):
+                  print(f"{label}=FAIL INVALID_RESPONSE")
+                  return False
+
+              if not isinstance(content, str) or not content.strip():
+                  print(f"{label}=FAIL EMPTY_CONTENT")
+                  return False
+
+              if label == "JSON_MODE":
+                  try:
+                      json.loads(content)
+                  except ValueError:
+                      print("JSON_MODE=FAIL RESPONSE_NOT_VALID_JSON")
+                      return False
+
+              print(f"{label}=PASS")
+              return True
+
+          print("MODEL=" + model)
+          base_ok = call("API_CONNECTIVITY", {
+              "model": model,
+              "messages": [{"role": "user", "content": "Reply with the word OK."}],
+              "max_tokens": 16,
+              "temperature": 0,
+          })
+
+          json_ok = False
+          if base_ok:
+              json_ok = call("JSON_MODE", {
+                  "model": model,
+                  "messages": [{
+                      "role": "user",
+                      "content": 'Return exactly one JSON object with the boolean field "ok" set to true.',
+                  }],
+                  "max_tokens": 32,
+                  "temperature": 0,
+                  "response_format": {"type": "json_object"},
+              })
+
+          if base_ok and json_ok:
+              print("RESULT=PASS")
+              sys.exit(0)
+          if base_ok:
+              print("RESULT=PARTIAL_JSON_MODE_UNAVAILABLE_OR_INCOMPATIBLE")
+          else:
+              print("RESULT=FAIL_API_CONNECTIVITY")
+          sys.exit(1)
+          PY
