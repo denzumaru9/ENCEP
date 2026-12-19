@@ -24,7 +24,7 @@ def acceptance_context(task):
     tracked = subprocess.run(
         ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True,
         text=True, check=True,
-    ).stdout.split("\\x00")
+    ).stdout.split("\x00")
     candidates = []
     for name in tracked:
         low = name.lower()
@@ -138,7 +138,7 @@ def main():
     ok, message = validate_review(data)
     data["gate_result"] = "PASS" if ok else "FAIL"
     data["gate_message"] = message
-    REPORT.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    REPORT.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(data, indent=2, ensure_ascii=False))
     print(message)
     return 0 if ok else 1
