@@ -30,6 +30,7 @@ class EngineeringMemoryTests(unittest.TestCase):
         prompt = memory.to_prompt()
         self.assertIn("task: example", prompt)
         self.assertIn("files: ", prompt)
+        self.assertNotIn("files: n, o, t", prompt)
 
     def test_missing_or_corrupt_memory_falls_back_cleanly(self):
         with tempfile.TemporaryDirectory() as tmp:
