@@ -340,7 +340,6 @@ model OwnerIdentity {
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
   passkeys       OwnerPasskey[]
-  sessions       OwnerSession[]
   challenges     OwnerAuthChallenge[]
   auditRecords   OwnerAuthAudit[]
   ownedSessions OwnerSession[]
