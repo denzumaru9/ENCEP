@@ -16,7 +16,7 @@ class EngineeringMemory:
         try:
             data = json.loads(Path(path).read_text(encoding="utf-8"))
             records = data.get("records", []) if isinstance(data, dict) else []
-            return cls([item for item in records if isinstance(item, dict)] if isinstance(records, list) else [])
+            return cls(records if isinstance(records, list) else [])
         except (OSError, ValueError, TypeError):
             return cls()
 
