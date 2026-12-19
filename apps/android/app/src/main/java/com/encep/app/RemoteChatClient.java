@@ -6,6 +6,8 @@ import java.net.URISyntaxException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayDeque;
+import java.util.Queue;
 
 import io.socket.client.IO;
 import io.socket.client.Socket;
@@ -22,6 +24,13 @@ final class RemoteChatClient {
     private Socket socket;
     private Listener listener;
     private boolean connecting;
+    private final Queue<JSONObject> pendingMessages = new ArrayDeque<>();
+
+    private void flushPendingMessages() {
+        while (socket != null && socket.connected() && !pendingMessages.isEmpty()) {
+            socket.emit("chat:message", pendingMessages.poll());
+        }
+    }
 
     synchronized void connect(String baseUrl, String accessToken, Listener callback) throws URISyntaxException {
         if (socket != null && (socket.connected() || connecting)) return;
@@ -39,6 +48,7 @@ final class RemoteChatClient {
         socket = IO.socket(baseUrl, options);
         socket.on(Socket.EVENT_CONNECT, args -> {
             synchronized (RemoteChatClient.this) { connecting = false; }
+            synchronized (RemoteChatClient.this) { flushPendingMessages(); }
             Listener current = listener;
             if (current != null) current.onConnected();
         });
@@ -82,15 +92,14 @@ final class RemoteChatClient {
     }
 
     synchronized void sendMessage(String content, String sessionId) {
-        if (socket == null) {
-            Listener current = listener;
-            if (current != null) current.onError("Koneksi backend belum siap. Coba kirim ulang pesan.");
-            return;
-        }
         try {
             JSONObject payload = new JSONObject();
             payload.put("content", content);
             if (sessionId != null && !sessionId.isEmpty()) payload.put("sessionId", sessionId);
+            if (socket == null || !socket.connected()) {
+                pendingMessages.offer(payload);
+                return;
+            }
             socket.emit("chat:message", payload);
         } catch (Exception error) {
             Listener current = listener;
@@ -107,5 +116,6 @@ final class RemoteChatClient {
         }
         listener = null;
         connecting = false;
+        pendingMessages.clear();
     }
 }

@@ -7,10 +7,10 @@ type Provider = 'gemini' | 'grok' | 'groq' | 'openrouter' | 'cloudflare';
 
 const DEFAULT_ORDER: Provider[] = ['gemini', 'grok', 'groq', 'openrouter', 'cloudflare'];
 const DEFAULT_MODELS: Partial<Record<Provider, string>> = {
-  gemini: 'gemini-2.5-flash',
-  grok: 'x-ai/grok-3-mini',
+  gemini: 'gemini-3.5-flash-lite',
+  grok: 'x-ai/grok-4.3',
   groq: 'openai/gpt-oss-20b',
-  openrouter: 'openrouter/free',
+  openrouter: 'openai/gpt-oss-20b:free',
 };
 const KEY_NAMES: Record<Provider, string> = {
   gemini: 'GEMINI_API_KEY',
@@ -56,6 +56,8 @@ function modelFor(provider: Provider, env: NodeJS.ProcessEnv): string {
 function extractOpenAIText(payload: unknown): string {
   if (!payload || typeof payload !== 'object') return '';
   const choices = (payload as { choices?: Array<{ message?: { content?: unknown } }> }).choices;
+  const payloadRecord = payload as { output_text?: unknown };
+  if (typeof payloadRecord.output_text === 'string' && payloadRecord.output_text.trim()) return payloadRecord.output_text.trim();
   const content = choices?.[0]?.message?.content;
   if (typeof content === 'string') return content.trim();
   if (Array.isArray(content)) {
