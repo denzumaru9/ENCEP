@@ -61,7 +61,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-          persist-credentials: true
+          # Never persist the write-capable GitHub token in the workspace used by generated code/builds.
+          persist-credentials: false
 
       - name: Avoid duplicate proposals while an autonomous PR is open
         env:
@@ -291,6 +292,7 @@ jobs:
         if: env.SKIP_WORKER != 'true'
         env:
           BRANCH: ${{ env.WORK_BRANCH }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -302,6 +304,8 @@ jobs:
             exit 1
           fi
           git commit -m "feat(autonomous): implement validated coding proposal"
+          # Attach the token only for this explicit push operation; it is not persisted in the checkout.
+          gh auth setup-git
           git push --set-upstream origin "$BRANCH"
 
       - name: Open draft pull request
