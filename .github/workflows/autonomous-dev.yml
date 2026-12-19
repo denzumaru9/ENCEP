@@ -11,6 +11,11 @@ on:
       - ".github/workflows/autonomous-dev.yml"
   # No fixed cron: the next task is dispatched only after the current task
   # has passed validation, opened its PR, and been successfully squash-merged.
+  # Start a fresh autonomous cycle when a reviewed change lands on main.
+  # PR events remain validation-only; never execute generated code from a PR context.
+  push:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       task:
@@ -49,7 +54,7 @@ jobs:
           python -m unittest discover -s tests -v
 
   code-and-open-draft-pr:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     name: Auto-select roadmap task, validate workspace, and auto-merge safe changes
     runs-on: ubuntu-latest
     timeout-minutes: 30
