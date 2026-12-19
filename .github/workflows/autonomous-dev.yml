@@ -81,7 +81,7 @@ jobs:
           previous="$(gh run list --workflow autonomous-dev.yml --status success --limit 20 --json databaseId,event --jq '[.[] | select(.event == "workflow_dispatch")][0].databaseId // empty')"
           if [ -n "$previous" ]; then
             echo "Restoring engineering memory from successful worker run $previous"
-            gh run download "$previous" --name encep-engineering-memory --dir .encep-memory || echo "No prior memory artifact; start with empty bounded memory."
+            gh run download "$previous" --name encep-engineering-memory --dir . || echo "No prior memory artifact; start with empty bounded memory."
           else
             echo "No previous successful worker run; initializing empty engineering memory."
           fi
@@ -285,14 +285,14 @@ jobs:
           gh pr merge "$pr_number" --squash --delete-branch
       - name: Record verified merge and validation outcome
         if: env.SKIP_WORKER != 'true'
-        run: python -c 'from engineering_memory import mark_latest; mark_latest(".encep-memory/engineering-memory.json", "merged", "workspace lint/typecheck/build + Android unit tests/debug build + PR checks passed; PR squash merge succeeded")'
+        run: python -c 'from engineering_memory import mark_latest; mark_latest("engineering-memory.json", "merged", "workspace lint/typecheck/build + Android unit tests/debug build + PR checks passed; PR squash merge succeeded")'
 
       - name: Persist engineering memory artifact for next autonomous cycle
         if: env.SKIP_WORKER != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: encep-engineering-memory
-          path: .encep-memory/engineering-memory.json
+          path: engineering-memory.json
           if-no-files-found: error
           retention-days: 90
 
