@@ -219,10 +219,13 @@ jobs:
             echo "Reviewer rejected patch or acceptance evidence; send concrete findings back for repair."
             VALIDATION_FEEDBACK="Independent reviewer rejection and functional acceptance gaps: $feedback. Fix the actual behavior/test gaps, do not weaken criteria or fabricate evidence." python gemini_runner.py
             git diff --check
-            pnpm lint && pnpm typecheck && pnpm build
-            (cd apps/android && gradle --no-daemon testDebugUnitTest assembleDebug)
-            evidence="$(cat validation.log 2>/dev/null || true)"
-            evidence="$evidence\nReviewer repair round $review_attempt passed lint/typecheck/build and Android unit/debug build."
+            if pnpm lint > validation.log 2>&1 && pnpm typecheck >> validation.log 2>&1 && pnpm build >> validation.log 2>&1 && (cd apps/android && gradle --no-daemon testDebugUnitTest assembleDebug) >> validation.log 2>&1; then
+              echo "Reviewer repair validation passed." | tee -a validation.log
+            else
+              cat validation.log
+              exit 1
+            fi
+            evidence="$(cat validation.log)"
             export VALIDATION_EVIDENCE="$evidence"
           done
           exit 1
