@@ -298,7 +298,12 @@ jobs:
             reviewer_provider="$(grep '^Independent reviewer provider=' reviewer-output.log | tail -n 1 | sed -E 's/.*provider=([^ ]+).*/\\1/')"
             ENCEP_PROVIDER_ORDER="gemini,groq,openrouter,cloudflare"
             if [ -n "$reviewer_provider" ]; then
-              ENCEP_PROVIDER_ORDER="$(echo "$ENCEP_PROVIDER_ORDER" | tr ',' '\\n' | grep -vx "$reviewer_provider" | paste -sd, -)"
+              IFS=',' read -ra review_candidates <<< "$ENCEP_PROVIDER_ORDER"
+              independent_candidates=()
+              for candidate in "${review_candidates[@]}"; do
+                if [ "$candidate" != "$reviewer_provider" ]; then independent_candidates+=("$candidate"); fi
+              done
+              ENCEP_PROVIDER_ORDER="$(IFS=,; echo "${independent_candidates[*]}")"
             fi
             export ENCEP_PROVIDER_ORDER
             if ! VALIDATION_FEEDBACK="Independent reviewer rejection and functional acceptance gaps: $feedback. Fix the actual behavior/test gaps, do not weaken criteria or fabricate evidence." python gemini_runner.py 2>&1 | tee worker-output.log; then echo "Repair generation failed."; exit 1; fi
@@ -410,19 +415,46 @@ jobs:
           CLOUDFLARE_KEY="$CLOUDFLARE_API_TOKEN"; CLOUDFLARE_ACCOUNT="$CLOUDFLARE_ACCOUNT_ID"; GITHUB_KEY="$GH_TOKEN"
           pr_number="$(gh pr list --state open --base main --head "$BRANCH" --json number --jq '.[0].number')"
           test -n "$pr_number" && test "$pr_number" != "null"
+          rotate_coder_order() {
+            local previous="$1"
+            local order="${ENCEP_PROVIDER_ORDER:-gemini,groq,openrouter,cloudflare}"
+            IFS=',' read -ra providers <<< "$order"
+            local index=-1
+            for i in "${!providers[@]}"; do
+              if [ "${providers[$i]}" = "$previous" ]; then index="$i"; break; fi
+            done
+            if [ "$index" -ge 0 ]; then
+              local rotated=()
+              for ((offset=1; offset<${#providers[@]}; offset++)); do
+                rotated+=("${providers[$(((index + offset) % ${#providers[@]}))]}")
+              done
+              rotated+=("$previous")
+              ENCEP_PROVIDER_ORDER="$(IFS=,; echo "${rotated[*]}")"
+              export ENCEP_PROVIDER_ORDER
+            fi
+          }
           for repair in 1 2 3; do
             export GH_TOKEN="$GITHUB_KEY"
-            echo "PR check/recovery cycle $repair/3"
+            echo "PR check/recovery cycle $repair/3 (provider order: $ENCEP_PROVIDER_ORDER)"
             if gh pr checks "$pr_number" --watch --fail-fast; then
               echo "All PR checks passed."
               exit 0
             fi
             failures="$(gh pr checks "$pr_number" --json name,state,link 2>&1 || true)"
-            if [ "$repair" -eq 3 ]; then echo "Recovery limit reached. Failed checks: $failures"; exit 1; fi
+            if [ "$repair" -eq 3 ]; then
+              export GEMINI_API_KEY="$GEMINI_KEY" GROQ_API_KEY="$GROQ_KEY" OPENROUTER_API_KEY="$OPENROUTER_KEY"
+              export CLOUDFLARE_API_TOKEN="$CLOUDFLARE_KEY" CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT"
+              printf '%s\\n' "$failures" > validation.log
+              python recovery_agent.py 2>&1 | tee recovery-output.log || true
+              echo "Recovery limit reached. Failed checks: $failures"
+              exit 1
+            fi
             feedback="PR checks failed: $failures. Diagnose root cause from repository code and CI reports; fix the real defect, never bypass/disable tests or checks."
             export GEMINI_API_KEY="$GEMINI_KEY" GROQ_API_KEY="$GROQ_KEY" OPENROUTER_API_KEY="$OPENROUTER_KEY"
             export CLOUDFLARE_API_TOKEN="$CLOUDFLARE_KEY" CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT"
             if ! VALIDATION_FEEDBACK="$feedback" USER_TASK="Repair failing CI checks on this worker PR; inspect current code, use a targeted root-cause fix, retain feature and test quality." python gemini_runner.py 2>&1 | tee worker-output.log; then echo "Repair generation failed."; exit 1; fi
+            last_provider="$(grep '^Coder provider=' worker-output.log | tail -n 1 | cut -d= -f2 | cut -d' ' -f1)"
+            if [ -n "$last_provider" ]; then rotate_coder_order "$last_provider"; fi
             ENCEP_CODING_PROVIDER="$(grep '^Coder provider=' worker-output.log | tail -n 1 | cut -d= -f2 | cut -d' ' -f1)"
             export ENCEP_CODING_PROVIDER
             # Do not expose provider or GitHub credentials to generated-code build/test subprocesses.
