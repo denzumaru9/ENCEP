@@ -118,7 +118,12 @@ export class SessionGateway {
         throw new Error('Session is not owned by the authenticated Creator');
       }
     }
-    const onEvent = async (event: AgentEvent) => this.eventBus.publish({ ...event, ownerIdentityId });
+    let resolvedSessionId = resumeSessionId;
+    const onEvent = async (event: AgentEvent) => this.eventBus.publish({
+      ...event,
+      ...(event.sessionKey || !resolvedSessionId ? {} : { sessionKey: resolvedSessionId }),
+      ownerIdentityId,
+    });
     const routedPrompt = targetAgent && targetAgent !== 'cea'
       ? `[Owner selected specialist: ${targetAgent}. Focus this request on that specialist's responsibilities.]\n\n${initialPrompt}`
       : initialPrompt;
@@ -135,6 +140,7 @@ export class SessionGateway {
       throw new Error('Adapter created a session without a session ID');
     }
 
+    resolvedSessionId = sessionId;
     this.sessions.set(sessionId, { handle, projectName, activeAgents: new Set(), inFlight: 0 });
     try {
       if (resumeSessionId) {
