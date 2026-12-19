@@ -16,13 +16,13 @@ class IndependentReviewerGateTests(unittest.TestCase):
         }
 
     def test_accepts_evidenced_pass(self):
-        ok, _ = validate_review(self.valid())
+        ok, _ = validate_review(self.valid(), changed_paths=["apps/core.ts", "tests/test_core.py"])
         self.assertTrue(ok)
 
     def test_fails_closed_on_reviewer_fail(self):
         data = self.valid()
         data["verdict"] = "FAIL"
-        self.assertFalse(validate_review(data)[0])
+        self.assertFalse(validate_review(data, changed_paths=["apps/core.ts", "tests/test_core.py"])[0])
 
     def test_requires_acceptance_criteria(self):
         data = self.valid()
@@ -45,3 +45,16 @@ class IndependentReviewerGateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_rejects_evidence_not_tied_to_changed_path(self):
+        data = self.valid()
+        data["criteria"][0]["evidence"] = "Tests in tests/other.py passed and feature works."
+        self.assertFalse(validate_review(data, changed_paths=["apps/core.ts"])[0])
+
+    def test_rejects_malformed_finding_and_test_gaps(self):
+        data = self.valid()
+        data["findings"] = [{"severity": "UNKNOWN", "title": "Issue", "detail": "Unclear"}]
+        self.assertFalse(validate_review(data, changed_paths=["apps/core.ts"])[0])
+        data = self.valid()
+        data["test_gaps"] = "none"
+        self.assertFalse(validate_review(data, changed_paths=["apps/core.ts"])[0])
