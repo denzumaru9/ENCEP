@@ -53,7 +53,6 @@ def main():
     try:
         raw, provider, model = generate_text(
             prompt, json_mode=True, review=True,
-            exclude_provider=coder_provider or None,
         )
         data = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
         required = ("root_cause", "evidence", "alternative_strategies", "recommended_next_step", "retryable", "confidence")
