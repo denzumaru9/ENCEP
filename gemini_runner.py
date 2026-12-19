@@ -2,6 +2,7 @@
 import json, os, subprocess, sys, time
 from pathlib import Path, PurePosixPath
 from google import genai
+from engineering_memory import load_memory, record_run
 
 ROOT = Path.cwd().resolve()
 ALLOWED_EXT = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".kt", ".java", ".xml", ".css", ".scss"}
@@ -56,6 +57,9 @@ def main():
         task = "AUTO: pilih satu pekerjaan engineering paling prioritas yang benar-benar tertunda dari ROADMAP.txt/TODO.md dan backlog. Jangan mengulang fase diterima atau memulai fase yang belum diaktifkan. Untuk fase keamanan kritis, jangan mengubah implementasi auth/security/crypto/secrets atau kebijakan akses; tetap boleh memperbaiki bug non-sensitif, menambah regression tests di modul non-sensitif, meningkatkan kualitas/coverage test, menyelesaikan blocker validasi non-sensitive yang tidak mengubah schema, credential, permission, atau security behavior. Jika lint/typecheck/build feedback tersedia, utamakan memperbaikinya melalui perubahan aman yang diizinkan. Pilih SATU deliverable fitur paling prioritas yang benar-benar belum selesai di fase aktif. Gunakan acceptance criteria/backlog sebagai sumber kebutuhan; jangan mengarang roadmap atau mengulang fitur yang sudah diterima. Selesaikan satu perilaku end-to-end bernilai dengan implementasi terkecil yang benar, idealnya 1–4 file dan maksimal 8 file. Tambahkan regression/unit tests pendukung. Jangan memaksakan lima subpekerjaan atau memperbesar scope. Hindari docs, kosmetik, formatting, refactor tak terkait, dan test-only. Jangan menyatakan tidak ada pekerjaan hanya karena fase sensitif dibatasi. Jika benar-benar tidak ada fitur aman yang layak, changes kosong dan jelaskan blocker spesifik."
     model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
     validation_feedback = os.getenv("VALIDATION_FEEDBACK", "").strip()
+    memory_path = ROOT / ".encep-memory" / "engineering-memory.json"
+    memory = load_memory(memory_path)
+    memory_context = memory.to_prompt(max_chars=12000)
     if not key: stop("GitHub Secret GEMINI_API_KEY belum tersedia.")
     if not task or len(task) > 3000: stop("Task wajib diisi dan maksimal 3.000 karakter.")
     tracked = [x for x in git("ls-files", "-z").split("\x00") if x]
@@ -173,8 +177,10 @@ def main():
     if output_path:
         with open(output_path, "a", encoding="utf-8") as output:
             output.write("summary=" + summary.replace("\n", " ").replace("\r", " ") + "\n")
+    record_run(memory_path, task=task, summary=summary, files=sorted(seen), validation_feedback=validation_feedback, status="patch_generated")
     print("Summary:", summary)
     print("Files changed:", ", ".join(sorted(seen)))
+    print("Engineering memory updated:", memory_path)
 
 if __name__ == "__main__":
     main()
