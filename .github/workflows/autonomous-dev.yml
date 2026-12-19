@@ -220,7 +220,38 @@ jobs:
           body="$(printf '## Automated coding proposal\n\n**Task:**\n%s\n\n**Validation:**\n- Workspace install, lint, typecheck, and build must pass before this PR is opened.\n\n**Controls:**\n- Dedicated branch; no direct changes to main.\n- Changes limited to existing source files under apps/ and packages/.\n- Routine changes are automatically squash-merged only after lint, typecheck, build, and patch validation pass.\n- Critical security, secrets, permissions/policy, production deployment, and paid spending remain approval-gated.\n- No deployment or paid service.\n' "$TASK")"
           gh pr create --base main --head "$BRANCH" --title "ENCEP autonomous coding change" --body "$body"
 
-      - name: Auto-merge validated routine change
+      - name: Diagnose and repair failing PR checks
+        if: env.SKIP_WORKER != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
+          BRANCH: ${{ env.WORK_BRANCH }}
+        run: |
+          set -euo pipefail
+          pr_number="$(gh pr list --state open --base main --head "$BRANCH" --json number --jq '.[0].number')"
+          test -n "$pr_number" && test "$pr_number" != "null"
+          for repair in 1 2 3; do
+            echo "PR check/recovery cycle $repair/3"
+            if gh pr checks "$pr_number" --watch --fail-fast; then
+              echo "All PR checks passed."
+              exit 0
+            fi
+            failures="$(gh pr checks "$pr_number" --json name,state,link --jq '[.[] | select(.state == "FAILURE" or .state == "ERROR") | {name,state,link}]')"
+            if [ "$repair" -eq 3 ]; then echo "Recovery limit reached. Failed checks: $failures"; exit 1; fi
+            feedback="PR checks failed: $failures. Diagnose root cause from repository code and CI reports; fix the real defect, never bypass/disable tests or checks."
+            VALIDATION_FEEDBACK="$feedback" USER_TASK="Repair failing CI checks on this worker PR; inspect current code, use a targeted root-cause fix, retain feature and test quality." python gemini_runner.py
+            git diff --check
+            pnpm lint && pnpm typecheck && pnpm build
+            (cd apps/android && gradle --no-daemon testDebugUnitTest assembleDebug)
+            git add -- apps packages
+            git diff --cached --check
+            git commit -m "fix(autonomous): repair failing PR checks round $repair"
+            git push origin "$BRANCH"
+          done
+          exit 1
+
+      - name: Auto-merge only after all PR checks pass
         if: env.SKIP_WORKER != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -228,13 +259,9 @@ jobs:
         run: |
           set -euo pipefail
           pr_number="$(gh pr list --state open --base main --head "$BRANCH" --json number --jq '.[0].number')"
-          if [ -z "$pr_number" ] || [ "$pr_number" = "null" ]; then
-            echo "Validated worker PR was not found; refusing to merge."
-            exit 1
-          fi
+          test -n "$pr_number" && test "$pr_number" != "null"
           gh pr checks "$pr_number" --watch
           gh pr merge "$pr_number" --squash --delete-branch
-
       - name: Dispatch next roadmap task after successful merge
         if: env.SKIP_WORKER != 'true'
         env:
