@@ -172,7 +172,7 @@ def main():
     output_path = os.getenv("GITHUB_OUTPUT", "").strip()
     if output_path:
         with open(output_path, "a", encoding="utf-8") as output:
-            output.write("summary=" + summary.replace("\\n", " ").replace("\\r", " ") + "\\n")
+            output.write("summary=" + summary.replace("\n", " ").replace("\r", " ") + "\n")
     print("Summary:", summary)
     print("Files changed:", ", ".join(sorted(seen)))
 
