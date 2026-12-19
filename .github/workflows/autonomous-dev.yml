@@ -128,14 +128,14 @@ jobs:
           set -euo pipefail
           feedback=""
           for attempt in 1 2 3; do
-            echo "=== Gemini coding + validation attempt $attempt/5 ==="
+            echo "=== Gemini coding + validation attempt $attempt/3 ==="
             VALIDATION_FEEDBACK="$feedback" python gemini_runner.py
             git diff --check
             if pnpm lint > validation.log 2>&1; then
               if pnpm typecheck >> validation.log 2>&1; then
                 if pnpm build >> validation.log 2>&1; then
-              cat validation.log
-              echo "Validation passed on attempt $attempt."
+                  cat validation.log
+                  echo "Validation passed on attempt $attempt."
                   exit 0
                 fi
               fi
