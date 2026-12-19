@@ -118,7 +118,7 @@ jobs:
       - name: Validate worker syntax and memory unit tests
         if: env.SKIP_WORKER != 'true'
         run: |
-          python -m py_compile gemini_runner.py engineering_memory.py
+          python -m py_compile gemini_runner.py engineering_memory.py independent_reviewer.py
           python -m unittest discover -s tests -v
 
       - name: Install Gemini SDK
@@ -191,6 +191,50 @@ jobs:
             fi
             echo "Validation failed; feed errors back to Gemini and retry."
           done
+
+      - name: Independent engineering review and functional acceptance gate
+        id: review
+        if: env.SKIP_WORKER != 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
+          USER_TASK: ${{ steps.generate.outputs.task }}
+          WORKER_SUMMARY: ${{ steps.generate.outputs.summary }}
+        run: |
+          set -euo pipefail
+          evidence="$(cat validation.log)"
+          export VALIDATION_EVIDENCE="$evidence"
+          for review_attempt in 1 2 3; do
+            echo "Independent review + acceptance gate $review_attempt/3"
+            if python independent_reviewer.py 2>&1 | tee reviewer-output.log; then
+              echo "Independent review and functional acceptance passed."
+              cat reviewer-output.log >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            feedback="$(tail -c 12000 reviewer-output.log)"
+            if [ "$review_attempt" -eq 3 ]; then
+              echo "Review/acceptance gate failed after 3 attempts; PR/auto-merge blocked."
+              exit 1
+            fi
+            echo "Reviewer rejected patch or acceptance evidence; send concrete findings back for repair."
+            VALIDATION_FEEDBACK="Independent reviewer rejection and functional acceptance gaps: $feedback. Fix the actual behavior/test gaps, do not weaken criteria or fabricate evidence." python gemini_runner.py
+            git diff --check
+            pnpm lint && pnpm typecheck && pnpm build
+            (cd apps/android && gradle --no-daemon testDebugUnitTest assembleDebug)
+            evidence="$(cat validation.log 2>/dev/null || true)"
+            evidence="$evidence\nReviewer repair round $review_attempt passed lint/typecheck/build and Android unit/debug build."
+            export VALIDATION_EVIDENCE="$evidence"
+          done
+          exit 1
+
+      - name: Upload independent review report
+        if: env.SKIP_WORKER != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: encep-independent-review
+          path: review-report.json
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Check patch formatting
         if: env.SKIP_WORKER != 'true'
