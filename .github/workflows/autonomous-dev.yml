@@ -253,7 +253,9 @@ jobs:
               exit 1
             fi
             echo "Reviewer rejected patch or acceptance evidence; send concrete findings back for repair."
-            VALIDATION_FEEDBACK="Independent reviewer rejection and functional acceptance gaps: $feedback. Fix the actual behavior/test gaps, do not weaken criteria or fabricate evidence." python gemini_runner.py
+            if ! VALIDATION_FEEDBACK="Independent reviewer rejection and functional acceptance gaps: $feedback. Fix the actual behavior/test gaps, do not weaken criteria or fabricate evidence." python gemini_runner.py 2>&1 | tee worker-output.log; then echo "Repair generation failed."; exit 1; fi
+            ENCEP_CODING_PROVIDER="$(grep '^Coder provider=' worker-output.log | tail -n 1 | cut -d= -f2 | cut -d' ' -f1)"
+            export ENCEP_CODING_PROVIDER
             # Validation commands must not inherit provider credentials.
             export -n GEMINI_API_KEY GROQ_API_KEY OPENROUTER_API_KEY CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
             git diff --check
@@ -348,7 +350,9 @@ jobs:
             feedback="PR checks failed: $failures. Diagnose root cause from repository code and CI reports; fix the real defect, never bypass/disable tests or checks."
             export GEMINI_API_KEY="$GEMINI_KEY" GROQ_API_KEY="$GROQ_KEY" OPENROUTER_API_KEY="$OPENROUTER_KEY"
             export CLOUDFLARE_API_TOKEN="$CLOUDFLARE_KEY" CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT"
-            VALIDATION_FEEDBACK="$feedback" USER_TASK="Repair failing CI checks on this worker PR; inspect current code, use a targeted root-cause fix, retain feature and test quality." python gemini_runner.py
+            if ! VALIDATION_FEEDBACK="$feedback" USER_TASK="Repair failing CI checks on this worker PR; inspect current code, use a targeted root-cause fix, retain feature and test quality." python gemini_runner.py 2>&1 | tee worker-output.log; then echo "Repair generation failed."; exit 1; fi
+            ENCEP_CODING_PROVIDER="$(grep '^Coder provider=' worker-output.log | tail -n 1 | cut -d= -f2 | cut -d' ' -f1)"
+            export ENCEP_CODING_PROVIDER
             # Do not expose provider or GitHub credentials to generated-code build/test subprocesses.
             export -n GEMINI_API_KEY GROQ_API_KEY OPENROUTER_API_KEY CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID GH_TOKEN
             git diff --check
