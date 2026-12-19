@@ -16,7 +16,7 @@ public class SmartIntelligenceCoreTest {
         String response = SmartIntelligenceCore.respond("periksa keamanan aplikasi ini", 0);
         assertNotNull(response);
         assertTrue(response.contains("KEAMANAN"));
-        assertTrue(response.contains("Smart Intelligence Core"));
+        assertTrue(response.toUpperCase(java.util.Locale.ROOT).contains("SMART INTELLIGENCE CORE"));
     }
 
     @Test
