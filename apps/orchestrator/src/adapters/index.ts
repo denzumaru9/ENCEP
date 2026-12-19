@@ -7,13 +7,18 @@ export type {
 } from './adapter.js';
 
 import type { GatewayAdapter } from './adapter.js';
+import { AIAdapter } from './ai-adapter.js';
 import { MockAdapter } from './mock-adapter.js';
 
-/** Load the paid Claude adapter only when explicitly selected. Mock mode stays self-contained. */
-export async function createAdapter(mode: 'claude' | 'mock' = 'mock'): Promise<GatewayAdapter> {
+/** Select the real multi-provider AI gateway by default; Mock remains an explicit test mode. */
+export async function createAdapter(mode: 'ai' | 'claude' | 'mock' = 'ai'): Promise<GatewayAdapter> {
   if (mode === 'mock') {
     console.log('[ENCEP] Using MOCK adapter — no AI API calls');
     return new MockAdapter();
+  }
+  if (mode === 'ai') {
+    console.log('[ENCEP] Using multi-provider AI adapter');
+    return new AIAdapter();
   }
 
   const { ClaudeAdapter } = await import('./claude-adapter.js');
