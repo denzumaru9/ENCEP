@@ -1,6 +1,8 @@
 name: ENCEP Deterministic Engineering Worker
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       task_id:
@@ -34,6 +36,7 @@ jobs:
           python-version: "3.11"
 
       - name: Run deterministic worker (no AI credentials)
+        id: worker
         env:
           TASK_ID: ${{ inputs.task_id }}
         run: |
@@ -41,6 +44,7 @@ jobs:
           args=()
           if [ -n "$TASK_ID" ]; then args+=(--task-id "$TASK_ID"); fi
           python deterministic_worker.py "${args[@]}" | tee worker-result.json
+          if git diff --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: Validate changed source and regression suite
         run: |
@@ -50,6 +54,7 @@ jobs:
           python -m unittest discover -s tests -v
 
       - name: Create reviewable pull request
+        if: steps.worker.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_ID: ${{ github.run_id }}
