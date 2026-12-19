@@ -3,16 +3,18 @@ import type { AgentEvent } from '@encep/shared';
 import { AGENT_CONFIGS, generateEventId, generateRunId } from '@encep/shared';
 import type { GatewayAdapter, SessionHandle, AgentEventCallback, SessionOptions, SessionInfo } from './adapter.js';
 
-type Provider = 'gemini' | 'groq' | 'openrouter' | 'cloudflare';
+type Provider = 'gemini' | 'grok' | 'groq' | 'openrouter' | 'cloudflare';
 
-const DEFAULT_ORDER: Provider[] = ['gemini', 'groq', 'openrouter', 'cloudflare'];
+const DEFAULT_ORDER: Provider[] = ['gemini', 'grok', 'groq', 'openrouter', 'cloudflare'];
 const DEFAULT_MODELS: Partial<Record<Provider, string>> = {
   gemini: 'gemini-2.5-flash',
+  grok: 'x-ai/grok-3-mini',
   groq: 'openai/gpt-oss-20b',
   openrouter: 'openrouter/free',
 };
 const KEY_NAMES: Record<Provider, string> = {
   gemini: 'GEMINI_API_KEY',
+  grok: 'OPENROUTER_API_KEY',
   groq: 'GROQ_API_KEY',
   openrouter: 'OPENROUTER_API_KEY',
   cloudflare: 'CLOUDFLARE_API_TOKEN',
@@ -188,7 +190,7 @@ export class AIAdapter implements GatewayAdapter {
   private async generate(systemPrompt: string, turns: ChatTurn[]): Promise<ProviderResult> {
     const providers = configuredProviders(this.env);
     if (!providers.length) {
-      throw new Error('Tidak ada provider AI yang dikonfigurasi. Isi minimal satu API key: GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, atau CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_MODEL.');
+      throw new Error('Tidak ada provider AI yang dikonfigurasi. Isi minimal satu API key: GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY (untuk Grok/OpenRouter), atau CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_MODEL.');
     }
     const failures: string[] = [];
     for (const provider of providers) {
@@ -246,14 +248,14 @@ export class AIAdapter implements GatewayAdapter {
     if (!key) throw new Error(`${KEY_NAMES[provider]} is missing`);
     let endpoint: string;
     if (provider === 'groq') endpoint = 'https://api.groq.com/openai/v1/chat/completions';
-    else if (provider === 'openrouter') endpoint = 'https://openrouter.ai/api/v1/chat/completions';
+    else if (provider === 'grok' || provider === 'openrouter') endpoint = 'https://openrouter.ai/api/v1/chat/completions';
     else endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(this.env.CLOUDFLARE_ACCOUNT_ID ?? '')}/ai/v1/chat/completions`;
 
     const headers: Record<string, string> = {
       Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
     };
-    if (provider === 'openrouter') {
+    if (provider === 'grok' || provider === 'openrouter') {
       headers['HTTP-Referer'] = this.env.OPENROUTER_SITE_URL ?? 'https://github.com/denzumaru9/encep';
       headers['X-Title'] = 'ENCEP AI Assistant';
     }

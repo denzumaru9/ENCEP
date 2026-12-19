@@ -19,7 +19,12 @@ android {
     namespace "com.encep.app"
     compileSdk 35
 
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
+        buildConfigField "String", "ENCEP_AUTH_BASE_URL", '"https://encep-orchestrator-staging.up.railway.app"'
         applicationId "com.encep.app"
         minSdk 23
         targetSdk 35
@@ -54,6 +59,8 @@ android {
 }
 
 dependencies {
+    implementation "androidx.credentials:credentials:1.5.0"
+    implementation "androidx.credentials:credentials-play-services-auth:1.5.0"
     implementation "androidx.room:room-runtime:2.6.1"
     annotationProcessor "androidx.room:room-compiler:2.6.1"
     testImplementation "junit:junit:4.13.2"
