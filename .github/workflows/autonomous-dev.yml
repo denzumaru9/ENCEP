@@ -127,19 +127,23 @@ jobs:
         run: |
           set -euo pipefail
           feedback=""
-          for attempt in 1 2 3 4 5; do
+          for attempt in 1 2 3; do
             echo "=== Gemini coding + validation attempt $attempt/5 ==="
             VALIDATION_FEEDBACK="$feedback" python gemini_runner.py
             git diff --check
-            if pnpm lint > validation.log 2>&1 && pnpm typecheck >> validation.log 2>&1 && pnpm build >> validation.log 2>&1; then
+            if pnpm lint > validation.log 2>&1; then
+              if pnpm typecheck >> validation.log 2>&1; then
+                if pnpm build >> validation.log 2>&1; then
               cat validation.log
               echo "Validation passed on attempt $attempt."
-              exit 0
+                  exit 0
+                fi
+              fi
             fi
             cat validation.log
             feedback="$(tail -c 14000 validation.log)"
-            if [ "$attempt" -eq 5 ]; then
-              echo "Gemini auto-fix loop exhausted after 5 validation attempts."
+            if [ "$attempt" -eq 3 ]; then
+              echo "Gemini auto-fix loop exhausted after 3 validation attempts."
               exit 1
             fi
             echo "Validation failed; feed errors back to Gemini and retry."
@@ -165,7 +169,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- apps packages docs README.md TODO.md ROADMAP.txt
+          git add -- apps packages
           git diff --cached --check
           if git diff --cached --quiet; then
             echo "No permitted source changes to commit."
