@@ -26,6 +26,7 @@ def has_real_changes(changes, tracked):
     """Reject no-op, untracked, out-of-scope, or malformed candidate patches."""
     if not isinstance(changes, list) or not changes:
         return False
+    implementation_change = False
     for item in changes:
         if not isinstance(item, dict):
             return False
@@ -42,8 +43,11 @@ def has_real_changes(changes, tracked):
         except (UnicodeDecodeError, OSError):
             return False
         if current != content:
-            return True
-    return False
+            parts = name.lower().split("/")
+            is_test = any("test" in part or "spec" in part for part in parts) or path.name.lower().endswith((".test.ts", ".spec.ts", "_test.py", "test.java", "test.kt"))
+            if not is_test:
+                implementation_change = True
+    return implementation_change
 
 def main():
     key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -86,7 +90,7 @@ def main():
         + "Never edit .github, dependencies, env, crypto, secrets, billing, payment. Auth/security/config files may be touched only for a clearly non-sensitive ordinary bug fix or test; do not change authentication rules, access control, security policy, secret handling, or cryptographic behavior. If a task requires those critical changes, skip it and choose another routine task.\n"
         + "Do not add/delete/rename files. Do not claim tests ran. No unrelated refactors.\n"
         + "Return ONLY JSON: {\\\"summary\\\":\\\"...\\\",\\\"changes\\\":[{\\\"path\\\":\\\"...\\\",\\\"content\\\":\\\"full file text\\\"}]}. Summary must name the selected feature and its five related implementation subparts; tests are supporting work, not counted among five.\\n"
-         + "If blocked or your first task is sensitive, choose a DIFFERENT substantive pending feature and return a real code patch. Never choose docs-only, cosmetic, test-only, or maintenance-note tasks. Empty changes are allowed only after examining roadmap, acceptance criteria, backlog, and code and finding no safe feature.\\n"
+         + "If blocked or your first task is sensitive, choose a DIFFERENT substantive pending feature and return a real code patch. Never choose docs-only, cosmetic, formatting-only, test-only, or maintenance-note tasks. Every accepted patch must change at least one production implementation file; tests may only accompany implementation changes. Empty changes are allowed only after examining roadmap, acceptance criteria, backlog, and code and finding no safe feature.\\n"
         + "FAILURE-RECOVERY POLICY: Never give up after the first failed implementation. Diagnose the exact error/failed test, then retry with a materially different method: (1) smallest targeted fix, (2) alternative implementation/API or control flow, (3) isolate and simplify the failing change, (4) add/update a regression test and fix its root cause, (5) split the task into smaller safe steps or choose another safe subtask if the original is blocked. Do not repeat the same broken patch. On each validation-feedback round, explain internally what failed and change strategy; preserve successful parts, avoid unrelated rewrites, and return a complete valid patch. Keep trying within the workflow retry budget; only report blocked after multiple distinct approaches or a real external blocker (credentials, unavailable dependency/service, protected critical area).\n"
         "REPOSITORY CONTEXT:\n" + "".join(chunks)
     )
