@@ -12,8 +12,8 @@
     {
       "id": "ignore-invalid-memory-file-lists-in-prompt",
       "path": "engineering_memory.py",
-      "before": "\", \".join(str(x) for x in item.get(\"files\", [])[:16])",
-      "after": "\", \".join(str(x) for x in files[:16])",
+      "before": "            if not isinstance(item, dict):\n                continue\n            lines.append(",
+      "after": "            if not isinstance(item, dict):\n                continue\n            files = item.get(\"files\", [])\n            if not isinstance(files, list):\n                files = []\n            lines.append(",
       "expected_occurrences": 1,
       "summary": "Safely ignore malformed file-list metadata when rendering engineering memory prompts."
     }
