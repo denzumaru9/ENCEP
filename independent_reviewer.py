@@ -70,8 +70,11 @@ def validate_review(data):
             return False, f"Criterion {i} is not PASS."
         if len(str(item.get("criterion", "")).strip()) < 8:
             return False, f"Criterion {i} lacks a meaningful requirement."
-        if len(str(item.get("evidence", "")).strip()) < 20:
+        evidence = str(item.get("evidence", "")).strip()
+        if len(evidence) < 20:
             return False, f"Criterion {i} lacks concrete evidence."
+        if not any(token in evidence.lower() for token in ("apps/", "packages/", "tests/", "test", "lint", "typecheck", "build", "android")):
+            return False, f"Criterion {i} evidence must reference implementation/test files or named validation."
     if not isinstance(findings, list):
         return False, "Reviewer findings must be a list."
     blocking = [x for x in findings if isinstance(x, dict) and
