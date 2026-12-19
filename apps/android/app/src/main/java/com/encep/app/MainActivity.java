@@ -30,6 +30,9 @@ import java.io.InputStreamReader;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import org.json.JSONObject;
+import java.net.URISyntaxException;
+import java.util.HashMap;
+import java.util.Map;
 import android.util.Base64;
 
 public class MainActivity extends Activity {
@@ -49,6 +52,9 @@ public class MainActivity extends Activity {
     private OwnerAuthSessionStore ownerAuthSessionStore;
     private TextView ownerStatus;
     private Button ownerAuthButton;
+    private RemoteChatClient remoteChatClient;
+    private final Map<String, String> remoteConversationBySession = new HashMap<>();
+    private volatile String pendingRemoteConversationId;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -435,13 +441,40 @@ public class MainActivity extends Activity {
         }
         final String conversationId = currentConversationId;
         final String attachment = pendingImageUri == null ? null : pendingImageUri.toString();
-        LocalMessage message = new LocalMessage(
-                UUID.randomUUID().toString(), conversationId, "USER",
-                value, System.currentTimeMillis(), attachment
-        );
+        final boolean useRemote = ownerAuthSessionStore.readSession() != null;
+        if (useRemote && value.isEmpty()) {
+            messageInput.setError("Tulis pesan teks; lampiran gambar saat ini hanya tersimpan lokal");
+            return;
+        }
+        LocalMessage message = new LocalMessage(UUID.randomUUID().toString(), conversationId,
+                "USER", value, System.currentTimeMillis(), attachment);
         messageInput.setEnabled(false);
         databaseExecutor.execute(() -> {
             database.localMessageDao().insert(message);
+            if (useRemote) {
+                runOnUiThread(() -> {
+                    OwnerAuthSessionStore.Session session = ownerAuthSessionStore.readSession();
+                    if (session == null) {
+                        messageInput.setEnabled(true);
+                        android.widget.Toast.makeText(this, "Sesi login tidak tersedia. Silakan masuk kembali.", android.widget.Toast.LENGTH_LONG).show();
+                        refreshContent();
+                        return;
+                    }
+                    ensureRemoteChatConnected(session.accessToken);
+                    String remoteId = getSharedPreferences(PREFS, MODE_PRIVATE)
+                            .getString("remote_session_" + conversationId, null);
+                    pendingRemoteConversationId = conversationId;
+                    if (remoteId != null) remoteConversationBySession.put(remoteId, conversationId);
+                    remoteChatClient.sendMessage(value, remoteId);
+                    messageInput.setText("");
+                    messageInput.setEnabled(true);
+                    clearPendingImage();
+                    if (attachment != null) android.widget.Toast.makeText(this,
+                            "Teks dikirim ke AI; gambar hanya tersimpan di riwayat lokal.", android.widget.Toast.LENGTH_LONG).show();
+                    refreshContent();
+                });
+                return;
+            }
             String reply;
             if (attachment != null && value.isEmpty()) {
                 reply = "Gambar berhasil disimpan pada percakapan. Analisis isi gambar belum tersedia pada mode offline.";
@@ -452,25 +485,50 @@ public class MainActivity extends Activity {
                 String normalized = value.trim();
                 if (normalized.toLowerCase(java.util.Locale.ROOT).startsWith("buat tugas:")) {
                     String title = normalized.substring("buat tugas:".length()).trim();
-                    if (title.isEmpty()) {
-                        reply = "Tulis judul tugas setelah perintah. Contoh: buat tugas: belajar Java.";
-                    } else {
+                    if (title.isEmpty()) reply = "Tulis judul tugas setelah perintah. Contoh: buat tugas: belajar Java.";
+                    else {
                         long now = System.currentTimeMillis();
                         database.localTaskDao().insert(new LocalTask(UUID.randomUUID().toString(), title, "PENDING_LOCAL", "DEVICE_LOCAL", "NONE", now, now));
                         reply = "Tugas berhasil disimpan secara lokal: " + title + ". Tugas ini belum dijalankan.";
                     }
-                } else {
-                    reply = LocalConversationEngine.respond(value, database.localTaskDao().getAll().size());
-                }
+                } else reply = LocalConversationEngine.respond(value, database.localTaskDao().getAll().size());
             }
-            LocalMessage response = new LocalMessage(
-                    UUID.randomUUID().toString(), conversationId, "ASSISTANT",
-                    reply, System.currentTimeMillis()
-            );
-            database.localMessageDao().insert(response);
+            database.localMessageDao().insert(new LocalMessage(UUID.randomUUID().toString(),
+                    conversationId, "ASSISTANT", reply, System.currentTimeMillis()));
             refreshOnUi(false, true);
             runOnUiThread(() -> clearPendingImage());
         });
+    }
+
+    private void ensureRemoteChatConnected(String accessToken) {
+        if (remoteChatClient == null) remoteChatClient = new RemoteChatClient();
+        try {
+            remoteChatClient.connect(BuildConfig.ENCEP_ORCHESTRATOR_URL, accessToken, new RemoteChatClient.Listener() {
+                @Override public void onConnected() { }
+                @Override public void onAssistantMessage(String eventId, String text, long timestamp) {
+                    String conversationId = pendingRemoteConversationId;
+                    if (conversationId == null) return;
+                    databaseExecutor.execute(() -> {
+                        database.localMessageDao().insert(new LocalMessage(UUID.randomUUID().toString(),
+                                conversationId, "ASSISTANT", text, timestamp));
+                        refreshOnUi(false, false);
+                    });
+                }
+                @Override public void onSessionCreated(String sessionId) {
+                    String conversationId = pendingRemoteConversationId;
+                    if (conversationId == null) return;
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                            .putString("remote_session_" + conversationId, sessionId).apply();
+                    remoteConversationBySession.put(sessionId, conversationId);
+                }
+                @Override public void onError(String error) {
+                    runOnUiThread(() -> android.widget.Toast.makeText(MainActivity.this,
+                            error, android.widget.Toast.LENGTH_LONG).show());
+                }
+            });
+        } catch (URISyntaxException error) {
+            android.widget.Toast.makeText(this, "Alamat backend ENCEP tidak valid.", android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     private void updateTaskStatus(String taskId, String status) {
@@ -781,5 +839,6 @@ public class MainActivity extends Activity {
         super.onDestroy();
         databaseExecutor.shutdown();
         authExecutor.shutdown();
+        if (remoteChatClient != null) remoteChatClient.disconnect();
     }
 }
