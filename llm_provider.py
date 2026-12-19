@@ -18,7 +18,7 @@ DEFAULT_MODELS = {
     "gemini": "gemini-3.5-flash-lite",
     "groq": "openai/gpt-oss-20b",
     "openrouter": "openrouter/free",
-    "cloudflare": "@cf/meta/llama-3.1-8b-instruct",
+    "cloudflare": "",  # require an explicit model to avoid deprecated/paid defaults
 }
 RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
 
@@ -42,8 +42,12 @@ def configured_providers(env=None, review=False):
     default = REVIEW_ORDER if review else DEFAULT_ORDER
     requested = [x.strip().lower() for x in env.get(setting, ",".join(default)).split(",")]
     order = list(dict.fromkeys(x for x in requested if x in key_names))
+    def cloudflare_model_configured():
+        model_keys = ("ENCEP_REVIEW_CLOUDFLARE_MODEL", "CLOUDFLARE_MODEL") if review else ("ENCEP_CLOUDFLARE_MODEL", "CLOUDFLARE_MODEL")
+        return any(env.get(key, "").strip() for key in model_keys)
+
     return [name for name in order if env.get(key_names[name], "").strip()
-            and (name != "cloudflare" or env.get("CLOUDFLARE_ACCOUNT_ID", "").strip())]
+            and (name != "cloudflare" or (env.get("CLOUDFLARE_ACCOUNT_ID", "").strip() and cloudflare_model_configured()))]
 
 
 def model_for(provider, env=None, review=False):
