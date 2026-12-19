@@ -31,8 +31,8 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import org.json.JSONObject;
 import java.net.URISyntaxException;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import android.util.Base64;
 
 public class MainActivity extends Activity {
@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
     private TextView ownerStatus;
     private Button ownerAuthButton;
     private RemoteChatClient remoteChatClient;
-    private final Map<String, String> remoteConversationBySession = new HashMap<>();
+    private final Map<String, String> remoteConversationBySession = new ConcurrentHashMap<>();
     private volatile String pendingRemoteConversationId;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -506,9 +506,10 @@ public class MainActivity extends Activity {
             remoteChatClient.connect(BuildConfig.ENCEP_ORCHESTRATOR_URL, accessToken, new RemoteChatClient.Listener() {
                 @Override public void onConnected() { }
                 @Override public void onAssistantMessage(String sessionKey, String eventId, String text, long timestamp) {
-                    String conversationId = sessionKey == null || sessionKey.isEmpty()
+                    String resolvedConversationId = sessionKey == null || sessionKey.isEmpty()
                             ? pendingRemoteConversationId : remoteConversationBySession.get(sessionKey);
-                    if (conversationId == null) conversationId = pendingRemoteConversationId;
+                    if (resolvedConversationId == null) resolvedConversationId = pendingRemoteConversationId;
+                    final String conversationId = resolvedConversationId;
                     if (conversationId == null) return;
                     databaseExecutor.execute(() -> {
                         database.localMessageDao().insert(new LocalMessage(UUID.randomUUID().toString(),
