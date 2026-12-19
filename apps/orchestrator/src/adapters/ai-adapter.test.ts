@@ -1,7 +1,30 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AIAdapter } from './ai-adapter.js';
 
-describe('AIAdapter', () => {
+describe('AIAdapter', () => {\n  it('uses Inferway as the default OpenAI-compatible AI provider', async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ message: { content: 'Worker terhubung ke Inferway.' } }],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    const adapter = new AIAdapter({
+      INFERWAY_API_KEY: 'inferway-test-key',
+      INFERWAY_MODEL: 'inferway/test-model',
+    }, request);
+    const assistantTexts: string[] = [];
+
+    const session = await adapter.createSession('cea', 'Tes koneksi Inferway', async (event) => {
+      if (event.stream === 'assistant' && 'text' in event.data) assistantTexts.push(String(event.data.text));
+    });
+
+    expect(request).toHaveBeenCalledOnce();
+    const [url, init] = request.mock.calls[0]!;
+    expect(String(url)).toBe('https://api.inferway.ai/v1/chat/completions');
+    expect(init?.headers).toMatchObject({ Authorization: 'Bearer inferway-test-key' });
+    expect(JSON.parse(String(init?.body)).model).toBe('inferway/test-model');
+    expect(assistantTexts).toContain('Worker terhubung ke Inferway.');
+    await session.close();
+  });
+
+
   it('sends a real Gemini request and emits the generated answer', async () => {
     const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       candidates: [{ content: { parts: [{ text: 'Halo, saya ENCEP.' }] } }],
