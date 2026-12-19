@@ -3,15 +3,17 @@ import type { AgentEvent } from '@encep/shared';
 import { AGENT_CONFIGS, generateEventId, generateRunId } from '@encep/shared';
 import type { GatewayAdapter, SessionHandle, AgentEventCallback, SessionOptions, SessionInfo } from './adapter.js';
 
-type Provider = 'gemini' | 'groq' | 'openrouter' | 'cloudflare';
+type Provider = 'inferway' | 'gemini' | 'groq' | 'openrouter' | 'cloudflare';
 
-const DEFAULT_ORDER: Provider[] = ['gemini', 'groq', 'openrouter', 'cloudflare'];
+const DEFAULT_ORDER: Provider[] = ['inferway', 'gemini', 'groq', 'openrouter', 'cloudflare'];
 const DEFAULT_MODELS: Partial<Record<Provider, string>> = {
+  inferway: 'inferway/qwen3.8-27b-uncensored',
   gemini: 'gemini-2.5-flash',
   groq: 'openai/gpt-oss-20b',
   openrouter: 'openrouter/free',
 };
 const KEY_NAMES: Record<Provider, string> = {
+  inferway: 'INFERWAY_API_KEY',
   gemini: 'GEMINI_API_KEY',
   groq: 'GROQ_API_KEY',
   openrouter: 'OPENROUTER_API_KEY',
@@ -37,7 +39,7 @@ function configuredProviders(env: NodeJS.ProcessEnv): Provider[] {
   const unique = [...new Set(requested)];
   return unique.filter((provider) => {
     if (!env[KEY_NAMES[provider]]?.trim()) return false;
-    if (provider === 'cloudflare') {
+    if (provider === 'inferway') return Boolean(env.INFERWAY_BASE_URL?.trim() || true);\n    if (provider === 'cloudflare') {
       return Boolean(env.CLOUDFLARE_ACCOUNT_ID?.trim() && (env.CLOUDFLARE_MODEL?.trim() || env.ENCEP_CLOUDFLARE_MODEL?.trim()));
     }
     return true;
@@ -245,7 +247,7 @@ export class AIAdapter implements GatewayAdapter {
     const key = this.env[KEY_NAMES[provider]];
     if (!key) throw new Error(`${KEY_NAMES[provider]} is missing`);
     let endpoint: string;
-    if (provider === 'groq') endpoint = 'https://api.groq.com/openai/v1/chat/completions';
+    if (provider === 'inferway') endpoint = `${(this.env.INFERWAY_BASE_URL ?? 'https://api.inferway.ai/v1').replace(/\\/$/, '')}/chat/completions`;\n    else if (provider === 'groq') endpoint = 'https://api.groq.com/openai/v1/chat/completions';
     else if (provider === 'openrouter') endpoint = 'https://openrouter.ai/api/v1/chat/completions';
     else endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(this.env.CLOUDFLARE_ACCOUNT_ID ?? '')}/ai/v1/chat/completions`;
 
