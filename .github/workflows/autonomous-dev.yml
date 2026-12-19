@@ -8,8 +8,13 @@ on:
       - "independent_reviewer.py"
       - "recovery_agent.py"
       - "tests/test_llm_provider.py"
-      - ".github/workflows/autonomous-dev.yml
-      - ".github/workflows/deterministic-worker.yml"\n      - "deterministic_worker.py"\n      - "deterministic_tasks.json"\n      - "engineering_memory.py"\n      - "tests/test_deterministic_worker.py"\n      - "tests/test_engineering_memory.py"
+      - ".github/workflows/autonomous-dev.yml"
+      - ".github/workflows/deterministic-worker.yml"
+      - "deterministic_worker.py"
+      - "deterministic_tasks.json"
+      - "engineering_memory.py"
+      - "tests/test_deterministic_worker.py"
+      - "tests/test_engineering_memory.py"
   # No fixed cron: the next task is dispatched only after the current task
   # has passed validation, opened its PR, and been successfully squash-merged.
   # Start a fresh autonomous cycle when a reviewed change lands on main.
