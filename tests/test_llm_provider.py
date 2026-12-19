@@ -1,5 +1,5 @@
 import unittest
-from llm_provider import configured_providers, extract_text, model_for, ProviderError
+from llm_provider import configured_providers, extract_text, model_for, provider_timeout_seconds, ProviderError
 
 class MultiProviderTests(unittest.TestCase):
     def test_inferway_is_first_default_and_skips_missing_credentials(self):
@@ -21,6 +21,11 @@ class MultiProviderTests(unittest.TestCase):
         env={"GEMINI_API_KEY":"g","GROQ_API_KEY":"q","ENCEP_REVIEW_PROVIDER_ORDER":"gemini,groq"}
         self.assertEqual(configured_providers(env,review=True,exclude_provider="gemini"),["groq"])
         self.assertEqual(configured_providers({"GEMINI_API_KEY":"g"},review=True,exclude_provider="gemini"),[])
+    def test_provider_timeout_override_and_shared_default(self):
+        self.assertEqual(provider_timeout_seconds("gemini", {}), 90)
+        self.assertEqual(provider_timeout_seconds("gemini", {"ENCEP_PROVIDER_TIMEOUT_SECONDS": "45"}), 45)
+        self.assertEqual(provider_timeout_seconds("gemini", {"ENCEP_GEMINI_TIMEOUT_SECONDS": "30", "ENCEP_PROVIDER_TIMEOUT_SECONDS": "45"}), 30)
+
     def test_model_override(self):
         self.assertEqual(model_for("groq",{"GROQ_MODEL":"custom/model"}),"custom/model")
     def test_inferway_uses_openai_compatible_response_extraction(self):

@@ -36,6 +36,11 @@ def model_for(provider, env=None, review=False):
         return env.get("GEMINI_REVIEW_MODEL" if review else "GEMINI_MODEL", DEFAULT_MODELS[provider]).strip()
     return env.get(provider.upper() + "_MODEL", DEFAULT_MODELS[provider]).strip()
 
+def provider_timeout_seconds(provider, env=None):
+    env = os.environ if env is None else env
+    key = f"ENCEP_{provider.upper()}_TIMEOUT_SECONDS"
+    return max(1, int(env.get(key, env.get("ENCEP_PROVIDER_TIMEOUT_SECONDS", "90"))))
+
 def extract_text(provider, payload):
     if not isinstance(payload, dict):
         raise ProviderError(provider, "response was not a JSON object")
@@ -71,7 +76,7 @@ def _openai_request(provider, prompt, model, env, json_mode):
         headers["X-Title"] = "ENCEP Autonomous Engineering"
     req = Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
     try:
-        with urlopen(req, timeout=int(env.get("ENCEP_PROVIDER_TIMEOUT_SECONDS", "90"))) as response:
+        with urlopen(req, timeout=provider_timeout_seconds(provider, env)) as response:
             raw = response.read().decode("utf-8")
     except HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:1000]
@@ -86,7 +91,12 @@ def _gemini_request(prompt, model, env, json_mode):
         from google import genai
     except ImportError as exc: raise ProviderError("gemini", "google-genai SDK is not installed") from exc
     try:
-        client = genai.Client(api_key=env["GEMINI_API_KEY"])
+        from google.genai import types
+        timeout_ms = provider_timeout_seconds("gemini", env) * 1000
+        client = genai.Client(
+            api_key=env["GEMINI_API_KEY"],
+            http_options=types.HttpOptions(timeout=timeout_ms),
+        )
         config = {"max_output_tokens": int(env.get("ENCEP_MAX_OUTPUT_TOKENS", "12000"))}
         if json_mode: config["response_mime_type"] = "application/json"
         response = client.models.generate_content(model=model, contents=prompt, config=config)
@@ -109,11 +119,18 @@ def generate_text(prompt, *, json_mode=False, review=False, env=None, sleep=time
     for provider in providers:
         model = model_for(provider, env, review=review)
         for attempt in range(2):
+            started = time.monotonic()
             try:
-                print(f"LLM provider={provider} model={model} attempt={attempt + 1}/2")
-                if provider == "gemini": return _gemini_request(prompt, model, env, json_mode), provider, model
-                return _openai_request(provider, prompt, model, env, json_mode), provider, model
+                timeout = provider_timeout_seconds(provider, env)
+                print(f"LLM provider={provider} model={model} attempt={attempt + 1}/2 timeout={timeout}s", flush=True)
+                if provider == "gemini":
+                    result = _gemini_request(prompt, model, env, json_mode)
+                else:
+                    result = _openai_request(provider, prompt, model, env, json_mode)
+                print(f"LLM provider={provider} completed in {time.monotonic() - started:.1f}s", flush=True)
+                return result, provider, model
             except ProviderError as exc:
+                print(f"LLM provider={provider} failed after {time.monotonic() - started:.1f}s: {exc}", flush=True)
                 failures.append(str(exc))
                 if attempt == 0 and exc.retryable:
                     delay = min(2 ** attempt + random.random(), 3)

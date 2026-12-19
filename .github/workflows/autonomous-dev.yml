@@ -11,6 +11,11 @@ on:
       - ".github/workflows/autonomous-dev.yml"
   # No fixed cron: the next task is dispatched only after the current task
   # has passed validation, opened its PR, and been successfully squash-merged.
+  # Start a fresh autonomous cycle when a reviewed change lands on main.
+  # PR events remain validation-only; never execute generated code from a PR context.
+  push:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       task:
@@ -49,7 +54,7 @@ jobs:
           python -m unittest discover -s tests -v
 
   code-and-open-draft-pr:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     name: Auto-select roadmap task, validate workspace, and auto-merge safe changes
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -142,29 +147,6 @@ jobs:
           git switch --create "$branch"
           echo "WORK_BRANCH=$branch" >> "$GITHUB_ENV"
 
-      - name: Set up Java for Android validation
-        if: env.SKIP_WORKER != 'true'
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Set up Android SDK
-        if: env.SKIP_WORKER != 'true'
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-
-      - name: Install Android SDK packages
-        if: env.SKIP_WORKER != 'true'
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Set up Gradle
-        if: env.SKIP_WORKER != 'true'
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
-
       - name: Generate bounded source changes
         id: generate
         if: env.SKIP_WORKER != 'true'
@@ -226,11 +208,9 @@ jobs:
             if pnpm lint > validation.log 2>&1; then
               if pnpm typecheck >> validation.log 2>&1; then
                 if pnpm build >> validation.log 2>&1; then
-                  if (cd apps/android && gradle --no-daemon testDebugUnitTest assembleDebug) >> validation.log 2>&1; then
-                    cat validation.log
-                    echo "Workspace and Android validation passed on attempt $attempt."
-                    exit 0
-                  fi
+                  cat validation.log
+                  echo "Workspace validation passed on attempt $attempt."
+                  exit 0
                 fi
               fi
             fi
@@ -244,6 +224,36 @@ jobs:
             fi
             echo "Validation failed; rotate to a different eligible coding provider. Next order: $ENCEP_PROVIDER_ORDER"
           done
+
+      - name: Set up Java for Android validation
+        if: env.SKIP_WORKER != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        if: env.SKIP_WORKER != 'true'
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        if: env.SKIP_WORKER != 'true'
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        if: env.SKIP_WORKER != 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Validate Android after AI patch generation
+        if: env.SKIP_WORKER != 'true'
+        run: |
+          set -euo pipefail
+          cd apps/android
+          gradle --no-daemon testDebugUnitTest assembleDebug
 
       - name: Independent engineering review and functional acceptance gate
         id: review
