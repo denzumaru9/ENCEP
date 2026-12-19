@@ -25,6 +25,8 @@ android {
         targetSdk 35
         versionCode 9
         versionName "Beta 0.0.0.1"
+        buildConfigField "String", "ENCEP_AUTH_BASE_URL", "\"https://encep-web-staging-staging.up.railway.app\""
+        buildConfigField "String", "ENCEP_ORCHESTRATOR_URL", "\"https://encep-orchestrator-staging.up.railway.app\""
     }
 
     signingConfigs {
@@ -47,6 +49,8 @@ android {
         }
     }
 
+    buildFeatures { buildConfig true }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -55,6 +59,7 @@ android {
 
 dependencies {
     implementation "androidx.room:room-runtime:2.6.1"
+    implementation "io.socket:socket.io-client:2.1.0"
     annotationProcessor "androidx.room:room-compiler:2.6.1"
     testImplementation "junit:junit:4.13.2"
 }

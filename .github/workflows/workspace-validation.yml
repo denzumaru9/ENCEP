@@ -101,11 +101,18 @@ jobs:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      resolved_head: ${{ steps.head.outputs.sha }}
     steps:
-      - name: Checkout exact PR head
+      - name: Checkout exact PR branch head
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+
+      - name: Record exact branch commit
+        id: head
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
@@ -160,7 +167,7 @@ jobs:
       - name: Apply and commit generated manifests and lockfile
         env:
           PR_BRANCH: ${{ github.head_ref }}
-          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_HEAD: ${{ needs.webauthn-dependency-resolution.outputs.resolved_head }}
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           cp /tmp/encep-webauthn-resolution/apps/orchestrator/package.json apps/orchestrator/package.json
