@@ -18,7 +18,7 @@ on:
         required: false
         type: string
       model:
-        description: "Model Gemini yang tersedia untuk akun (gunakan model free-tier)"
+        description: "Model Gemini fallback (Groq menjadi provider utama)"
         required: false
         default: "gemini-3.5-flash-lite"
         type: string
@@ -176,7 +176,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_MODEL: ${{ vars.CLOUDFLARE_MODEL }}
-          ENCEP_PROVIDER_ORDER: gemini,groq,openrouter,cloudflare
+          ENCEP_PROVIDER_ORDER: groq,gemini,openrouter,cloudflare
           USER_TASK: ${{ inputs.task }}
         run: |
           set -euo pipefail
@@ -188,7 +188,7 @@ jobs:
           CLOUDFLARE_ACCOUNT="$CLOUDFLARE_ACCOUNT_ID"
           rotate_coder_order() {
             local previous="$1"
-            local order="${ENCEP_PROVIDER_ORDER:-gemini,groq,openrouter,cloudflare}"
+            local order="${ENCEP_PROVIDER_ORDER:-groq,gemini,openrouter,cloudflare}"
             IFS=',' read -ra providers <<< "$order"
             local index=-1
             for i in "${!providers[@]}"; do
@@ -264,7 +264,7 @@ jobs:
           export VALIDATION_EVIDENCE="$evidence"
           rotate_coder_order() {
             local previous="$1"
-            local order="${ENCEP_PROVIDER_ORDER:-gemini,groq,openrouter,cloudflare}"
+            local order="${ENCEP_PROVIDER_ORDER:-groq,gemini,openrouter,cloudflare}"
             IFS=',' read -ra providers <<< "$order"
             local index=-1
             for i in "${!providers[@]}"; do
@@ -296,7 +296,7 @@ jobs:
             fi
             echo "Reviewer rejected patch or acceptance evidence; send concrete findings back for repair."
             reviewer_provider="$(grep '^Independent reviewer provider=' reviewer-output.log | tail -n 1 | sed -E 's/.*provider=([^ ]+).*/\1/')"
-            ENCEP_PROVIDER_ORDER="gemini,groq,openrouter,cloudflare"
+            ENCEP_PROVIDER_ORDER="groq,gemini,openrouter,cloudflare"
             if [ -n "$reviewer_provider" ]; then
               IFS=',' read -ra review_candidates <<< "$ENCEP_PROVIDER_ORDER"
               independent_candidates=()
@@ -403,7 +403,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_MODEL: ${{ vars.CLOUDFLARE_MODEL }}
-          ENCEP_PROVIDER_ORDER: gemini,groq,openrouter,cloudflare
+          ENCEP_PROVIDER_ORDER: groq,gemini,openrouter,cloudflare
           ENCEP_REVIEW_PROVIDER_ORDER: groq,openrouter,cloudflare,gemini
           ENCEP_CODING_PROVIDER: ${{ steps.generate.outputs.provider }}
           BRANCH: ${{ env.WORK_BRANCH }}
@@ -417,7 +417,7 @@ jobs:
           test -n "$pr_number" && test "$pr_number" != "null"
           rotate_coder_order() {
             local previous="$1"
-            local order="${ENCEP_PROVIDER_ORDER:-gemini,groq,openrouter,cloudflare}"
+            local order="${ENCEP_PROVIDER_ORDER:-groq,gemini,openrouter,cloudflare}"
             IFS=',' read -ra providers <<< "$order"
             local index=-1
             for i in "${!providers[@]}"; do
