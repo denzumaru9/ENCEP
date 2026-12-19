@@ -505,8 +505,10 @@ public class MainActivity extends Activity {
         try {
             remoteChatClient.connect(BuildConfig.ENCEP_ORCHESTRATOR_URL, accessToken, new RemoteChatClient.Listener() {
                 @Override public void onConnected() { }
-                @Override public void onAssistantMessage(String eventId, String text, long timestamp) {
-                    String conversationId = pendingRemoteConversationId;
+                @Override public void onAssistantMessage(String sessionKey, String eventId, String text, long timestamp) {
+                    String conversationId = sessionKey == null || sessionKey.isEmpty()
+                            ? pendingRemoteConversationId : remoteConversationBySession.get(sessionKey);
+                    if (conversationId == null) conversationId = pendingRemoteConversationId;
                     if (conversationId == null) return;
                     databaseExecutor.execute(() -> {
                         database.localMessageDao().insert(new LocalMessage(UUID.randomUUID().toString(),
