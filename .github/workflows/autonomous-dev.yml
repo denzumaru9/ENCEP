@@ -234,9 +234,13 @@ jobs:
           WORKER_SUMMARY: ${{ steps.generate.outputs.summary }}
         run: |
           set -euo pipefail
+          GEMINI_KEY="$GEMINI_API_KEY"; GROQ_KEY="$GROQ_API_KEY"; OPENROUTER_KEY="$OPENROUTER_API_KEY"
+          CLOUDFLARE_KEY="$CLOUDFLARE_API_TOKEN"; CLOUDFLARE_ACCOUNT="$CLOUDFLARE_ACCOUNT_ID"
           evidence="$(cat validation.log)"
           export VALIDATION_EVIDENCE="$evidence"
           for review_attempt in 1 2 3; do
+            export GEMINI_API_KEY="$GEMINI_KEY" GROQ_API_KEY="$GROQ_KEY" OPENROUTER_API_KEY="$OPENROUTER_KEY"
+            export CLOUDFLARE_API_TOKEN="$CLOUDFLARE_KEY" CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT"
             echo "Independent review + acceptance gate $review_attempt/3"
             if python independent_reviewer.py 2>&1 | tee reviewer-output.log; then
               echo "Independent review and functional acceptance passed."
@@ -250,6 +254,8 @@ jobs:
             fi
             echo "Reviewer rejected patch or acceptance evidence; send concrete findings back for repair."
             VALIDATION_FEEDBACK="Independent reviewer rejection and functional acceptance gaps: $feedback. Fix the actual behavior/test gaps, do not weaken criteria or fabricate evidence." python gemini_runner.py
+            # Validation commands must not inherit provider credentials.
+            export -n GEMINI_API_KEY GROQ_API_KEY OPENROUTER_API_KEY CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
             git diff --check
             if pnpm lint > validation.log 2>&1 && pnpm typecheck >> validation.log 2>&1 && pnpm build >> validation.log 2>&1 && (cd apps/android && gradle --no-daemon testDebugUnitTest assembleDebug) >> validation.log 2>&1; then
               echo "Reviewer repair validation passed." | tee -a validation.log
@@ -320,6 +326,7 @@ jobs:
           CLOUDFLARE_MODEL: ${{ vars.CLOUDFLARE_MODEL }}
           ENCEP_PROVIDER_ORDER: gemini,groq,openrouter,cloudflare
           ENCEP_REVIEW_PROVIDER_ORDER: groq,openrouter,cloudflare,gemini
+          ENCEP_CODING_PROVIDER: ${{ steps.generate.outputs.provider }}
           BRANCH: ${{ env.WORK_BRANCH }}
           USER_TASK: ${{ steps.generate.outputs.task }}
           WORKER_SUMMARY: ${{ steps.generate.outputs.summary }}
