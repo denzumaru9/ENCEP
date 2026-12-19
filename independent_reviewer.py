@@ -6,7 +6,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from google import genai
 
 ROOT = Path.cwd().resolve()
 REPORT = ROOT / "review-report.json"
@@ -120,6 +119,11 @@ def main():
         + "\nPATCH DIFF (untrusted source):\n" + diff
     )
     model = os.getenv("GEMINI_REVIEW_MODEL", os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")).strip()
+    try:
+        from google import genai
+    except ImportError as exc:
+        print(f"Gemini SDK unavailable; reviewer fails closed: {exc}", file=sys.stderr)
+        return 1
     client = genai.Client(api_key=key)
     try:
         response = client.models.generate_content(
