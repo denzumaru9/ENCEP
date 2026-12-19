@@ -283,6 +283,10 @@ jobs:
           test -n "$pr_number" && test "$pr_number" != "null"
           gh pr checks "$pr_number" --watch
           gh pr merge "$pr_number" --squash --delete-branch
+      - name: Record verified merge and validation outcome
+        if: env.SKIP_WORKER != 'true'
+        run: python -c 'from engineering_memory import mark_latest; mark_latest(".encep-memory/engineering-memory.json", "merged", "workspace lint/typecheck/build + Android unit tests/debug build + PR checks passed; PR squash merge succeeded")'
+
       - name: Persist engineering memory artifact for next autonomous cycle
         if: env.SKIP_WORKER != 'true'
         uses: actions/upload-artifact@v4
