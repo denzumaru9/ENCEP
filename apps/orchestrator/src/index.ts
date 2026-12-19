@@ -43,10 +43,7 @@ async function main() {
 
   // HTTP server handles owner OAuth/WebAuthn auth, hooks, health, and WebSocket upgrades.
   const ownerIdentityStore = new OwnerIdentityStore(db);
-  let wsServer: WebSocketServer | null = null;
-  const ownerAuthHandler = createOwnerAuthHandler(ownerIdentityStore, (sessionId) => {
-    wsServer?.disconnectOwnerSession(sessionId);
-  });
+  const ownerAuthHandler = createOwnerAuthHandler(ownerIdentityStore);
   const hookHandler = hookReceiver.handler();
   const httpServer = http.createServer(async (req, res) => {
     if (await ownerAuthHandler(req, res)) return;
@@ -66,7 +63,7 @@ async function main() {
     }
   });
 
-  wsServer = new WebSocketServer(httpServer, eventBus);
+  const wsServer = new WebSocketServer(httpServer, eventBus);
   wsServer.setSessionGateway(sessionGateway);
   wsServer.setDb(db);
   wsServer.setOwnerIdentityStore(ownerIdentityStore);
