@@ -18,9 +18,9 @@ describe('AIAdapter', () => {
     });
 
     expect(request).toHaveBeenCalledOnce();
-    const [url, init] = request.mock.calls[0];
+    const [url, init] = request.mock.calls[0]!;
     expect(String(url)).toContain('models/gemini-test-model:generateContent');
-    expect(String(url)).toContain('key=test-key');
+    expect(init?.headers).toMatchObject({ 'x-goog-api-key': 'test-key' });
     expect(JSON.parse(String(init?.body)).contents[0].parts[0].text).toBe('Halo ENCEP');
     expect(events.some((event) => event.stream === 'assistant' && (event.data as { text?: string }).text === 'Halo, saya ENCEP.')).toBe(true);
     await session.close();
@@ -42,7 +42,7 @@ describe('AIAdapter', () => {
     const assistantTexts: string[] = [];
 
     const session = await adapter.createSession('cea', 'Uji failover', async (event) => {
-      if (event.stream === 'assistant' && 'text' in event.data) assistantTexts.push(event.data.text);
+      if (event.stream === 'assistant' && 'text' in event.data) assistantTexts.push(String(event.data.text));
     });
 
     expect(request).toHaveBeenCalledTimes(2);
@@ -75,7 +75,7 @@ describe('AIAdapter', () => {
     const session = await adapter.createSession('cea', 'Nama proyek saya ENCEP', async () => undefined);
     await session.send('Apa nama proyek saya?');
 
-    const secondBody = JSON.parse(String(request.mock.calls[1][1]?.body));
+    const secondBody = JSON.parse(String(request.mock.calls[1]![1]?.body));
     expect(secondBody.contents).toEqual([
       { role: 'user', parts: [{ text: 'Nama proyek saya ENCEP' }] },
       { role: 'model', parts: [{ text: 'Saya ingat konteks sebelumnya.' }] },
