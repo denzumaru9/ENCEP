@@ -119,6 +119,7 @@ jobs:
           echo "WORK_BRANCH=$branch" >> "$GITHUB_ENV"
 
       - name: Generate bounded source changes
+        id: generate
         if: env.SKIP_WORKER != 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -129,7 +130,7 @@ jobs:
           feedback=""
           for attempt in 1 2 3; do
             echo "=== Gemini coding + validation attempt $attempt/3 ==="
-            VALIDATION_FEEDBACK="$feedback" python gemini_runner.py
+            VALIDATION_FEEDBACK="$feedback" python gemini_runner.py 2>&1 | tee worker-output.log
             git diff --check
             if pnpm lint > validation.log 2>&1; then
               if pnpm typecheck >> validation.log 2>&1; then
@@ -154,8 +155,13 @@ jobs:
         run: |
           set -euo pipefail
           git diff --check
-          if git diff --quiet; then
-            echo "Worker did not produce a code change."
+          if git diff --quiet || git diff --ignore-all-space --ignore-blank-lines --quiet; then
+            echo "Worker produced no meaningful non-whitespace code change."
+            exit 1
+          fi
+          changed_lines="$(git diff --numstat -- apps packages | awk "{added += $1; removed += $2} END {print added + removed}")"
+          if [ "$changed_lines" -lt 8 ]; then
+            echo "Rejecting suspiciously tiny patch ($changed_lines changed lines); require substantive implementation."
             exit 1
           fi
           git status --short
@@ -183,7 +189,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BRANCH: ${{ env.WORK_BRANCH }}
-          TASK: ${{ inputs.task }}
+          TASK: ${{ steps.generate.outputs.summary }}
         run: |
           set -euo pipefail
           body="$(printf '## Automated coding proposal\n\n**Task:**\n%s\n\n**Validation:**\n- Workspace install, lint, typecheck, and build must pass before this PR is opened.\n\n**Controls:**\n- Dedicated branch; no direct changes to main.\n- Changes limited to existing source files under apps/ and packages/.\n- Routine changes are automatically squash-merged only after lint, typecheck, build, and patch validation pass.\n- Critical security, secrets, permissions/policy, production deployment, and paid spending remain approval-gated.\n- No deployment or paid service.\n' "$TASK")"
