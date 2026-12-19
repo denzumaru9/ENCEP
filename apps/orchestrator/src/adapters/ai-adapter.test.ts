@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AIAdapter } from './ai-adapter.js';
 
-describe('AIAdapter', () => {\n  it('uses Inferway as the default OpenAI-compatible AI provider', async () => {
+describe('AIAdapter', () => {
+  it('uses Inferway as the default OpenAI-compatible AI provider', async () => {
     const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       choices: [{ message: { content: 'Worker terhubung ke Inferway.' } }],
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
