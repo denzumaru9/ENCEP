@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "tasks": [{
+    "id": "filter-invalid-engineering-memory-records",
+    "path": "engineering_memory.py",
+    "before": "return cls(records if isinstance(records, list) else [])",
+    "after": "return cls([item for item in records if isinstance(item, dict)] if isinstance(records, list) else [])",
+    "expected_occurrences": 1,
+    "summary": "Ignore malformed non-object entries when loading durable engineering memory."
+  }]
+}
