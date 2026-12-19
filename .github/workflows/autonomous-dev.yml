@@ -6,6 +6,7 @@ on:
       - "gemini_runner.py"
       - "llm_provider.py"
       - "independent_reviewer.py"
+      - "recovery_agent.py"
       - "tests/test_llm_provider.py"
       - ".github/workflows/autonomous-dev.yml"
   # No fixed cron: the next task is dispatched only after the current task
@@ -44,7 +45,7 @@ jobs:
           python-version: "3.11"
       - name: Compile worker and run reviewer/memory unit tests
         run: |
-          python -m py_compile gemini_runner.py engineering_memory.py independent_reviewer.py
+          python -m py_compile gemini_runner.py engineering_memory.py independent_reviewer.py recovery_agent.py
           python -m unittest discover -s tests -v
 
   code-and-open-draft-pr:
@@ -185,14 +186,34 @@ jobs:
           OPENROUTER_KEY="$OPENROUTER_API_KEY"
           CLOUDFLARE_KEY="$CLOUDFLARE_API_TOKEN"
           CLOUDFLARE_ACCOUNT="$CLOUDFLARE_ACCOUNT_ID"
+          rotate_coder_order() {
+            local previous="$1"
+            local order="${ENCEP_PROVIDER_ORDER:-gemini,groq,openrouter,cloudflare}"
+            IFS=',' read -ra providers <<< "$order"
+            local index=-1
+            for i in "${!providers[@]}"; do
+              if [ "${providers[$i]}" = "$previous" ]; then index="$i"; break; fi
+            done
+            if [ "$index" -ge 0 ]; then
+              local rotated=()
+              for ((offset=1; offset<${#providers[@]}; offset++)); do
+                rotated+=("${providers[$(((index + offset) % ${#providers[@]}))]}")
+              done
+              rotated+=("$previous")
+              ENCEP_PROVIDER_ORDER="$(IFS=,; echo "${rotated[*]}")"
+              export ENCEP_PROVIDER_ORDER
+            fi
+          }
           for attempt in 1 2 3; do
             export GEMINI_API_KEY="$GEMINI_KEY" GROQ_API_KEY="$GROQ_KEY" OPENROUTER_API_KEY="$OPENROUTER_KEY"
             export CLOUDFLARE_API_TOKEN="$CLOUDFLARE_KEY" CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT"
-            echo "=== AI coding + validation attempt $attempt/3 ==="
+            echo "=== AI coding + validation attempt $attempt/3 (order: $ENCEP_PROVIDER_ORDER) ==="
             if ! VALIDATION_FEEDBACK="$feedback" python gemini_runner.py 2>&1 | tee worker-output.log; then
               feedback="$(tail -c 12000 worker-output.log)"
+              last_provider="$(grep -E '^(LLM provider|Coder provider)=' worker-output.log | tail -n 1 | sed -E 's/^(LLM provider|Coder provider)=([^ ]+).*/\\2/')"
+              if [ -n "$last_provider" ]; then rotate_coder_order "$last_provider"; fi
               export -n GEMINI_API_KEY GROQ_API_KEY OPENROUTER_API_KEY CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
-              if [ "$attempt" -eq 3 ]; then echo "Provider/generation retry budget exhausted."; exit 1; fi
+              if [ "$attempt" -eq 3 ]; then echo "Multi-provider generation retry budget exhausted."; exit 1; fi
               continue
             fi
             # Generated source, build tools and test processes must never inherit provider credentials.
@@ -211,11 +232,13 @@ jobs:
             fi
             cat validation.log
             feedback="$(tail -c 14000 validation.log)"
+            last_provider="$(grep '^Coder provider=' worker-output.log | tail -n 1 | cut -d= -f2 | cut -d' ' -f1)"
+            if [ -n "$last_provider" ]; then rotate_coder_order "$last_provider"; fi
             if [ "$attempt" -eq 3 ]; then
-              echo "Gemini auto-fix loop exhausted after 3 validation attempts."
+              echo "Multi-provider validation recovery exhausted after 3 distinct attempts."
               exit 1
             fi
-            echo "Validation failed; feed errors back to Gemini and retry."
+            echo "Validation failed; rotate to a different eligible coding provider. Next order: $ENCEP_PROVIDER_ORDER"
           done
 
       - name: Independent engineering review and functional acceptance gate
@@ -239,6 +262,24 @@ jobs:
           CLOUDFLARE_KEY="$CLOUDFLARE_API_TOKEN"; CLOUDFLARE_ACCOUNT="$CLOUDFLARE_ACCOUNT_ID"
           evidence="$(cat validation.log)"
           export VALIDATION_EVIDENCE="$evidence"
+          rotate_coder_order() {
+            local previous="$1"
+            local order="${ENCEP_PROVIDER_ORDER:-gemini,groq,openrouter,cloudflare}"
+            IFS=',' read -ra providers <<< "$order"
+            local index=-1
+            for i in "${!providers[@]}"; do
+              if [ "${providers[$i]}" = "$previous" ]; then index="$i"; break; fi
+            done
+            if [ "$index" -ge 0 ]; then
+              local rotated=()
+              for ((offset=1; offset<${#providers[@]}; offset++)); do
+                rotated+=("${providers[$(((index + offset) % ${#providers[@]}))]}")
+              done
+              rotated+=("$previous")
+              ENCEP_PROVIDER_ORDER="$(IFS=,; echo "${rotated[*]}")"
+              export ENCEP_PROVIDER_ORDER
+            fi
+          }
           for review_attempt in 1 2 3; do
             export GEMINI_API_KEY="$GEMINI_KEY" GROQ_API_KEY="$GROQ_KEY" OPENROUTER_API_KEY="$OPENROUTER_KEY"
             export CLOUDFLARE_API_TOKEN="$CLOUDFLARE_KEY" CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT"
@@ -254,8 +295,15 @@ jobs:
               exit 1
             fi
             echo "Reviewer rejected patch or acceptance evidence; send concrete findings back for repair."
+            reviewer_provider="$(grep '^Independent reviewer provider=' reviewer-output.log | tail -n 1 | sed -E 's/.*provider=([^ ]+).*/\\1/')"
+            ENCEP_PROVIDER_ORDER="gemini,groq,openrouter,cloudflare"
+            if [ -n "$reviewer_provider" ]; then
+              ENCEP_PROVIDER_ORDER="$(echo "$ENCEP_PROVIDER_ORDER" | tr ',' '\\n' | grep -vx "$reviewer_provider" | paste -sd, -)"
+            fi
+            export ENCEP_PROVIDER_ORDER
             if ! VALIDATION_FEEDBACK="Independent reviewer rejection and functional acceptance gaps: $feedback. Fix the actual behavior/test gaps, do not weaken criteria or fabricate evidence." python gemini_runner.py 2>&1 | tee worker-output.log; then echo "Repair generation failed."; exit 1; fi
             ENCEP_CODING_PROVIDER="$(grep '^Coder provider=' worker-output.log | tail -n 1 | cut -d= -f2 | cut -d' ' -f1)"
+            rotate_coder_order "$ENCEP_CODING_PROVIDER"
             export ENCEP_CODING_PROVIDER
             # Validation commands must not inherit provider credentials.
             export -n GEMINI_API_KEY GROQ_API_KEY OPENROUTER_API_KEY CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
@@ -270,6 +318,26 @@ jobs:
             export VALIDATION_EVIDENCE="$evidence"
           done
           exit 1
+
+      - name: Independent Recovery AI root-cause diagnosis
+        if: failure() && env.SKIP_WORKER != 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_MODEL: ${{ vars.CLOUDFLARE_MODEL }}
+          ENCEP_REVIEW_PROVIDER_ORDER: groq,openrouter,cloudflare,gemini
+        run: |
+          set -euo pipefail
+          python -m py_compile recovery_agent.py
+          if python recovery_agent.py 2>&1 | tee recovery-output.log; then
+            cat recovery-output.log >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Recovery AI could not produce a diagnosis; original failure remains blocking." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Check patch formatting
         if: env.SKIP_WORKER != 'true'
