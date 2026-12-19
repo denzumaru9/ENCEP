@@ -68,9 +68,6 @@ async function main() {
   wsServer.setDb(db);
   wsServer.setOwnerIdentityStore(ownerIdentityStore);
 
-  wsServer.setSessionGateway(sessionGateway);
-  wsServer.setDb(db);
-  wsServer.setOwnerIdentityStore(new OwnerIdentityStore(db));
 
   // Recover sessions left ACTIVE by an unclean shutdown. They can be resumed on demand.
   await db.session.updateMany({ where: { status: 'ACTIVE' }, data: { status: 'IDLE' } });
