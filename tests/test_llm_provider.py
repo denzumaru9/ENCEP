@@ -11,14 +11,10 @@ class MultiProviderTests(unittest.TestCase):
             "CLOUDFLARE_API_TOKEN": "c",
             "CLOUDFLARE_ACCOUNT_ID": "account",
         }
-        self.assertEqual(
-            configured_providers(env),
-            ["gemini", "groq", "cloudflare"],
-        )
+        self.assertEqual(configured_providers(env), ["gemini", "groq", "cloudflare"])
 
     def test_cloudflare_requires_account_id(self):
-        env = {"CLOUDFLARE_API_TOKEN": "token"}
-        self.assertEqual(configured_providers(env), [])
+        self.assertEqual(configured_providers({"CLOUDFLARE_API_TOKEN": "token"}), [])
 
     def test_review_can_use_separate_provider_order(self):
         env = {
@@ -29,12 +25,11 @@ class MultiProviderTests(unittest.TestCase):
         self.assertEqual(configured_providers(env, review=True), ["groq", "gemini"])
 
     def test_model_override(self):
-        env = {"GROQ_MODEL": "custom/model"}
-        self.assertEqual(model_for("groq", env), "custom/model")
+        self.assertEqual(model_for("groq", {"GROQ_MODEL": "custom/model"}), "custom/model")
 
     def test_extracts_openai_compatible_response(self):
-        payload = {"choices": [{"message": {"content": "{\\"ok\\":true}"}}]}
-        self.assertEqual(extract_text("groq", payload), '{"ok":true}')
+        payload = {"choices": [{"message": {"content": "valid response"}}]}
+        self.assertEqual(extract_text("groq", payload), "valid response")
 
     def test_extracts_cloudflare_response(self):
         payload = {"success": True, "result": {"response": "hello"}}
