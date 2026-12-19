@@ -71,6 +71,21 @@ jobs:
             echo "SKIP_WORKER=false" >> "$GITHUB_ENV"
           fi
 
+      - name: Restore durable engineering memory from latest successful worker run
+        if: env.SKIP_WORKER != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p .encep-memory
+          previous="$(gh run list --workflow autonomous-dev.yml --status success --limit 20 --json databaseId,event --jq '[.[] | select(.event == "workflow_dispatch")][0].databaseId // empty')"
+          if [ -n "$previous" ]; then
+            echo "Restoring engineering memory from successful worker run $previous"
+            gh run download "$previous" --name encep-engineering-memory --dir . || echo "No prior memory artifact; start with empty bounded memory."
+          else
+            echo "No previous successful worker run; initializing empty engineering memory."
+          fi
+
       - name: Set up Python
         if: env.SKIP_WORKER != 'true'
         uses: actions/setup-python@v5
@@ -100,9 +115,11 @@ jobs:
         if: env.SKIP_WORKER != 'true'
         run: pnpm db:generate
 
-      - name: Validate worker syntax
+      - name: Validate worker syntax and memory unit tests
         if: env.SKIP_WORKER != 'true'
-        run: python -m py_compile gemini_runner.py
+        run: |
+          python -m py_compile gemini_runner.py engineering_memory.py
+          python -m unittest discover -s tests -v
 
       - name: Install Gemini SDK
         if: env.SKIP_WORKER != 'true'
@@ -237,7 +254,7 @@ jobs:
               echo "All PR checks passed."
               exit 0
             fi
-            failures="$(gh pr checks "$pr_number" --json name,state,link --jq '[.[] | select(.state == "FAILURE" or .state == "ERROR") | {name,state,link}]')"
+            failures="$(gh pr checks "$pr_number" --json name,state,link 2>&1 || true)"
             if [ "$repair" -eq 3 ]; then echo "Recovery limit reached. Failed checks: $failures"; exit 1; fi
             feedback="PR checks failed: $failures. Diagnose root cause from repository code and CI reports; fix the real defect, never bypass/disable tests or checks."
             VALIDATION_FEEDBACK="$feedback" USER_TASK="Repair failing CI checks on this worker PR; inspect current code, use a targeted root-cause fix, retain feature and test quality." python gemini_runner.py
@@ -246,6 +263,10 @@ jobs:
             (cd apps/android && gradle --no-daemon testDebugUnitTest assembleDebug)
             git add -- apps packages
             git diff --cached --check
+            if git diff --cached --quiet; then
+              echo "Gemini produced no repair patch for failing checks; refusing a fake retry."
+              exit 1
+            fi
             git commit -m "fix(autonomous): repair failing PR checks round $repair"
             git push origin "$BRANCH"
           done
@@ -262,6 +283,19 @@ jobs:
           test -n "$pr_number" && test "$pr_number" != "null"
           gh pr checks "$pr_number" --watch
           gh pr merge "$pr_number" --squash --delete-branch
+      - name: Record verified merge and validation outcome
+        if: env.SKIP_WORKER != 'true'
+        run: python -c 'from engineering_memory import mark_latest; mark_latest("engineering-memory.json", "merged", "workspace lint/typecheck/build + Android unit tests/debug build + PR checks passed; PR squash merge succeeded")'
+
+      - name: Persist engineering memory artifact for next autonomous cycle
+        if: env.SKIP_WORKER != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: encep-engineering-memory
+          path: engineering-memory.json
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Dispatch next roadmap task after successful merge
         if: env.SKIP_WORKER != 'true'
         env:
