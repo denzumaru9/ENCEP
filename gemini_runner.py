@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 import json, os, subprocess, sys, time
 from pathlib import Path, PurePosixPath
-from google import genai
 from engineering_memory import load_memory, record_run
+from llm_provider import generate_text, ProviderError
 
 ROOT = Path.cwd().resolve()
 ALLOWED_EXT = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".kt", ".java", ".xml", ".css", ".scss"}
@@ -51,16 +51,13 @@ def has_real_changes(changes, tracked):
     return implementation_change
 
 def main():
-    key = os.getenv("GEMINI_API_KEY", "").strip()
     task = os.getenv("USER_TASK", "").strip()
     if not task:
         task = "AUTO: pilih satu pekerjaan engineering paling prioritas yang benar-benar tertunda dari ROADMAP.txt/TODO.md dan backlog. Jangan mengulang fase diterima atau memulai fase yang belum diaktifkan. Untuk fase keamanan kritis, jangan mengubah implementasi auth/security/crypto/secrets atau kebijakan akses; tetap boleh memperbaiki bug non-sensitif, menambah regression tests di modul non-sensitif, meningkatkan kualitas/coverage test, menyelesaikan blocker validasi non-sensitive yang tidak mengubah schema, credential, permission, atau security behavior. Jika lint/typecheck/build feedback tersedia, utamakan memperbaikinya melalui perubahan aman yang diizinkan. Pilih SATU deliverable fitur paling prioritas yang benar-benar belum selesai di fase aktif. Gunakan acceptance criteria/backlog sebagai sumber kebutuhan; jangan mengarang roadmap atau mengulang fitur yang sudah diterima. Selesaikan satu perilaku end-to-end bernilai dengan implementasi terkecil yang benar, idealnya 1–4 file dan maksimal 8 file. Tambahkan regression/unit tests pendukung. Jangan memaksakan lima subpekerjaan atau memperbesar scope. Hindari docs, kosmetik, formatting, refactor tak terkait, dan test-only. Jangan menyatakan tidak ada pekerjaan hanya karena fase sensitif dibatasi. Jika benar-benar tidak ada fitur aman yang layak, changes kosong dan jelaskan blocker spesifik."
-    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
     validation_feedback = os.getenv("VALIDATION_FEEDBACK", "").strip()
     memory_path = ROOT / "engineering-memory.json"
     memory = load_memory(memory_path)
     memory_context = memory.to_prompt(max_chars=12000)
-    if not key: stop("GitHub Secret GEMINI_API_KEY belum tersedia.")
     if not task or len(task) > 3000: stop("Task wajib diisi dan maksimal 3.000 karakter.")
     tracked = [x for x in git("ls-files", "-z").split("\x00") if x]
     # Prioritize roadmap, backlog and acceptance docs before source files so
@@ -104,60 +101,31 @@ def main():
         + "FAILURE-RECOVERY POLICY: Never give up after the first failed implementation. Diagnose the exact error/failed test, then retry with a materially different method: (1) smallest targeted fix, (2) alternative implementation/API or control flow, (3) isolate and simplify the failing change, (4) add/update a regression test and fix its root cause, (5) split the task into smaller safe steps or choose another safe subtask if the original is blocked. Do not repeat the same broken patch. On each validation-feedback round, explain internally what failed and change strategy; preserve successful parts, avoid unrelated rewrites, and return a complete valid patch. Keep trying within the workflow retry budget; only report blocked after multiple distinct approaches or a real external blocker (credentials, unavailable dependency/service, protected critical area).\n"
         "REPOSITORY CONTEXT:\n" + "".join(chunks)
     )
-    client = genai.Client(api_key=key)
-    last_error = "Belum ada respons."
+    last_error = "No provider response."
     data = None
-    fallback_models = [
-        x.strip() for x in os.getenv(
-            "GEMINI_FALLBACK_MODELS",
-            "gemini-3.8-flash,gemini-4-hydrogen,gemini-3.1-flash-lite",
-        ).split(",") if x.strip()
-    ]
-    model_chain = list(dict.fromkeys([model] + fallback_models))
-    # Try configured free-tier Gemini models in order. Temporary 429/5xx failures
-    # get exponential backoff; an overloaded model won't block all other models.
-    for candidate_model in model_chain:
-        for attempt in range(1, 3):
-            try:
-                print(f"Request model={candidate_model} attempt={attempt}/2")
-                response = client.models.generate_content(
-                    model=candidate_model, contents=prompt,
-                    config={"response_mime_type": "application/json", "max_output_tokens": 12000},
-                )
-                raw = (response.text or "").strip()
-                if raw.startswith("```"):
-                    raw = raw.strip("```").strip()
-                    if raw.startswith("json"): raw = raw[4:].strip()
-                candidate = json.loads(raw)
-                candidate_changes = candidate.get("changes") if isinstance(candidate, dict) else None
-                if has_real_changes(candidate_changes, tracked):
-                    data = candidate
-                    model = candidate_model
-                    break
-                last_error = "JSON valid tetapi patch kosong, no-op, tidak terlacak, atau di luar scope source; summary=" + str(candidate.get("summary", ""))
-                prompt = "PATCH SEBELUMNYA TIDAK MENGHASILKAN PERUBAHAN KODE NYATA. Jangan kirim isi file identik, dokumentasi, atau path di luar apps/packages. Pilih fitur tertunda lain atau ubah implementasi secara bermakna.\n" + prompt
-            except json.JSONDecodeError as exc:
-                last_error = "JSON tidak valid: " + str(exc) + "; output=" + raw[:2000]
-            except Exception as exc:
-                last_error = "Gemini/API " + type(exc).__name__ + ": " + str(exc)[:2000]
-                print(f"Model {candidate_model} attempt {attempt} gagal: {last_error}", file=sys.stderr)
-                # Invalid credentials/request won't improve by changing models.
-                error_upper = last_error.upper()
-                if any(code in error_upper for code in ("API_KEY_INVALID", "401", "UNAUTHENTICATED", "PERMISSION_DENIED")):
-                    stop("Kredensial/izin Gemini ditolak; periksa secret dan akses API. " + last_error)
-                if attempt < 2 and any(code in error_upper for code in ("429", "500", "502", "503", "504", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "TIMEOUT")):
-                    delay = 3 * (2 ** (attempt - 1))
-                    print(f"Retry model {candidate_model} setelah {delay}s (backoff).")
-                    time.sleep(delay)
-            if data is not None:
+    # Each generation round uses the configured provider chain. A malformed or
+    # no-op patch gets a fresh prompt; provider outages automatically fail over.
+    for generation_round in range(1, 4):
+        try:
+            raw, provider, used_model = generate_text(prompt, json_mode=True)
+            print(f"Generated with provider={provider} model={used_model}")
+            data = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
+            candidate_changes = data.get("changes") if isinstance(data, dict) else None
+            if has_real_changes(candidate_changes, tracked):
                 break
-            if attempt == 1:
-                prompt = "RETRY DENGAN STRATEGI BERBEDA. Respons sebelumnya gagal: " + last_error + "\nJangan mengulang patch atau pendekatan yang sama. Diagnosis penyebab lalu coba pendekatan alternatif yang konkret: sederhanakan perubahan, pilih API/control flow lain, pecah menjadi langkah kecil, atau pilih task aman lain bila task semula terblokir. Keluarkan patch valid yang memperbaiki akar masalah; jangan kosong kecuali memang tidak ada task aman. Tetap lindungi auth/access/security policy, secrets, crypto, billing/payment.\n" + prompt
-        if data is not None:
+            last_error = "JSON valid tetapi patch kosong, no-op, tidak terlacak, atau di luar scope source; summary=" + str(data.get("summary", "") if isinstance(data, dict) else "")
+            data = None
+            prompt = "PATCH SEBELUMNYA TIDAK MENGHASILKAN PERUBAHAN KODE NYATA. Jangan kirim isi file identik, dokumentasi, atau path di luar apps/packages. Pilih fitur tertunda lain atau ubah implementasi secara bermakna.\\n" + prompt
+        except ProviderError as exc:
+            last_error = str(exc)
+            print(f"Provider chain failed on generation round {generation_round}: {last_error}", file=sys.stderr)
             break
-        print(f"Fallback ke model berikutnya setelah {candidate_model}: {last_error}", file=sys.stderr)
+        except json.JSONDecodeError as exc:
+            last_error = "JSON tidak valid: " + str(exc)
+            data = None
+            prompt = "OUTPUT SEBELUMNYA BUKAN JSON VALID. Keluarkan hanya JSON sesuai schema, dengan patch source nyata.\\n" + prompt
     if data is None:
-        stop("Semua model Gemini pada fallback chain gagal menghasilkan patch valid. Error terakhir: " + last_error)
+        stop("Semua provider gagal atau tidak menghasilkan patch valid. Error terakhir: " + last_error)
     changes = data.get("changes")
     if len(changes) > 16: stop("Maksimal 16 file per run agar patch tetap dapat direview.")
     seen, total = set(), 0
