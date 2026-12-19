@@ -21,10 +21,13 @@ final class RemoteChatClient {
 
     private Socket socket;
     private Listener listener;
+    private boolean connecting;
 
     synchronized void connect(String baseUrl, String accessToken, Listener callback) throws URISyntaxException {
+        if (socket != null && (socket.connected() || connecting)) return;
         disconnect();
         listener = callback;
+        connecting = true;
         IO.Options options = IO.Options.builder()
                 .setTransports(new String[]{"websocket"})
                 .setExtraHeaders(Collections.singletonMap(
@@ -35,6 +38,7 @@ final class RemoteChatClient {
                 .build();
         socket = IO.socket(baseUrl, options);
         socket.on(Socket.EVENT_CONNECT, args -> {
+            synchronized (RemoteChatClient.this) { connecting = false; }
             Listener current = listener;
             if (current != null) current.onConnected();
         });
@@ -65,6 +69,7 @@ final class RemoteChatClient {
             if (current != null) current.onError(message);
         });
         socket.on(Socket.EVENT_CONNECT_ERROR, args -> {
+            synchronized (RemoteChatClient.this) { connecting = false; }
             Listener current = listener;
             if (current != null) current.onError("Koneksi ke backend ENCEP gagal. Periksa jaringan atau sesi login.");
         });
@@ -96,5 +101,6 @@ final class RemoteChatClient {
             socket = null;
         }
         listener = null;
+        connecting = false;
     }
 }
