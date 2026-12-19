@@ -19,6 +19,12 @@ class EngineeringMemoryTests(unittest.TestCase):
             self.assertIn("task-34", prompt)
             self.assertNotIn("task-0", prompt)
 
+    def test_non_object_records_are_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "memory.json"
+            path.write_text('{"records":[{"task":"valid"},null,"bad",42]}', encoding="utf-8")
+            self.assertEqual([{"task": "valid"}], EngineeringMemory.read(path).records)
+
     def test_missing_or_corrupt_memory_falls_back_cleanly(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "missing.json"

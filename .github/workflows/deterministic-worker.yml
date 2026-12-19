@@ -1,0 +1,65 @@
+name: ENCEP Deterministic Engineering Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: "Optional registered deterministic task ID; blank selects the first pending task"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: encep-deterministic-worker-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apply-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout trusted main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run deterministic worker (no AI credentials)
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ -n "$TASK_ID" ]; then args+=(--task-id "$TASK_ID"); fi
+          python deterministic_worker.py "${args[@]}" | tee worker-result.json
+
+      - name: Validate changed source and regression suite
+        run: |
+          set -euo pipefail
+          git diff --check
+          python -m py_compile deterministic_worker.py engineering_memory.py
+          python -m unittest discover -s tests -v
+
+      - name: Create reviewable pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          branch="encep/deterministic-worker-$RUN_ID"
+          git switch --create "$branch"
+          git add engineering_memory.py deterministic_worker.py deterministic_tasks.json tests/
+          git commit -m "Add deterministic engineering worker and apply safe memory fix"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin "$branch"
+          gh pr create --draft --base main --head "$branch" \
+            --title "Run deterministic no-AI engineering task" \
+            --body "Applied one pre-registered exact source patch without AI. Python compilation and unit tests passed. No merge or deployment is performed."

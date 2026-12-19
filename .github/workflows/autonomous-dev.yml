@@ -9,6 +9,12 @@ on:
       - "recovery_agent.py"
       - "tests/test_llm_provider.py"
       - ".github/workflows/autonomous-dev.yml"
+      - ".github/workflows/deterministic-worker.yml"
+      - "deterministic_worker.py"
+      - "deterministic_tasks.json"
+      - "engineering_memory.py"
+      - "tests/test_deterministic_worker.py"
+      - "tests/test_engineering_memory.py"
   # No fixed cron: the next task is dispatched only after the current task
   # has passed validation, opened its PR, and been successfully squash-merged.
   # Start a fresh autonomous cycle when a reviewed change lands on main.
@@ -48,9 +54,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Compile worker and run reviewer/memory unit tests
+      - name: Compile worker and apply deterministic no-AI patch
         run: |
-          python -m py_compile gemini_runner.py engineering_memory.py independent_reviewer.py recovery_agent.py
+          set -euo pipefail
+          python -m py_compile gemini_runner.py engineering_memory.py independent_reviewer.py recovery_agent.py deterministic_worker.py
+          python deterministic_worker.py
           python -m unittest discover -s tests -v
 
   code-and-open-draft-pr:
