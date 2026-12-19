@@ -284,6 +284,8 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
           BRANCH: ${{ env.WORK_BRANCH }}
+          USER_TASK: ${{ steps.generate.outputs.task }}
+          WORKER_SUMMARY: ${{ steps.generate.outputs.summary }}
         run: |
           set -euo pipefail
           pr_number="$(gh pr list --state open --base main --head "$BRANCH" --json number --jq '.[0].number')"
@@ -302,7 +304,8 @@ jobs:
             pnpm lint && pnpm typecheck && pnpm build
             (cd apps/android && gradle --no-daemon testDebugUnitTest assembleDebug)
             echo "Re-reviewing the repaired PR patch before any merge."
-            VALIDATION_EVIDENCE="$(cat validation.log)" USER_TASK="${{ steps.generate.outputs.task }}" WORKER_SUMMARY="${{ steps.generate.outputs.summary }}" python independent_reviewer.py
+            export VALIDATION_EVIDENCE="$(cat validation.log)"
+            python independent_reviewer.py
             git add -- apps packages
             git diff --cached --check
             if git diff --cached --quiet; then
