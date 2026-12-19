@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import android.app.AlertDialog;
+import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private static final String PREFS = "encep_chat";
@@ -152,8 +154,7 @@ public class MainActivity extends Activity {
         historyList.setOrientation(LinearLayout.VERTICAL);
         sidebar.addView(historyList);
 
-        sidebar.addView(sidebarItem("⚙  Pengaturan", () ->
-                android.widget.Toast.makeText(this, "Pengaturan lanjutan belum tersedia.", android.widget.Toast.LENGTH_SHORT).show()));
+        sidebar.addView(sidebarItem("⚙  Pengaturan server AI", this::configureAiServer));
         sidebar.addView(sidebarItem("ⓘ  Tentang ENCEP", () ->
                 android.widget.Toast.makeText(this, "ENCEP · Offline-first Android", android.widget.Toast.LENGTH_SHORT).show()));
 
@@ -403,50 +404,59 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void configureAiServer() {
+        EditText endpoint = input("https://alamat-server-encep");
+        endpoint.setText(getSharedPreferences(PREFS, MODE_PRIVATE).getString("ai_server_url", ""));
+        new AlertDialog.Builder(this).setTitle("Server AI ENCEP")
+                .setMessage("Masukkan URL backend ENCEP yang sudah aktif (contoh https://encep.example.com). Jangan masukkan API key provider ke APK.")
+                .setView(endpoint)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Simpan", (dialog, which) -> {
+                    String url = endpoint.getText().toString().trim().replaceAll("/+$", "");
+                    if (!url.isEmpty() && !(url.startsWith("https://") || url.startsWith("http://10.") || url.startsWith("http://192.168."))) {
+                        Toast.makeText(this, "Gunakan HTTPS untuk server publik.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("ai_server_url", url).apply();
+                    Toast.makeText(this, url.isEmpty() ? "Server AI belum dikonfigurasi." : "URL server tersimpan. Chat berikutnya akan mencoba koneksi AI.", Toast.LENGTH_LONG).show();
+                }).show();
+    }
+
     private void sendMessage() {
         String value = messageInput.getText().toString().trim();
         if (value.isEmpty() && pendingImageUri == null) {
             messageInput.setError("Tulis pesan atau lampirkan gambar");
             return;
         }
+        if (pendingImageUri != null) {
+            Toast.makeText(this, "Lampiran gambar belum didukung oleh gateway AI. Kirim teks tanpa gambar dulu.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String serverUrl = getSharedPreferences(PREFS, MODE_PRIVATE).getString("ai_server_url", "");
+        if (serverUrl.isEmpty()) {
+            Toast.makeText(this, "Server AI belum dikonfigurasi. Buka menu ☰ → Pengaturan server AI. Tidak ada jawaban lokal yang akan disamarkan sebagai AI.", Toast.LENGTH_LONG).show();
+            return;
+        }
         final String conversationId = currentConversationId;
-        final String attachment = pendingImageUri == null ? null : pendingImageUri.toString();
-        LocalMessage message = new LocalMessage(
-                UUID.randomUUID().toString(), conversationId, "USER",
-                value, System.currentTimeMillis(), attachment
-        );
+        LocalMessage userMessage = new LocalMessage(UUID.randomUUID().toString(), conversationId, "USER", value, System.currentTimeMillis(), null);
         messageInput.setEnabled(false);
-        databaseExecutor.execute(() -> {
-            database.localMessageDao().insert(message);
-            String reply;
-            if (attachment != null && value.isEmpty()) {
-                reply = "Gambar berhasil disimpan pada percakapan. Analisis isi gambar belum tersedia pada mode offline.";
-            } else if (attachment != null) {
-                reply = "Gambar dan pesan disimpan. Analisis isi gambar belum tersedia pada mode offline. " +
-                        LocalConversationEngine.respond(value, database.localTaskDao().getAll().size());
-            } else {
-                String normalized = value.trim();
-                if (normalized.toLowerCase(java.util.Locale.ROOT).startsWith("buat tugas:")) {
-                    String title = normalized.substring("buat tugas:".length()).trim();
-                    if (title.isEmpty()) {
-                        reply = "Tulis judul tugas setelah perintah. Contoh: buat tugas: belajar Java.";
-                    } else {
-                        long now = System.currentTimeMillis();
-                        database.localTaskDao().insert(new LocalTask(UUID.randomUUID().toString(), title, "PENDING_LOCAL", "DEVICE_LOCAL", "NONE", now, now));
-                        reply = "Tugas berhasil disimpan secara lokal: " + title + ". Tugas ini belum dijalankan.";
-                    }
-                } else {
-                    reply = LocalConversationEngine.respond(value, database.localTaskDao().getAll().size());
-                }
+        databaseExecutor.execute(() -> database.localMessageDao().insert(userMessage));
+        refreshContent();
+        LiveAiChatClient client = new LiveAiChatClient(serverUrl, new LiveAiChatClient.Listener() {
+            @Override public void onReply(String reply) {
+                databaseExecutor.execute(() -> {
+                    database.localMessageDao().insert(new LocalMessage(UUID.randomUUID().toString(), conversationId, "ASSISTANT", reply, System.currentTimeMillis(), null));
+                    refreshOnUi(false, true);
+                });
             }
-            LocalMessage response = new LocalMessage(
-                    UUID.randomUUID().toString(), conversationId, "ASSISTANT",
-                    reply, System.currentTimeMillis()
-            );
-            database.localMessageDao().insert(response);
-            refreshOnUi(false, true);
-            runOnUiThread(() -> clearPendingImage());
+            @Override public void onError(String error) {
+                runOnUiThread(() -> {
+                    messageInput.setEnabled(true);
+                    Toast.makeText(MainActivity.this, "AI backend gagal: " + error, Toast.LENGTH_LONG).show();
+                });
+            }
         });
+        client.send(value);
     }
 
     private void updateTaskStatus(String taskId, String status) {
