@@ -16,6 +16,8 @@ model Session {
   createdAt   DateTime      @default(now())
   lastActive  DateTime      @updatedAt
   metadata    Json?
+  ownerIdentityId String?
+  ownerIdentity OwnerIdentity? @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
 }
 
 enum SessionStatus {
@@ -65,6 +67,8 @@ model Task {
   completedAt     DateTime?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+  ownerIdentityId String?
+  ownerIdentity OwnerIdentity? @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
 }
 
 model Message {
@@ -88,6 +92,8 @@ model Conversation {
   messages        Message[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+  ownerIdentityId String?
+  ownerIdentity OwnerIdentity? @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
 }
 
 model ActivityLog {
@@ -109,6 +115,8 @@ model Project {
   agentsAssigned  String[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+  ownerIdentityId String?
+  ownerIdentity OwnerIdentity? @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
 }
 
 model AgentOverride {
@@ -335,6 +343,11 @@ model OwnerIdentity {
   sessions       OwnerSession[]
   challenges     OwnerAuthChallenge[]
   auditRecords   OwnerAuthAudit[]
+  ownedSessions OwnerSession[]
+  ownedProjects Project[]
+  ownedTasks Task[]
+  ownedConversations Conversation[]
+  workspaceSessions Session[]
 }
 
 model OwnerPasskey {
@@ -364,6 +377,7 @@ model OwnerSession {
   expiresAt       DateTime
   revokedAt       DateTime?
   stepUpAt        DateTime?
+  stepUpContextHash String?
 
   @@index([ownerIdentityId, expiresAt])
   @@index([expiresAt, revokedAt])
@@ -374,6 +388,8 @@ model OwnerAuthChallenge {
   ownerIdentityId String?
   ownerIdentity   OwnerIdentity?             @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   challengeHash   String                     @unique
+  contextHash     String?
+  sessionId       String?
   purpose         OwnerAuthChallengePurpose
   expiresAt       DateTime
   consumedAt      DateTime?
@@ -388,6 +404,10 @@ model OwnerAuthAudit {
   ownerIdentity   OwnerIdentity?         @relation(fields: [ownerIdentityId], references: [id], onDelete: Restrict)
   providerUserId  String?
   credentialId   String?
+  scope           String?
+  targetId        String?
+  targetRevision  Int?
+  targetCommitSha String?
   action          String
   outcome         OwnerAuthAuditOutcome
   reason          String
