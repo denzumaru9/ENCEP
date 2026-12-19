@@ -302,7 +302,7 @@ jobs:
             pnpm lint && pnpm typecheck && pnpm build
             (cd apps/android && gradle --no-daemon testDebugUnitTest assembleDebug)
             echo "Re-reviewing the repaired PR patch before any merge."
-            VALIDATION_EVIDENCE="$(cat validation.log)" USER_TASK="${{ inputs.task }}" WORKER_SUMMARY="${{ steps.generate.outputs.summary }}" python independent_reviewer.py
+            VALIDATION_EVIDENCE="$(cat validation.log)" USER_TASK="${{ steps.generate.outputs.task }}" WORKER_SUMMARY="${{ steps.generate.outputs.summary }}" python independent_reviewer.py
             git add -- apps packages
             git diff --cached --check
             if git diff --cached --quiet; then
