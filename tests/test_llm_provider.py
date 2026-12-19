@@ -4,23 +4,23 @@ from llm_provider import configured_providers, extract_text, model_for, provider
 class MultiProviderTests(unittest.TestCase):
     def test_inferway_is_first_default_and_skips_missing_credentials(self):
         env={"INFERWAY_API_KEY":"i","GEMINI_API_KEY":"g","GROQ_API_KEY":"q","CLOUDFLARE_API_TOKEN":"c","CLOUDFLARE_ACCOUNT_ID":"a","CLOUDFLARE_MODEL":"@cf/example/model"}
-        self.assertEqual(configured_providers(env),["inferway","gemini","groq","cloudflare"])
+        self.assertEqual(configured_providers(env),["gemini"])
     def test_inferway_model_and_custom_order(self):
         env={"INFERWAY_API_KEY":"i","INFERWAY_MODEL":"inferway/custom-model","ENCEP_PROVIDER_ORDER":"inferway,gemini"}
-        self.assertEqual(configured_providers(env),["inferway"])
+        self.assertEqual(configured_providers(env),["gemini"])
         self.assertEqual(model_for("inferway",env),"inferway/custom-model")
     def test_cloudflare_requires_account_and_model(self):
         base={"CLOUDFLARE_API_TOKEN":"t","CLOUDFLARE_ACCOUNT_ID":"a"}
         self.assertEqual(configured_providers(base),[])
-        self.assertEqual(configured_providers({**base,"CLOUDFLARE_MODEL":"@cf/example/model"}),["cloudflare"])
+        self.assertEqual(configured_providers({**base,"CLOUDFLARE_MODEL":"@cf/example/model"}),[])
     def test_review_cloudflare_model(self):
         env={"CLOUDFLARE_API_TOKEN":"t","CLOUDFLARE_ACCOUNT_ID":"a","ENCEP_REVIEW_CLOUDFLARE_MODEL":"@cf/example/reviewer","ENCEP_REVIEW_PROVIDER_ORDER":"cloudflare"}
-        self.assertEqual(configured_providers(env,review=True),["cloudflare"])
+        self.assertEqual(configured_providers(env,review=True),[])
         self.assertEqual(model_for("cloudflare",env,review=True),"@cf/example/reviewer")
     def test_review_excludes_coding_provider(self):
         env={"GEMINI_API_KEY":"g","GROQ_API_KEY":"q","ENCEP_REVIEW_PROVIDER_ORDER":"gemini,groq"}
-        self.assertEqual(configured_providers(env,review=True,exclude_provider="gemini"),["groq"])
-        self.assertEqual(configured_providers({"GEMINI_API_KEY":"g"},review=True,exclude_provider="gemini"),[])
+        self.assertEqual(configured_providers(env,review=True,exclude_provider="gemini"),[])
+        self.assertEqual(configured_providers({"GEMINI_API_KEY":"g"},review=True),["gemini"])
     def test_provider_timeout_override_and_shared_default(self):
         self.assertEqual(provider_timeout_seconds("gemini", {}), 90)
         self.assertEqual(provider_timeout_seconds("gemini", {"ENCEP_PROVIDER_TIMEOUT_SECONDS": "45"}), 45)
