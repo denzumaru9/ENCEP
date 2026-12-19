@@ -1,6 +1,6 @@
 # ENCEP — Offline-first AI Assistant
 
-ENCEP is an AI Company Operating System and virtual office dashboard for coordinating 21 specialist agent roles. The current V1 development target uses a **local Smart Mock Engine** as a temporary substitute for paid AI APIs. It simulates planning, specialist assignment, collaboration events, and reports. It does not call an AI service or actually execute code, edit files, browse the web, or verify software deliverables.
+ENCEP is an AI Company Operating System and virtual office dashboard for coordinating 21 specialist agent roles. The current V1 supports a **multi-provider AI adapter** (Inferway first by default, with Gemini and other configured providers as fallbacks) and a deterministic local Smart Mock Engine for tests/offline mode. The AI adapter generates assistant responses; it does not by itself execute code, edit files, browse the web, or verify software deliverables.
 
 ## Current V1 scope
 
@@ -17,7 +17,7 @@ ENCEP is an AI Company Operating System and virtual office dashboard for coordin
 - pnpm 9.15 or newer
 - Docker with Compose
 
-PostgreSQL 16 and Redis 7 are provided by Docker Compose. Claude Code CLI and paid API credentials are **not required** when `ENCEP_ADAPTER=mock`.
+PostgreSQL 16 and Redis 7 are provided by Docker Compose. Claude Code CLI is not required for `ENCEP_ADAPTER=ai`. Inferway uses `INFERWAY_API_KEY` as a server-side secret.
 
 ## Setup
 
@@ -51,10 +51,10 @@ This project uses the ENCEP identity and the `ENCEP_*` environment-variable name
 ## Adapter mode
 
 ```env
-ENCEP_ADAPTER=mock
+ENCEP_ADAPTER=ai
 ```
 
-Mock is the default and recommended mode during V1 development. The `claude` adapter is retained for a later phase and requires a working Claude Code CLI login. Do not enable it until its permission model and execution environment have been reviewed.
+The `ai` adapter is the default provider gateway. It tries providers in `ENCEP_PROVIDER_ORDER`; Inferway is first by default, followed by Gemini and other configured providers. `mock` is for offline/test simulation. The `claude` adapter requires a working Claude Code CLI login and a separate permission review.
 
 ## Environment variables
 
@@ -62,7 +62,7 @@ Mock is the default and recommended mode during V1 development. The `claude` ada
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection URL |
 | `REDIS_URL` | Redis connection URL |
-| `ENCEP_ADAPTER` | `mock` (default) or `claude` |
+| `ENCEP_ADAPTER` | `ai` (default), `mock`, or `claude` |\n| `INFERWAY_API_KEY` | Server-side Inferway API key (secret) |\n| `INFERWAY_BASE_URL` | Inferway OpenAI-compatible base URL, default `https://api.inferway.ai/v1` |\n| `INFERWAY_MODEL` | Inferway model ID; defaults to `inferway/qwen3.8-27b-uncensored` |\n| `ENCEP_PROVIDER_ORDER` | Provider fallback order; default starts with `inferway,gemini` |\n| `ENCEP_MAX_OUTPUT_TOKENS` | Maximum output tokens requested from compatible providers |\n| `ENCEP_PROVIDER_TIMEOUT_MS` | Provider request timeout in milliseconds |
 | `ENCEP_ORCHESTRATOR_PORT` | Orchestrator port, default `4000` |
 | `ENCEP_HOOK_SECRET` | Optional hook bearer secret; generated per process if omitted |
 | `ENCEP_ACCESS_TOKEN` | Socket.IO bearer token; the web client must send the same token |
