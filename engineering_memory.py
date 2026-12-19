@@ -62,3 +62,12 @@ def record_run(path, *, task, summary, files, validation_feedback="", status="pa
         "feedback": str(validation_feedback)[:MAX_TEXT],
     })
     memory.write(path)
+
+
+def mark_latest(path, status, feedback=""):
+    memory = load_memory(path)
+    if memory.records:
+        memory.records[-1]["status"] = str(status)[:80]
+        memory.records[-1]["feedback"] = str(feedback)[:MAX_TEXT]
+        memory.write(path)
+    return bool(memory.records)
