@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from engineering_memory import EngineeringMemory, record_run
+from engineering_memory import EngineeringMemory, mark_latest, record_run
 
 
 class EngineeringMemoryTests(unittest.TestCase):
@@ -13,6 +13,8 @@ class EngineeringMemoryTests(unittest.TestCase):
                 record_run(path, task=f"task-{i}", summary=f"result-{i}", files=["apps/core.ts"], status="validated")
             memory = EngineeringMemory.read(path)
             self.assertEqual(len(memory.records), 30)
+            mark_latest(path, "merged", "lint/typecheck/build and PR checks passed")
+            self.assertEqual("merged", EngineeringMemory.read(path).records[-1]["status"])
             prompt = memory.to_prompt()
             self.assertIn("task-34", prompt)
             self.assertNotIn("task-0", prompt)
